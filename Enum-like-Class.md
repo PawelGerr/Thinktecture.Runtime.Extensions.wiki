@@ -1,5 +1,3 @@
-# Enum-like Class
-
 A base class for types that are easy to implement and easy to use like .NET enumerations but more flexible.
 
 ## Features
