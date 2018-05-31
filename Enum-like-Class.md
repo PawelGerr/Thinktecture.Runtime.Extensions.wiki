@@ -12,7 +12,7 @@ A base class for types that are easy to implement and easy to use like .NET enum
 * Easy querying for all (valid) enumeration items
 * Fast lookup for an enumeration item having the key
 * The enumeration can be converted to the type of the key and vice versa by libraries that are using the [TypeConverter](https://msdn.microsoft.com/en-us/library/system.componentmodel.typeconverter) internally like [Newtonsoft.Json](https://www.newtonsoft.com/json) or model binder of [ASP.NET Core MVC / Web API](https://docs.microsoft.com/en-us/aspnet/core/mvc/models/model-binding) (see [samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples))
-* Seamless integration with Entity Framework Core by using [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions) (see [samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples))
+* Seamless integration with Entity Framework Core by using [Value Conversions](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions) (see [samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples))
 
 ## Example
 The enumeration `ProductCategory` has a key of type `string` and has no custom members.
