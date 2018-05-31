@@ -11,7 +11,8 @@ A base class for types that are easy to implement and easy to use like .NET enum
  	* Alternative way would be to throw an exception when trying to *deserialize* an invalid item but it turned out to be inpractical in real-worlds projects.
 * Easy querying for all (valid) enumeration items
 * Fast lookup for an enumeration item having the key
-* The enumeration can be converted to the type of the key and vice versa by libraries that are using the [TypeConverter](https://msdn.microsoft.com/en-us/library/system.componentmodel.typeconverter) internally like [Newtonsoft.Json](https://www.newtonsoft.com/json) or model binder of [ASP.NET Core MVC / Web API](https://docs.microsoft.com/en-us/aspnet/core/mvc/models/model-binding) (see [samples](samples))
+* The enumeration can be converted to the type of the key and vice versa by libraries that are using the [TypeConverter](https://msdn.microsoft.com/en-us/library/system.componentmodel.typeconverter) internally like [Newtonsoft.Json](https://www.newtonsoft.com/json) or model binder of [ASP.NET Core MVC / Web API](https://docs.microsoft.com/en-us/aspnet/core/mvc/models/model-binding) (see [samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples))
+* Seamless integration with Entity Framework Core by using [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions) (see [samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples))
 
 ## Example
 The enumeration `ProductCategory` has a key of type `string` and has no custom members.
@@ -67,6 +68,31 @@ public class ProductGroup : Enum<ProductGroup, int>
 		// the values can be anything you like except for the key,
 		// the key must not be null
 		return new ProductGroup(key, "Unknown product group", ProductCategory.Get("Unknown"));
+	}
+}
+```
+
+## Integration with Entity Framework Core
+
+The property `Category` of type `ProductCategory` is going to be persisted as a `string` in the database on `INSERT` and `UPDATE` and will be converted back to `ProductCategory` on `SELECT` automatically.
+
+```
+public class ProductsDbContext : DbContext
+{
+	public DbSet<Product> Products { get; set; }
+
+	public ProductsDbContext(DbContextOptions<ProductsDbContext> options)
+		: base(options)
+	{
+	}
+
+	protected override void OnModelCreating(ModelBuilder modelBuilder)
+	{
+		base.OnModelCreating(modelBuilder);
+
+		modelBuilder.Entity<Product>()
+			    .Property(p => p.Category)
+			    .HasConversion(new EnumValueConverter<ProductCategory, string>());
 	}
 }
 ```
