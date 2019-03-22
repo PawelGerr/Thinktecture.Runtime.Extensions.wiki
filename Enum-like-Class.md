@@ -142,6 +142,7 @@ category.EnsureValid();
 ```
 
 * No special handling is required for json (de)serialization as soon as the key is json-serializable
+> Remarks: Newtonsoft.Json (de)serializes the keys as a `string` otherwise you can use a custom `JsonConverter` like the one in [EnumJsonConverter.cs](https://gist.github.com/PawelGerr/885a34783e46619dcd0c6ebb028908c7)
 
 ```
 // "Fruits"
