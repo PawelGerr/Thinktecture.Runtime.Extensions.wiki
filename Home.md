@@ -7,7 +7,8 @@ Provides some base classes like enum-like class and convenience methods like emp
 * [Empty read-only Collections](Empty-ReadOnly-Collections)
 
 # Thinktecture.Runtime.Extensions.EntityFrameworkCore
-* Value Converter for Enum-like Class
+* [Value Converter for Entity Framework Core](Enum-like-Class#Value-Converter-for-Entity-Framework-Core)
+
 
 # Thinktecture.Runtime.Extensions.Newtonsoft.Json
-* Json Converter for Enum-like Class
+* [JSON Converter for Newtonsoft.Json](Enum-like-Class#JSON-Converter-for-Newtonsoft.Json)
