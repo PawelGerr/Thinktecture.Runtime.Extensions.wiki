@@ -207,10 +207,11 @@ WebHostBuilder builder = ...;
 
 builder.ConfigureServices(services =>
                           {
-                               services.AddMvc()
-                                       .AddJsonOptions(options => options.SerializerSettings
-                                                                         .Converters
-                                                                         .Add(new EnumJsonConverter()));
+                             services.AddMvc()
+                                     .AddJsonOptions(options => 
+                                                options.SerializerSettings
+                                                       .Converters
+                                                       .Add(new EnumJsonConverter()));
                           })
 ```
 
