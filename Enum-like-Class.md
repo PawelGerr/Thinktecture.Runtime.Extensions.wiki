@@ -2,8 +2,8 @@
 
 A base class for types that are easy to implement and easy to use like .NET enumerations but more flexible.
 
-For use with Entity Framework Core or ASP.NET Core see also:
-* [Value Converter for Entity Framework Core](#Value-Converter-for-Entity-Framework-Core)
+## Support for [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) and [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core) ([Newtonsoft.Json](https://www.newtonsoft.com/json))
+* [Integration with Entity Framework Core](#Integration-with-Entity-Framework-Core)
 * [JSON Converter for Newtonsoft.Json](#JSON-Converter-for-Newtonsoft.Json)
 
 ## Features
@@ -74,31 +74,6 @@ public class ProductGroup : Enum<ProductGroup, int>
 		// the values can be anything you like except for the key,
 		// the key must not be null
 		return new ProductGroup(key, "Unknown product group", ProductCategory.Get("Unknown"));
-	}
-}
-```
-
-## Integration with Entity Framework Core
-
-The property `Category` of type `ProductCategory` is going to be persisted as a `string` in the database on `INSERT` and `UPDATE` and will be converted back to `ProductCategory` on `SELECT` automatically.
-
-```
-public class ProductsDbContext : DbContext
-{
-	public DbSet<Product> Products { get; set; }
-
-	public ProductsDbContext(DbContextOptions<ProductsDbContext> options)
-		: base(options)
-	{
-	}
-
-	protected override void OnModelCreating(ModelBuilder modelBuilder)
-	{
-		base.OnModelCreating(modelBuilder);
-
-		modelBuilder.Entity<Product>()
-			    .Property(p => p.Category)
-			    .HasConversion(new EnumValueConverter<ProductCategory, string>());
 	}
 }
 ```
@@ -187,8 +162,58 @@ public class DemoController : Controller
   * If some logic requires an external dependency known at runtime only then make a method and provide it as a parameter.
   * The implementation should be as simple as possible, complex logic should be moved to its own class
 
-## Value Converter for Entity Framework Core
-Nuget: [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
+## Integration with Entity Framework Core
+[![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
+
+Provides a [Value Converter](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions) for `Enum<T>` and makes the converter a "global" one so (constant) parameters of type `Enum<T>` are translated as well.
+
+> This library addresses one of the limitations the value converter have. Read [Entity Framework Core: Improved Value Conversion Support](https://weblogs.thinktecture.com/pawel/2019/08/entity-framework-core-improved-value-conversion-support.html) to get more information.
+
+The property `Category` of type `ProductCategory` is going to be persisted as a `string` in the database on `INSERT` and `UPDATE` and will be converted back to `ProductCategory` on `SELECT` automatically.
+
+Samples: [Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples)
+
+```
+public class ProductsDbContext : DbContext
+{
+        ...
+	public DbSet<Product> Products { get; set; }
+
+	protected override void OnModelCreating(ModelBuilder modelBuilder)
+	{
+		...
+
+		modelBuilder.Entity<Product>()
+			    .Property(p => p.Category)
+                            // ProductCategory derives from Enum<T>, i.e. it is string-based
+                            // so there is no need to specify the type of the key
+			    .HasConversion(new EnumValueConverter<ProductCategory>());
+
+                // if 'Product' would have a property of type 'ProductGroup' (an int-based enum)
+                modelBuilder.Entity<Product>()
+			    .Property(p => p.Group)
+                            // provide the type of the key as 2nd generic argument
+			    .HasConversion(new EnumValueConverter<ProductGroup, int>());
+	}
+}
+```
+
+To improve support for "constant" parameters use `AddEnumSupport` on your `DbContextOptionsBuilder`
+
+```
+DbContextOptionsBuilder<ProductsDbContext> builder = ...;
+
+builder
+      // configure the options builder the usual way like calling
+      //.UseSqlServer()
+        .AddEnumSupport()
+```
+
+After that the filtering for enums is done on the database instead of in memory
+```
+var products = await ctx.Products
+                        .Where(p => p.Category == ProductCategory.Fruits)
+                        .ToListAsync();
 
 ## JSON Converter for Newtonsoft.Json
-Nuget: [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
+[![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
