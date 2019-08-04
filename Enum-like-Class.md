@@ -1,5 +1,9 @@
 A base class for types that are easy to implement and easy to use like .NET enumerations but more flexible.
 
+For use with Entity Framework Core or ASP.NET Core see also:
+* [Value Converter for Entity Framework Core](#Value-Converter-for-Entity-Framework-Core)
+* [JSON Converter for Newtonsoft.Json](#JSON-Converter-for-Newtonsoft.Json)
+
 ## Features
 * The key of the enumeration can be of any type (not just a number or string)
 * The enumeration can provide custom key equality comparer
@@ -180,3 +184,9 @@ public class DemoController : Controller
 * All data required by the constructor must be known during compile time, i.e. no database lookups, http request etc. should be necessary to initialize an enumeration item.
   * If some logic requires an external dependency known at runtime only then make a method and provide it as a parameter.
   * The implementation should be as simple as possible, complex logic should be moved to its own class
+
+## Value Converter for Entity Framework Core
+Nuget package: [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
+
+## JSON Converter for Newtonsoft.Json
+Nuget package: [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
