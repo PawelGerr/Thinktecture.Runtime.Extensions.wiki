@@ -4,7 +4,7 @@ A base class for types that are easy to implement and easy to use like .NET enum
 
 ## Support for [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) and [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core) ([Newtonsoft.Json](https://www.newtonsoft.com/json))
 * [Integration with Entity Framework Core](#Integration-with-Entity-Framework-Core)
-* [JSON Converter for Newtonsoft.Json](#JSON-Converter-for-Newtonsoft.Json)
+* [JSON Converter for Newtonsoft.Json](#json-converter-for-newtonsoftjson)
 
 ## Features
 * The key of the enumeration can be of any type (not just a number or string)
@@ -122,33 +122,6 @@ string keyOfTheCategory = category;
 category.EnsureValid();
 ```
 
-* No special handling is required for json (de)serialization as soon as the key is json-serializable
-> Remarks: Newtonsoft.Json (de)serializes the keys as a `string` otherwise you can use a custom `JsonConverter` like the one in [EnumJsonConverter.cs](https://gist.github.com/PawelGerr/885a34783e46619dcd0c6ebb028908c7)
-
-```
-// "Fruits"
-var json = JsonConvert.SerializeObject(category);
-
-// Fruits
-var deserializedCategory = JsonConvert.DeserializeObject<ProductCategory>(json);
-```
-
-* ... the same goes for MVC controllers. The `ProductCategory` is (de)serialized as it is.
-
-```
-[Route("api")]
-public class DemoController : Controller
-{
-	//  http://localhost:5000/api/fruits
-	
-	[HttpGet("{category}")]
-	public IActionResult RoundTrip(ProductCategory category)
-	{
-		return Json(new { ProvidedCategory = category, category.IsValid });
-	}
-}
-```
-
 ## Implementation Guidelines and Recommendations
 * All items must be `public static readonly` fields.
 * The constructur should not be `public`.
@@ -214,6 +187,45 @@ After that the filtering for enums is done on the database instead of in memory
 var products = await ctx.Products
                         .Where(p => p.Category == ProductCategory.Fruits)
                         .ToListAsync();
+```
 
 ## JSON Converter for Newtonsoft.Json
 [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
+
+Provides a JSON Converter to workaround the [concurrency issue in the .NET (Core) Framework](https://github.com/dotnet/corefx/issues/38875) and adds better support for non-string-based enums.
+
+Samples: [Thinktecture.Runtime.Extensions.AspNetCore.Samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples)
+
+> Remarks: If the JSON Converter is **not** used then the keys will be (de)serializes as a `string`.
+
+### Integration with ASP.NET Core
+
+The JSON Converter can be registered globally during the setup of the `WebHost`.
+
+```
+WebHostBuilder builder = ...;
+
+builder.ConfigureServices(services =>
+                          {
+                               services.AddMvc()
+                                       .AddJsonOptions(options => options.SerializerSettings
+                                                                         .Converters
+                                                                         .Add(new EnumJsonConverter()));
+                          })
+```
+
+Alternatively, you can flag your implementation with the `JsonConverterAttribute` and use the generic version of `EnumJsonConverter<TEnum>` or `EnumJsonConverter<TEnum,TKey>`.
+
+```
+// string-based
+[JsonConverter(typeof(EnumJsonConverter<MyEnum>))]
+public class MyEnum : Enum<MyEnum>
+{
+}
+
+// non-string-based
+[JsonConverter(typeof(EnumJsonConverter<MyEnum, int>))]
+public class MyEnum : Enum<MyEnum, int>
+{
+}
+```
