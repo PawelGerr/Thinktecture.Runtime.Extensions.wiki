@@ -4,6 +4,7 @@ A base class for types that are easy to implement and easy to use like .NET enum
 
 ## Support for [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) and [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core) ([Newtonsoft.Json](https://www.newtonsoft.com/json))
 * [Integration with Entity Framework Core](#Integration-with-Entity-Framework-Core)
+* [JSON Converter for System.Text.Json](#json-converter-for-systemtextjson)
 * [JSON Converter for Newtonsoft.Json](#json-converter-for-newtonsoftjson)
 
 ## Features
@@ -189,16 +190,23 @@ var products = await ctx.Products
                         .ToListAsync();
 ```
 
+## JSON Converter for System.Text.Json
+[![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)
+
+Provides a JSON Converter for [System.Text.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json).
+
+Samples: [Thinktecture.Runtime.Extensions.AspNetCore.Samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples)
+
 ## JSON Converter for Newtonsoft.Json
 [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
 
 Provides a JSON Converter to workaround the [concurrency issue in the .NET (Core) Framework](https://github.com/dotnet/corefx/issues/38875) and adds better support for non-string-based enums.
 
-Samples: [Thinktecture.Runtime.Extensions.AspNetCore.Samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples)
+Samples: [Thinktecture.Runtime.Extensions.Newtonsoft.Json.AspNetCore.Samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples/Thinktecture.Runtime.Extensions.Newtonsoft.Json.AspNetCore.Samples)
 
 > Remarks: If the JSON Converter is **not** used then the keys will be (de)serializes as a `string`.
 
-### Integration with ASP.NET Core
+## Integration with ASP.NET Core
 
 The JSON Converter can be registered globally during the setup of the `WebHost`.
 
@@ -207,11 +215,12 @@ WebHostBuilder builder = ...;
 
 builder.ConfigureServices(services =>
                           {
-                             services.AddMvc()
-                                     .AddJsonOptions(options => 
-                                                options.SerializerSettings
-                                                       .Converters
-                                                       .Add(new EnumJsonConverter()));
+                             services.AddControllers()
+                                     // ASP.NET Core 3.0 with default JSON serialer (System.Text.Json)
+                                     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new EnumJsonConverterFactory()))
+                                    
+                                     // ASP.NET Core 3.0 with Newtonsoft.Json serialer
+                                     .AddNewtonsoftJson(options => options.SerializerSettings.Converters.Add(new EnumJsonConverter()));
                           })
 ```
 
