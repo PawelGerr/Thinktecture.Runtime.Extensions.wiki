@@ -9,5 +9,8 @@ Provides some base classes like enum-like class and convenience methods like emp
 # Thinktecture.Runtime.Extensions.EntityFrameworkCore
 * [Integration of "Enum-like Class" with Entity Framework Core](Enum-like-Class#Integration-with-Entity-Framework-Core)
 
+# Thinktecture.Runtime.Extensions.Json
+* [JSON Converter for System.Text.Json](Enum-like-Class#json-converter-for-systemtextjson)
+
 # Thinktecture.Runtime.Extensions.Newtonsoft.Json
 * [JSON Converter for Newtonsoft.Json](Enum-like-Class#json-converter-for-newtonsoftjson)
