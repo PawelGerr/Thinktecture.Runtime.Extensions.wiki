@@ -173,7 +173,8 @@ public class ProductsDbContext : DbContext
 }
 ```
 
-To improve support for "constant" parameters use `AddEnumSupport` on your `DbContextOptionsBuilder`
+EF Core 2.x only: To improve support for "constant" parameters use `AddEnumSupport` on your `DbContextOptionsBuilder`. 
+After that the filtering for enums is done on the database instead of in memory.
 
 ```
 DbContextOptionsBuilder<ProductsDbContext> builder = ...;
@@ -182,10 +183,9 @@ builder
       // configure the options builder the usual way like calling
       //.UseSqlServer()
         .AddEnumSupport()
-```
 
-After that the filtering for enums is done on the database instead of in memory
-```
+--------------------------------------------------------------
+
 var products = await ctx.Products
                         .Where(p => p.Category == ProductCategory.Fruits)
                         .ToListAsync();
