@@ -212,7 +212,7 @@ Samples: [Thinktecture.Runtime.Extensions.Newtonsoft.Json.AspNetCore.Samples](ht
 The JSON Converter can be registered globally during the setup of the `WebHost`.
 
 ```
-WebHostBuilder builder = ...;
+IWebHostBuilder builder = ...;
 
 builder.ConfigureServices(services =>
                           {
