@@ -140,9 +140,9 @@ category.EnsureValid();
 ## Integration with Entity Framework Core
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
 
-Provides a [Value Converter](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions) for `Enum<T>` and makes the converter a "global" one so (constant) parameters of type `Enum<T>` are translated as well.
+Provides a [Value Converter](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions) for `Enum<T>`.
 
-> This library addresses one of the limitations the value converter have. Read [Entity Framework Core: Improved Value Conversion Support](https://weblogs.thinktecture.com/pawel/2019/08/entity-framework-core-improved-value-conversion-support.html) to get more information.
+> EF Core 2.x: This library addresses one of the limitations the value converter have. Read [Entity Framework Core: Improved Value Conversion Support](https://weblogs.thinktecture.com/pawel/2019/08/entity-framework-core-improved-value-conversion-support.html) to get more information. EF Core 3.0 doesn't need anything else besides the value converter.
 
 The property `Category` of type `ProductCategory` is going to be persisted as a `string` in the database on `INSERT` and `UPDATE` and will be converted back to `ProductCategory` on `SELECT` automatically.
 
