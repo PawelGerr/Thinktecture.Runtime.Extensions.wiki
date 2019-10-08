@@ -6,6 +6,7 @@ A base class for types that are easy to implement and easy to use like .NET enum
 * [Integration with Entity Framework Core](#Integration-with-Entity-Framework-Core)
 * [JSON Converter for System.Text.Json](#json-converter-for-systemtextjson)
 * [JSON Converter for Newtonsoft.Json](#json-converter-for-newtonsoftjson)
+* [Integration with ASP.NET Core](#integration-with-aspnet-core)
 
 ## Features
 * The key of the enumeration can be of any type (not just a number or string)
