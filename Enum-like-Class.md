@@ -217,10 +217,10 @@ IWebHostBuilder builder = ...;
 builder.ConfigureServices(services =>
                           {
                              services.AddControllers()
-                                     // ASP.NET Core 3.0 with default JSON serialer (System.Text.Json)
+                                     // ASP.NET Core 3.0 with default JSON serializer (System.Text.Json)
                                      .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new EnumJsonConverterFactory()))
                                     
-                                     // ASP.NET Core 3.0 with Newtonsoft.Json serialer
+                                     // ASP.NET Core 3.0 with Newtonsoft.Json serializer
                                      .AddNewtonsoftJson(options => options.SerializerSettings.Converters.Add(new EnumJsonConverter()));
                           })
 ```
