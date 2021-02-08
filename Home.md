@@ -20,5 +20,6 @@ Provides some base classes like enum-like class and convenience methods like emp
   * [JSON Converter for Newtonsoft.Json](Enum-like-Class#json-converter-for-newtonsoftjson)
   * [Integration with ASP.NET Core](Enum-like-Class#integration-with-aspnet-core)
 * [Empty Actions](Empty-Actions)
+* [Empty Disposables](Empty-Disposables)
 * [Empty read-only Collections](Empty-ReadOnly-Collections)
 
