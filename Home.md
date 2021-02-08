@@ -14,5 +14,5 @@ Provides some base classes like enum-like class and convenience methods like emp
 
 * [Enum-like Classes (a.k.a smart enums)](Enum-like-Classes)
 * [Value Types](Value-Types)
-* [Empty ...](Empty-...)
+* [Empty Actions/Collections/Disposables](Empty-...)
 
