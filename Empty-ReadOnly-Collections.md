@@ -11,6 +11,8 @@ public static void Main()
 	Method_4(Empty.Collection<int>());
 
 	Method_5(Empty.Dictionary<string, int>());
+	Method_6(Empty.Lookup<string, int>());
+	Method_7(Empty.Set<string>());
 }
 
 public static void Method_1(IEnumerable collection)
@@ -30,6 +32,15 @@ public static void Method_4(IReadOnlyList<int> collection)
 }
 
 public static void Method_5(IReadOnlyDictionary<string, int> dictionary)
+{
+}
+
+public static void Method_6(ILookup<string, int> lookup)
+{
+}
+
+// .NET 5
+public static void Method_7(IReadOnlySet<string> set)
 {
 }
 ```
