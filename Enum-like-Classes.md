@@ -1,5 +1,3 @@
-[![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
-
 # Docs are being updated...
 
 These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
@@ -7,9 +5,11 @@ Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newt
 
 ## Getting started
 
-Required nuget package `Thinktecture.Runtime.Extensions`.
+Required nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
 Simple enumeration without custom properties and methods. The enumeration has a key-property of type `string`. A key property is kind of underlying-type which brings a lot of benefits (shown below). The key property can be of any type.
+
+## What you implements...
 
 ```C#
 public partial class ProductType : IEnum<string>
@@ -19,7 +19,9 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-Behind the scenes a Roslyn Source Generator which comes with `Thinktecture.Runtime.Extensions` generates additional code. Some of the basic features that are now available are ...
+## What is implemented for you...
+
+Behind the scenes a Roslyn Source Generator, which comes with `Thinktecture.Runtime.Extensions`, generates additional code. Some of the basic features that are now available are ...
 
 ```C#
 // a private constructor which takes the key and additional members (if we had any)
@@ -63,6 +65,32 @@ var typeConverter = TypeDescriptor.GetConverter(typeof(ProductType));
 string key = (string)typeConverter.ConvertTo(ProductType.Groceries, typeof(string)); // "Groceries"
 ProductType productType = (ProductType)typeConverter.ConvertFrom("Groceries"); // ProductType.Groceries
 ```
+
+## Customizing
+
+### Validation of the constructor arguments
+
+Although the constructor is implemented by the source generator, still, the arguments can be validated in the `partial` method `ValidateConstructorArguments`. Please note, that the key must never be `null`.
+
+```C#
+public partial class ProductType : IEnum<string>
+{
+   public static readonly ProductType Groceries = new("Groceries");
+   public static readonly ProductType Housewares = new("Housewares");
+
+   static partial void ValidateConstructorArguments(ref string key)
+   {
+      if (String.IsNullOrWhiteSpace(key))
+         throw new Exception("Key cannot be empty.");
+
+      key = key.Trim();
+   }
+}
+```
+
+
+
+
 
 
 
