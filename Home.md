@@ -17,4 +17,5 @@ Futhermore, it provides some convenience (extension) methods and classes for eve
 * [Value types](Value-Types)
 * Convenience (extension) methods and classes
   * [Empty actions/collections/disposables](Empty-...)
+  * [SplitInBuckets (collections)](SplitInBuckets-(collections))
 
