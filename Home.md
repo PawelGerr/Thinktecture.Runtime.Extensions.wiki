@@ -10,9 +10,11 @@
 [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)  
 
 
-Provides some base classes like enum-like class and convenience methods like empty actions and read-only collections/dictionary.
+These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations as well as immutable value types.
+Futhermore, it provides some convenience (extension) methods and classes for every-day-development.
 
-* [Enum-like Classes (a.k.a smart enums)](Enum-like-Classes)
-* [Value Types](Value-Types)
-* [Empty Actions/Collections/Disposables](Empty-...)
+* [Enum-like classes (a.k.a smart enums)](Enum-like-Classes)
+* [Value types](Value-Types)
+* Convenience (extension) methods and classes
+  * [Empty actions/collections/disposables](Empty-...)
 
