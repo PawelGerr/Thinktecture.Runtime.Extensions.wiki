@@ -3,3 +3,4 @@
 * [Value types](Value-Types)
 * Convenience methods and classes
   * [Empty ...](Empty-...)
+  * [SplitInBuckets (collections)](SplitInBuckets-(collections))
