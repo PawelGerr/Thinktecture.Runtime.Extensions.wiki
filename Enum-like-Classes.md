@@ -1,6 +1,71 @@
-[![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
+[![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
-A base class for types that are easy to implement and easy to use like .NET enumerations but more flexible.
+# Docs are being updated...
+
+These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
+Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
+
+## Getting started
+
+Required nuget package `Thinktecture.Runtime.Extensions`.
+
+Simple enumeration without custom properties and methods. The enumeration has a key-property of type `string`. A key property is kind of underlying-type which brings a lot of benefits (shown below). The key property can be of any type.
+
+```C#
+public partial class ProductType : IEnum<string>
+{
+   public static readonly ProductType Groceries = new("Groceries");
+   public static readonly ProductType Housewares = new("Housewares");
+}
+```
+
+Behind the scenes a Roslyn Source Generator which comes with `Thinktecture.Runtime.Extensions` generates additional code. Some of the basic features that are now available are ...
+
+```C#
+// a private constructor which takes the key and additional members (if we had any)
+public static readonly ProductType Groceries = new("Groceries");
+
+// getting all known product types
+IReadOnlyList<ProductType> allTypes = ProductType.Items;
+
+// getting a product type with specific name, i.e. key
+ProductType productType = ProductType.Get("Groceries");
+
+// dictionary-style :)
+bool found = ProductType.TryGet("Groceries", out ProductType productType);
+
+// implicit conversion to the type of the key
+string key = ProductType.Groceries; // "Groceries"
+
+// explicit conversion from the type of the key to enumeration
+ProductType productType = (ProductType)"Groceries";
+
+// Equality comparison with 'Equals' 
+// which compares the keys using default or custom 'IEqualityComparer<T>'
+bool equal = ProductType.Groceries.Equals(ProductType.Groceries);
+
+// Equality comparison with '==' and '!='
+bool equal = ProductType.Groceries == ProductType.Groceries;
+bool notEqual = ProductType.Groceries != ProductType.Groceries;
+
+// Hash code
+int hashCode = ProductType.Groceries.GetHashCode();
+
+// 'ToString' implementation
+string key = ProductType.Groceries.ToString(); // "Groceries"
+```
+
+Additionally, the source generator implements a `TypeConverter` which are used by some libraries/frameworks like JSON serialization or ASP.NET Core Model Binding.
+
+```C#
+var typeConverter = TypeDescriptor.GetConverter(typeof(ProductType));
+
+string key = (string)typeConverter.ConvertTo(ProductType.Groceries, typeof(string)); // "Groceries"
+ProductType productType = (ProductType)typeConverter.ConvertFrom("Groceries"); // ProductType.Groceries
+```
+
+
+
 
 ## Support for [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) and [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core) ([Newtonsoft.Json](https://www.newtonsoft.com/json))
 * [Integration with Entity Framework Core](#Integration-with-Entity-Framework-Core)
