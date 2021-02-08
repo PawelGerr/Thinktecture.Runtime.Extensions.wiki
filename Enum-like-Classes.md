@@ -9,7 +9,7 @@ Required nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.
 
 Simple enumeration without custom properties and methods. The enumeration has a key-property of type `string`. A key property is kind of underlying-type which brings a lot of benefits (shown below). The key property can be of any type.
 
-## What you implements...
+## What you implement...
 
 ```C#
 public partial class ProductType : IEnum<string>
