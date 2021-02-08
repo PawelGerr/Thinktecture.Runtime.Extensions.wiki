@@ -4,6 +4,7 @@
 * [Customizing](#customizing)
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
   * [Changing the key property name](#changing-the-key-property-name)
+  * [Custom key comparer](#custom-key-comparer)
 
 These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
