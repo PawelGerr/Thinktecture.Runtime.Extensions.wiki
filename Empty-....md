@@ -2,8 +2,6 @@
 
 Convenience methods providing delegates of type `Action<..>` containing empty bodies (dummy methods).
 
-## Usage
-
 ```
 public static void Main()
 {
@@ -21,5 +19,20 @@ private static void MyMethod_2(Action<string> action)
 	...
 }
 
-* [Empty Disposables](Empty-Disposables)
+# Empty Disposables
+
+Convenience methods for providing `IDisposable` and `IAsyncDisposable`
+
+```
+public IDisposable Method_1()
+{
+    return Empty.Disposable();
+}
+
+public static IAsyncDisposable Method_2()
+{
+   return Empty.AsyncDisposable();
+}
+```
+
 * [Empty read-only Collections](Empty-ReadOnly-Collections)
