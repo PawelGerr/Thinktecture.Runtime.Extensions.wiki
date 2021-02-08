@@ -1,6 +1,6 @@
 * [Getting started](#getting-started)
-  * [What you implement...](#what-you-implement...)
-  * [What is implemented for you...](#what-is-implemented-for-you...)
+  * [What you implement...](#what-you-implement)
+  * [What is implemented for you...](#what-is-implemented-for-you)
 * [Customizing](#customizing)
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
   * [Changing the key property name](#changing-the-key-property-name)
@@ -14,7 +14,7 @@ Required nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.
 
 Simple enumeration without custom properties and methods. The enumeration has a key-property of type `string`. A key property is kind of underlying-type which brings a lot of benefits (shown below). The key property can be of any type.
 
-## What you implement...
+## What you implement
 
 ```C#
 public partial class ProductType : IEnum<string>
@@ -24,7 +24,7 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-## What is implemented for you...
+## What is implemented for you
 
 Behind the scenes a Roslyn Source Generator, which comes with `Thinktecture.Runtime.Extensions`, generates additional code. Some of the basic features that are now available are ...
 
