@@ -1,4 +1,9 @@
-# Docs are being updated...
+* [Getting started](#getting-started)
+  * [What you implement...](#what-you-implement...)
+  * [What is implemented for you...](#what-is-implemented-for-you...)
+* [Customizing](#customizing)
+  * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
+  * [Changing the key property name](#changing-the-key-property-name)
 
 These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -69,9 +74,9 @@ string key = (string)typeConverter.ConvertTo(ProductType.Groceries, typeof(strin
 ProductType productType = (ProductType)typeConverter.ConvertFrom("Groceries"); // ProductType.Groceries
 ```
 
-## Customizing
+# Customizing
 
-### Validation of the constructor arguments
+## Validation of the constructor arguments
 
 Although the constructor is implemented by the source generator, still, the arguments can be validated in the `partial` method `ValidateConstructorArguments`. Please note, that the key must never be `null`.
 
@@ -91,7 +96,7 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-# Changing the key property name
+## Changing the key property name
 
 The key property name is `Key` be default. Use the `EnumGenerationAttribute` to change the property name to something else.
 
