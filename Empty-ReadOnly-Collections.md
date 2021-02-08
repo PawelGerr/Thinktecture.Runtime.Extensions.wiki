@@ -1,4 +1,4 @@
-Convenience methods providing empty collections like `IEnumerable`, `IReadOnlyList<T>` and `IReadOnlyDictionary<TKey, TValue>`.
+Convenience methods providing empty collections like `IEnumerable`, `IReadOnlyList<T>`, `IReadOnlyDictionary<TKey, TValue>`, `ILookup<TKey, TValue>` and `IReadOnlySet<T>` (.NET 5).
 
 ## Usage
 
