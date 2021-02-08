@@ -77,6 +77,8 @@ ProductType productType = (ProductType)typeConverter.ConvertFrom("Groceries"); /
 
 # Customizing
 
+Due to the fact, that the code is generated *on-the-fly* we can customize virtually anything. Following customization options are currently available.
+
 ## Validation of the constructor arguments
 
 Although the constructor is implemented by the source generator, still, the arguments can be validated in the `partial` method `ValidateConstructorArguments`. Please note, that the key must never be `null`.
