@@ -115,7 +115,24 @@ The key property is now called `Name` instead of `Key`.
 string name = ProductType.Groceries.Name; // "Groceries"
 ```
 
+## Custom key comparer
 
+By default the source generator is using the comparer `EqualityComparer<T>.Default` for all types except `string`. If the key is a `string` then the comparer `StringComparer.OrdinalIgnoreCase` is being used.
+
+> The reason a `string`-based enumeration is not using `EqualityComparer<T>.Default` is because I haven't encountered a use case where the comparison of enumeration names must be performed case-sensitive.
+
+The provided `KeyComparer` must be a `static` field or property accessible by the enumeration.
+
+```C#
+[EnumGeneration(KeyComparer = nameof(_keyComparer))]
+public partial class ProductType : IEnum<string>
+{
+   private static readonly IEqualityComparer<string> _keyComparer = StringComparer.InvariantCultureIgnoreCase;
+
+   public static readonly ProductType Groceries = new("Groceries");
+   public static readonly ProductType Housewares = new("Housewares");
+}
+```
 
 
 # Old docs below - update in progress :)
