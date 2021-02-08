@@ -10,8 +10,6 @@
 [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)  
 
 
-Update of docs in progress ...
-
 Provides some base classes like enum-like class and convenience methods like empty actions and read-only collections/dictionary.
 
 * [Enum-like Classes (a.k.a smart enums)](Enum-like-Classes)
