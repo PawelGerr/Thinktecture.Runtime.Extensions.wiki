@@ -16,6 +16,6 @@ Futhermore, it provides some convenience (extension) methods and classes for eve
 * [Enum-like classes (a.k.a smart enums)](Enum-like-classes-(a.k.a-smart-enums))
 * [Value types](Value-Types)
 * Convenience (extension) methods and classes
-  * [Empty actions/collections/disposables](Empty-...)
+  * [Empty (actions/collections/disposables)](Empty-...)
   * [SplitInBuckets (collections)](SplitInBuckets-(collections))
 
