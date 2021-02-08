@@ -55,6 +55,9 @@ int hashCode = ProductType.Groceries.GetHashCode();
 
 // 'ToString' implementation
 string key = ProductType.Groceries.ToString(); // "Groceries"
+
+// Accessing the key property directly
+string key = ProductType.Groceries.Key; // "Groceries"
 ```
 
 Additionally, the source generator implements a `TypeConverter` which are used by some libraries/frameworks like JSON serialization or ASP.NET Core Model Binding.
@@ -88,11 +91,29 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
+# Changing the key property name
+
+The key property name is `Key` be default. Use the `EnumGenerationAttribute` to change the property name to something else.
+
+```C#
+[EnumGeneration(KeyPropertyName = "Name")]
+public partial class ProductType : IEnum<string>
+{
+   public static readonly ProductType Groceries = new("Groceries");
+   public static readonly ProductType Housewares = new("Housewares");
+}
+```
+
+The key property is now called `Name` instead of `Key`.
+
+```C#
+string name = ProductType.Groceries.Name; // "Groceries"
+```
 
 
 
 
-
+# Old docs below - update in progress :)
 
 
 ## Support for [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) and [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core) ([Newtonsoft.Json](https://www.newtonsoft.com/json))
