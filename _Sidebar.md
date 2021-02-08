@@ -1,5 +1,6 @@
 * [Home](Home)
-* [Enum-like Class](Enum-like-Class)
+* [Enum-like Classes (a.k.a smart enums)](Enum-like-Classes)
+* [Value Types](Value-Types)
 * [Empty Actions](Empty-Actions)
 * [Empty Disposables](Empty-Disposables)
 * [Empty read-only Collections](Empty-ReadOnly-Collections)
