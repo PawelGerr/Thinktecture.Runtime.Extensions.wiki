@@ -15,10 +15,10 @@ Update of docs in progress ...
 Provides some base classes like enum-like class and convenience methods like empty actions and read-only collections/dictionary.
 
 * [Enum-like Class (a.k.a smart enums)](Enum-like-Class)
-  * [Integration with Entity Framework Core](Enum-like-Class#Integration-with-Entity-Framework-Core)
-  * [JSON Converter for System.Text.Json](Enum-like-Class#json-converter-for-systemtextjson)
-  * [JSON Converter for Newtonsoft.Json](Enum-like-Class#json-converter-for-newtonsoftjson)
-  * [Integration with ASP.NET Core](Enum-like-Class#integration-with-aspnet-core)
+  * [Integration with Entity Framework Core](Enum-like-Classes#Integration-with-Entity-Framework-Core)
+  * [JSON Converter for System.Text.Json](Enum-like-Classes#json-converter-for-systemtextjson)
+  * [JSON Converter for Newtonsoft.Json](Enum-like-Classes#json-converter-for-newtonsoftjson)
+  * [Integration with ASP.NET Core](Enum-like-Classes#integration-with-aspnet-core)
 * [Value Types](Value-Types)
 * [Empty Actions](Empty-Actions)
 * [Empty Disposables](Empty-Disposables)
