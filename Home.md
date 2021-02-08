@@ -10,15 +10,16 @@
 [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)  
 
 
-Docs for version 2.x.x
+Update of docs in progress ...
 
 Provides some base classes like enum-like class and convenience methods like empty actions and read-only collections/dictionary.
 
-* [Enum-like Class](Enum-like-Class)
+* [Enum-like Class (a.k.a smart enums)](Enum-like-Class)
   * [Integration with Entity Framework Core](Enum-like-Class#Integration-with-Entity-Framework-Core)
   * [JSON Converter for System.Text.Json](Enum-like-Class#json-converter-for-systemtextjson)
   * [JSON Converter for Newtonsoft.Json](Enum-like-Class#json-converter-for-newtonsoftjson)
   * [Integration with ASP.NET Core](Enum-like-Class#integration-with-aspnet-core)
+* [Value Types](Value-Types)
 * [Empty Actions](Empty-Actions)
 * [Empty Disposables](Empty-Disposables)
 * [Empty read-only Collections](Empty-ReadOnly-Collections)
