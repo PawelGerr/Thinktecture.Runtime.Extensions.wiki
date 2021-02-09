@@ -240,6 +240,27 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
+A *validatable* enum gets an additional parameter `bool isValid` which is an indication what kind of item is being created. That way the validation may pass (but doesn't have to) invalid input if an invalid item is being created.
+
+```C#
+public partial class ProductType : IValidatableEnum<string>
+{
+   public static readonly ProductType Groceries = new("Groceries");
+   public static readonly ProductType Housewares = new("Housewares");
+
+   static partial void ValidateConstructorArguments(ref string key, bool isValid)
+   {
+      if (!isValid)
+         return;
+
+      if (String.IsNullOrWhiteSpace(key))
+         throw new Exception("Key cannot be empty.");
+
+      key = key.Trim();
+   }
+}
+```
+
 ## Changing the key property name
 
 The key property name is `Key` be default. Use the `EnumGenerationAttribute` to change the property name to something else.
