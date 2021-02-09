@@ -2,6 +2,7 @@
   * [What you implement](#what-you-implement)
   * [What is implemented for you](#what-is-implemented-for-you)
   * [`IEnum<T>` vs `IValidatableEnum<T>`](#ienumt-vs-ivalidatableenumt)
+  * [Adding behavior](#adding-behavior)
 * [Customizing](#customizing)
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
   * [Changing the key property name](#changing-the-key-property-name)
@@ -126,6 +127,93 @@ OtherProductType productType = OtherProductType.Get("SomeValue");
 string key = productType.Key; // "SomeValue"
 bool isValid = productType.IsValid; // false
 productType.EnsureValid(); // throws InvalidOperationException
+```
+
+## Adding behavior
+
+The enum-like classes really shine when the enumeration item have to provide additional data (fields/properties) or specific behavior (methods). With plain C# enum there is no other way as to use `if-else` or `switch-case` clauses. Having a class like the `ProductType`, we can add further fields, properties and methods.
+
+The example from above has additional read-only property `RequiresFoodVendorLicense`. The value of this new property must be provided via the constructor.
+
+```C#
+public partial class ProductType : IEnum<string>
+{
+   public static readonly ProductType Groceries = new("Groceries", requiresFoodVendorLicense: true);
+   public static readonly ProductType Housewares = new("Housewares", requiresFoodVendorLicense: false);
+
+   public bool RequiresFoodVendorLicense { get; }
+}
+```
+
+Adding a method which provides the same behavior for all items requires no special treatment. The method may have any method arguments and any return type.
+
+```C#
+public partial class ProductType : IEnum<string>
+{
+   public static readonly ProductType Groceries = new("Groceries");
+   public static readonly ProductType Housewares = new("Housewares");
+
+   // provides the same behavior for all items
+   public void Do()
+   {
+      // do something
+   }
+}
+```
+
+If different item must provide different implementation then we have (at least) 2 options:
+* using delegates (`Func<T>`, `Action`, etc)
+* using derived private classes, i.e. inheritance
+
+Option 1: using delegates
+
+```C#
+public partial class ProductType : IEnum<string>
+{
+   public static readonly ProductType Groceries = new("Groceries", DoForGroceries);
+   public static readonly ProductType Housewares = new("Housewares", Empty.Action);
+
+   private readonly Action _do;
+
+   public void Do()
+   {
+      _do();
+   }
+
+   private static void DoForGroceries()
+   {
+      // do something
+   }
+}
+```
+
+Option 2: inheritance
+
+```C#
+public partial class ProductType : IEnum<string>
+{
+   public static readonly ProductType Groceries = new("Groceries");
+   public static readonly ProductType Housewares = new HousewaresProductType();
+
+   public virtual void Do()
+   {
+      // do default stuff
+   }
+
+   private class HousewaresProductType : ProductType
+   {
+      public HousewaresProductType()
+         : base("Housewares")
+      {
+      }
+
+      /// <inheritdoc />
+      public override void Do()
+      {
+         // do something else - or not
+      }
+   }
+}
 ```
 
 # Customizing
