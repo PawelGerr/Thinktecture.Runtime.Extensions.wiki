@@ -1,7 +1,7 @@
 * [Getting started](#getting-started)
   * [What you implement](#what-you-implement)
   * [What is implemented for you](#what-is-implemented-for-you)
-  * [`IEnum<T>` vs `IValidatableEnum<T>`](##ienumt-vs-ivalidatableenumt)
+  * [`IEnum<T>` vs `IValidatableEnum<T>`](#ienumt-vs-ivalidatableenumt)
 * [Customizing](#customizing)
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
   * [Changing the key property name](#changing-the-key-property-name)
