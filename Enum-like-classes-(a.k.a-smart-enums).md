@@ -75,6 +75,38 @@ string key = (string)typeConverter.ConvertTo(ProductType.Groceries, typeof(strin
 ProductType productType = (ProductType)typeConverter.ConvertFrom("Groceries"); // ProductType.Groceries
 ```
 
+## `IEnum<T>` vs `IValidatableEnum<T>`
+
+When working with plain C# enums then we may cast virtually any number to the type of enum. By doing so, we can end up working with invalid items which may lead to bugs.
+
+```C#
+// plain C# enum
+public enum MyEnum
+{
+   Groceries = 1,
+   Housewares = 2
+}
+
+// item is an invalid/unknown item
+MyEnum item = (MyEnum)42;
+bool isDefined = Enum.IsDefined(item); // false
+```
+
+Usualy, invalid enumeration items are not required, that's why an implementation of `IEnum<T>` provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using an implementation of `IEnum<T>`, like our `ProductTyp`, would lead to a `KeyNotFoundException` when trying to convert a `string` to a `ProductType`.
+
+```C#
+// throws KeyNotFoundException
+ProductType productType = ProductType.Get("SomeValue");
+
+// identical outcome as the line above
+ProductType productType = (ProductType)"SomeValue";
+```
+
+The solution in such use cases is to use `IValidatableEnum<T>` instead of `IEnum<T>`. A *validatable* enumeration offers not only the same features as `IEnum<T>` but provides
+* additional property `bool IsValid` for checking the validity
+* additional (guard) method `void EnsureValid()` which throws an `InvalidOperationException` if item is not valid
+* implements `System.ComponentModel.DataAnnotations.IValidatableObject` which is being used by some libraries/frameworks like ASP.NET Core during model state validation
+
 # Customizing
 
 Due to the fact, that the code is generated *on-the-fly* we can customize virtually anything. Following customization options are currently available.
