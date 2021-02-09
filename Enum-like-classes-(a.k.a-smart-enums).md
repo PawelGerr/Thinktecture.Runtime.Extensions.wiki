@@ -92,7 +92,7 @@ MyEnum item = (MyEnum)42;
 bool isDefined = Enum.IsDefined(item); // false
 ```
 
-Usualy, invalid enumeration items are not required, that's why an implementation of `IEnum<T>` provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using an implementation of `IEnum<T>`, like our `ProductTyp`, would lead to a `KeyNotFoundException` when trying to convert a `string` to a `ProductType`.
+Usualy, having invalid enumeration items is not a requirement, that's why an implementation of `IEnum<T>` provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using an implementation of `IEnum<T>`, like our `ProductTyp`, would lead to a `KeyNotFoundException` when trying to convert a `string` to a `ProductType`.
 
 ```C#
 // throws KeyNotFoundException
