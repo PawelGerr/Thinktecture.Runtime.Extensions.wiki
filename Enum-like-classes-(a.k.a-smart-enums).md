@@ -105,7 +105,27 @@ ProductType productType = (ProductType)"SomeValue";
 The solution in such use cases is to use `IValidatableEnum<T>` instead of `IEnum<T>`. A *validatable* enumeration offers not only the same features as `IEnum<T>` but provides
 * additional property `bool IsValid` for checking the validity
 * additional (guard) method `void EnsureValid()` which throws an `InvalidOperationException` if item is not valid
-* implements `System.ComponentModel.DataAnnotations.IValidatableObject` which is being used by some libraries/frameworks like ASP.NET Core during model state validation
+* implements `System.ComponentModel.DataAnnotations.IValidatableObject` which is being used by some libraries/frameworks like ASP.NET Core model-state validation
+
+Simple implementation of an `IValidatableEnum<T>`:
+
+```C#
+public partial class OtherProductType : IValidatableEnum<string>
+{
+   public static readonly OtherProductType Groceries = new("Groceries");
+   public static readonly OtherProductType Housewares = new("Housewares");
+}
+```
+
+Creation of an invalid item is now possible.
+
+```C#
+OtherProductType productType = OtherProductType.Get("SomeValue");
+
+string key = productType.Key; // "SomeValue"
+bool isValid = productType.IsValid; // false
+productType.EnsureValid(); // throws InvalidOperationException
+```
 
 # Customizing
 
