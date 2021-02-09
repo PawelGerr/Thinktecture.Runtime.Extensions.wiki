@@ -7,6 +7,7 @@
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
   * [Changing the key property name](#changing-the-key-property-name)
   * [Custom key comparer](#custom-key-comparer)
+  * [Extension of the enumeration](#extension-of-the-enumeration)
 
 These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -299,6 +300,69 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
+## Extension of the enumeration
+
+This feature allows to create a new enumeration which takes over the items (incl. behavior) from an existing enumeration. Besides the *inherited* items, the new enumeration can have additional items.
+
+> This feature comes with some limitations, like disallowance of `virtual/abstract` members. Use this feature if you really need it.
+
+Now assume, the enumeration `ProductType` will be our *base implementation* of a product type. To make it extensible, we have to use the `EnumGenerationAttribute` to set `IsExtensible` to `true`.
+A `public` member like `RequiresFoodVendorLicense` doesn't require any further treatment to be accessible in other classes. But, a `private` member like `_do` requires a mapping to another `public` member which reflects the behavior of `_do` and is of the same/similar type. The mapping is specified via `EnumGenerationMemberAttribute`.
+
+```C#
+[EnumGeneration(IsExtensible = true)]
+public partial class ProductType : IEnum<string>
+{
+   public static readonly ProductType Groceries = new("Groceries", requiresFoodVendorLicense: true, DoForGroceries);
+   public static readonly ProductType Housewares = new("Housewares", requiresFoodVendorLicense: false, Empty.Action);
+
+   public bool RequiresFoodVendorLicense { get; }
+
+   [EnumGenerationMember(MapsToMember = nameof(Do))]
+   private readonly Action _do;
+
+   public void Do()
+   {
+      _do();
+   }
+
+   private static void DoForGroceries()
+   {
+      // do something
+   }
+}
+```
+
+Further assume, we have a customer-specific project which is using the `ProductType` but needs an additional product type `Special`. To achieve the desired result we create a new class `SpecialProductType`, derive from the `ProductType` and flag it with the `EnumGenerationAttribute`. Afterward the new item `Special` is defined.
+
+> Please note that the type of `Special` is `SpecialProductType` and not `ProductType`.
+
+```C#
+[EnumGeneration]
+public sealed partial class SpecialProductType : ProductType
+{
+   public static readonly SpecialProductType Special = new("Special", requiresFoodVendorLicense: false, DoForSpecial);
+
+   private static void DoForSpecial()
+   {
+      // do something
+   }
+}
+```
+
+Behind the scenes the Roslyn source generator will implement the remaining 2 items from the base enumeration `ProductType`. The state/behavior of these 2 items is taken over to the new *clones*.
+The generated code of these 2 *clones* looks like:
+
+```C#
+public new static readonly SpecialProductType Groceries = new(ProductType.Groceries.Key, 
+                                                              ProductType.Groceries.RequiresFoodVendorLicense,
+                                                              ProductType.Groceries.Do);
+public new static readonly SpecialProductType Housewares = new(ProductType.Housewares.Key,
+                                                               ProductType.Housewares.RequiresFoodVendorLicense,
+                                                               ProductType.Housewares.Do);
+```
+
+Although the items `SpecialProductType.Groceries` and `SpecialProductType.Housewares` are clones, still, they behave the same way as the *originals*. Furthermore, due to inheritance, any existing code accepting an instance of `ProductType` will accept an instance of `SpecialProductType`.
 
 # Old docs below - update in progress :)
 
