@@ -363,6 +363,15 @@ public new static readonly SpecialProductType Housewares = new(ProductType.House
 ```
 
 Although the items `SpecialProductType.Groceries` and `SpecialProductType.Housewares` are clones, still, they behave the same way as the *originals*. Furthermore, due to inheritance, any existing code accepting an instance of `ProductType` will accept an instance of `SpecialProductType`.
+Additionally, the equality comparison of the base item with its clone are adjusted so it yields `true`.
+
+```C#
+var equal = (SpecialProductType.Groceries == ProductType.Groceries); // true
+
+var equal2 = SpecialProductType.Groceries.Equals(ProductType.Groceries); // true
+var equal3 = ProductType.Groceries.Equals(SpecialProductType.Groceries); // true
+```
+
 
 # Old docs below - update in progress :)
 
