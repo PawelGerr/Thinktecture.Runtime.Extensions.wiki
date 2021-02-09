@@ -131,9 +131,9 @@ productType.EnsureValid(); // throws InvalidOperationException
 
 ## Adding behavior
 
-The enum-like classes really shine when the enumeration item have to provide additional data (fields/properties) or specific behavior (methods). With plain C# enum there is no other way as to use `if-else` or `switch-case` clauses. Having a class like the `ProductType`, we can add further fields, properties and methods.
+The enum-like classes really shine when the enumeration item has to provide additional data (fields/properties) or specific behavior (methods). With plain C# enum there is no other way as to use `if-else` or `switch-case` clauses. Having a class like the `ProductType`, we can add further fields, properties and methods as to any class.
 
-The example from above has additional read-only property `RequiresFoodVendorLicense`. The value of this new property must be provided via the constructor.
+The example from above has an additional read-only property `RequiresFoodVendorLicense`. The value of this new property must be provided via the constructor.
 
 ```C#
 public partial class ProductType : IEnum<string>
@@ -145,7 +145,7 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-Adding a method which provides the same behavior for all items requires no special treatment. The method may have any method arguments and any return type.
+Adding a method, which provides the same behavior for all items, requires no special treatment. The method may have any method arguments and any return type.
 
 ```C#
 public partial class ProductType : IEnum<string>
@@ -161,7 +161,7 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-If different item must provide different implementation then we have (at least) 2 options:
+If different items must provide different implementations then we have (at least) 2 options:
 * using delegates (`Func<T>`, `Action`, etc)
 * using derived private classes, i.e. inheritance
 
