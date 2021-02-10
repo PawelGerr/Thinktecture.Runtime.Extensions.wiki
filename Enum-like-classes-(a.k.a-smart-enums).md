@@ -130,6 +130,23 @@ bool isValid = productType.IsValid; // false
 productType.EnsureValid(); // throws InvalidOperationException
 ```
 
+The creation of invalid items is done by the method `CreateInvalidItem` which is implemented by the source generator. For more control it is possible to provide own implementation. There are 2 important conditions:
+* the `key` must not be changed, so it is equal to a valid item. For example, don't change `"SomeValue"` to `"Groceries"`.
+* the second constructor argument `isValid` must always be `false`, i.e. don't try to make an invalid item to a valid item.
+
+```C#
+public partial class OtherProductType : IValidatableEnum<string>
+{
+   public static readonly OtherProductType Groceries = new("Groceries");
+   public static readonly OtherProductType Housewares = new("Housewares");
+
+   private static OtherProductType CreateInvalidItem(string key)
+   {
+      return new(key: key, isValid: false);
+   }
+}
+```
+
 ## Adding behavior
 
 The enum-like classes really shine when the enumeration item has to provide additional data (fields/properties) or specific behavior (methods). With plain C# enum there is no other way as to use `if-else` or `switch-case` clauses. Having a class like the `ProductType`, we can add further fields, properties and methods as to any class.
