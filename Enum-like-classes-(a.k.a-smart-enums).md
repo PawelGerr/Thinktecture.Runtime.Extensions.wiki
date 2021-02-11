@@ -333,7 +333,7 @@ public partial class ProductType : IEnum<string>
 
 This feature allows the developers to create a new enumeration which takes over the items (incl. behavior) from an existing enumeration. Besides the *inherited* items, the new enumeration can have additional items.
 
-> This feature comes with some limitations, like disallowance of `virtual/abstract` members. Use this feature if you really need it.
+> This feature comes with some restrictions, like disallowance of `virtual/abstract` members. Use this feature if you really need it.
 
 Now assume, the enumeration `ProductType` will be our *base implementation* of a product type. To make it extensible, we must use the `EnumGenerationAttribute` to set `IsExtensible` to `true`.
 A `public` member like `RequiresFoodVendorLicense` doesn't require any further treatment to be accessible in other classes. But, a `private` member like `_do` requires a mapping to another `public` member which reflects the behavior of `_do` and is of the same/similar type. The mapping is specified via `EnumGenerationMemberAttribute`.
