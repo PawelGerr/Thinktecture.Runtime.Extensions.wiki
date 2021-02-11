@@ -16,7 +16,7 @@
   * [Option 2: Use `ValueTypeModelBinderProvider`](#option-2-use-valuetypemodelbinderprovider)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
 
-These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
+This library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
 ## Getting started
