@@ -444,6 +444,8 @@ var webHost = new HostBuilder()
 
 # Support for ASP.NET Core Model Binding
 
+Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)
+
 Having *JSON convertible* enumerations is just half of the equation. If a value is received as a query parameter then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e. conversion from query string to an enumeration, there is model validation as well.
 
 For example, if we expect from client a `ProductType` and receive the value `SomeValue` then the ASP.NET Core `ModelState` must be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-5.0#apicontroller-attribute) reject) the request.
@@ -456,7 +458,16 @@ By rejecting the request the client gets the status code `BadRequest (400)` and 
 }
 ```
 
-Use `ValueTypeModelBinderProvider` to get a proper model binding and validation:
+As with JSON conversion, there are 2 options.
+
+## Option 1: Make enumerations depend on Nuget package
+
+The easiest way is to make [Thinktecture.Runtime.Extensions.AspNetCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore) a dependency of the project(s) the enumerations are in. The dependency doesn't have to be a direct one but transitive as well.
+The Nuget packages come with another Roslyn source generator, which implements a model binder and flags the enumeration with a `ModelBinderAttribute`. This way the enumeration will be handled correctly by ASP.NET Core model binding and model validation without extra code.
+
+## Option 2: Use `ValueTypeModelBinderProvider`
+
+If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable then the other option is to register the `ValueTypeModelBinderProvider` with ASP.NET Core. By using the model binder directly, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
 > Don't be confused by the names `ValueTypeModelBinderProvider`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of a specialization of a *value type*.
 
