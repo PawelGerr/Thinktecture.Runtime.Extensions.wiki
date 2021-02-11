@@ -19,6 +19,10 @@
 This library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
+Requirements:
+* TargetFramework: .NET Standard 2.1 or higher (like .NET Core 3.1, .NET 5)
+* Language version: C# 9.0
+
 ## Getting started
 
 Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
