@@ -362,7 +362,7 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-Further assume, we have a customer-specific project which is using the `ProductType` but needs an additional product type `Special`. To achieve the desired outcome, we create a new class `SpecialProductType`, derive from the `ProductType` and flag it with the `EnumGenerationAttribute`. Afterward the new item `Special` is defined.
+Further assume, we have a customer-specific project which is using the `ProductType` but needs an additional product type `Special`. To achieve the desired outcome, we create a new class `SpecialProductType`, derive from the `ProductType` and flag it with the `EnumGenerationAttribute`. Afterwards, the new item `Special` is defined.
 
 > Please note that the type of `Special` is `SpecialProductType` and not `ProductType`.
 
