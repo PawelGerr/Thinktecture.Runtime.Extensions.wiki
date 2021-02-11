@@ -426,7 +426,7 @@ If making previously mentioned Nuget package a dependency of project(s) with enu
 
 > Don't be confused by the names `ValueTypeJsonConverterFactory` and `ValueTypeNewtonsoftJsonConverter`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of specialization of a *value type*.
 
-An example for ASP.NET Core using `System.Text.Json`:
+An example for ASP.NET Core application using `System.Text.Json`:
 
 ```C#
 var webHost = new HostBuilder()
