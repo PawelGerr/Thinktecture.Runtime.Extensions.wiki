@@ -163,7 +163,7 @@ public partial class OtherProductType : IValidatableEnum<string>
 
 The enum-like classes really shine when the enumeration item has to provide additional data (fields/properties) or specific behavior (methods). With plain C# enum there is no other way as to use `if-else` or `switch-case` clauses. Having a class like the `ProductType`, we can add further fields, properties and methods as to any class.
 
-The example from above has an additional read-only property `RequiresFoodVendorLicense`. The value of this new property must be provided via the constructor.
+The `ProductType` from above has got an additional read-only property `RequiresFoodVendorLicense`. The value of this new property must be provided via the constructor.
 
 ```C#
 public partial class ProductType : IEnum<string>
