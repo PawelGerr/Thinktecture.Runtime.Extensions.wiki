@@ -11,6 +11,7 @@
 * [JSON conversion](#json-conversion)
   * [Option 1: Make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
+* [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
 
 These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -438,5 +439,32 @@ var webHost = new HostBuilder()
                                               .AddNewtonsoftJson(options => options.SerializerSettings
                                                                                    .Converters
                                                                                    .Add(new ValueTypeNewtonsoftJsonConverter()));
+                                 })
+```
+
+# Support for ASP.NET Core Model Binding
+
+Having *JSON convertible* enumerations is just half of the equation. If a value is received as a query parameter then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e. conversion from query string to an enumeration, there is model validation as well.
+
+For example, if we expect from client a `ProductType` and receive the value `SomeValue` then the ASP.NET Core `ModelState` must be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-5.0#apicontroller-attribute) reject) the request.
+
+By rejecting the request the client gets the status code `BadRequest (400)` and the error:
+
+```JSON
+{
+   "productType":["The enumeration item of type 'ProductType' with identifier 'SomeValue' is not valid."]
+}
+```
+
+Use `ValueTypeModelBinderProvider` to get a proper model binding and validation:
+
+> Don't be confused by the names `ValueTypeModelBinderProvider`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of a specialization of a *value type*.
+
+```C#
+var webHost = new HostBuilder()
+              .ConfigureServices(collection =>
+                                 {
+                                    collection.AddMvc(options => options.ModelBinderProviders
+                                                                        .Insert(0, new ValueTypeModelBinderProvider()));
                                  })
 ```
