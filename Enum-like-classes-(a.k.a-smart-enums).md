@@ -14,6 +14,7 @@
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
   * [Option 1: Make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package-1)
   * [Option 2: Use `ValueTypeModelBinderProvider`](#option-2-use-valuetypemodelbinderprovider)
+* [Support for Entity Framework Core]()
 
 These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -480,4 +481,43 @@ var webHost = new HostBuilder()
                    collection.AddMvc(options => options.ModelBinderProviders
                                                        .Insert(0, new ValueTypeModelBinderProvider()));
               })
+```
+
+# Support for Entity Framework Core
+
+Optional nuget package: [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
+
+Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter* EF can convert an enumeration (like `Product`) to a primitive type (like `string`) before persisting the value and back to enumeration when reading the value from database.
+
+The registration of a value converter can be done manually be using one of the method overloads of `HasConversion` in `OnModelCreating`.
+
+```C#
+public class ProductsDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      base.OnModelCreating(modelBuilder);
+
+      modelBuilder.Entity<Product>(builder =>
+      {
+        builder.Property(p => p.ProductType)
+               .HasConversion(p => p.Key,
+                              key => ProductType.Get(key));
+      });
+   }
+}
+```
+
+Alternatively, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) use the extension method `AddEnumAndValueTypeConverters` to register the value converters for you.
+
+```C#
+public class ProductsDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      base.OnModelCreating(modelBuilder);
+
+      modelBuilder.AddEnumAndValueTypeConverters(validateOnWrite: true);
+   }
+}
 ```
