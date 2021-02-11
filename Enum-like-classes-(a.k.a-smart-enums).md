@@ -487,9 +487,9 @@ var webHost = new HostBuilder()
 
 Optional nuget package: [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
 
-Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter* EF can convert an enumeration (like `Product`) to a primitive type (like `string`) before persisting the value and back to enumeration when reading the value from database.
+Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter* the EF Core can convert an enumeration (like `Product`) to a primitive type (like `string`) before persisting the value and back to enumeration when reading the value from database.
 
-The registration of a value converter can be done manually be using one of the method overloads of `HasConversion` in `OnModelCreating`.
+The registration of a value converter can be done manually by using one of the method overloads of `HasConversion` in `OnModelCreating`.
 
 ```C#
 public class ProductsDbContext : DbContext
@@ -508,7 +508,7 @@ public class ProductsDbContext : DbContext
 }
 ```
 
-Alternatively, if you are using Entity Framework Core v5, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) use the extension method `AddEnumAndValueTypeConverters` to register the value converters for you.
+Alternatively, if you are using Entity Framework Core v5, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) and use the extension method `AddEnumAndValueTypeConverters` to register the value converters for you.
 
 ```C#
 public class ProductsDbContext : DbContext
