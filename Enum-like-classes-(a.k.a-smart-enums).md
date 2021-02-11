@@ -8,6 +8,9 @@
   * [Changing the key property name](#changing-the-key-property-name)
   * [Custom key comparer](#custom-key-comparer)
   * [Extension of the enumeration](#extension-of-the-enumeration)
+* [JSON conversion](#json-conversion)
+  * [Option 1: make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package)
+  * [Option 2: register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
 
 These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -130,7 +133,7 @@ bool isValid = productType.IsValid; // false
 productType.EnsureValid(); // throws InvalidOperationException
 ```
 
-The creation of invalid items is done by the method `CreateInvalidItem` which is implemented by the source generator. For more control it is possible to provide own implementation. There are 2 important conditions:
+The creation of invalid items is done by the method `CreateInvalidItem` which is implemented by the source generator. For more control, it is possible to provide own implementation. There are 2 important conditions:
 * the `key` must not be changed, so it is equal to a valid item. For example, don't change `"SomeValue"` to `"Groceries"`.
 * the second constructor argument `isValid` must always be `false`, i.e. don't try to make an invalid item to a valid item.
 
@@ -389,245 +392,51 @@ var equal2 = SpecialProductType.Groceries.Equals(ProductType.Groceries); // true
 var equal3 = ProductType.Groceries.Equals(SpecialProductType.Groceries); // true
 ```
 
+# JSON conversion
 
-# Old docs below - update in progress :)
+Depending on the concrete JSON library you use, you need a different Nuget package:
 
+* For `System.Text.Json`: [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)
+* For `Newtonsoft.Json`: [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
 
-## Support for [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/) and [ASP.NET Core](https://docs.microsoft.com/en-us/aspnet/core) ([Newtonsoft.Json](https://www.newtonsoft.com/json))
-* [Integration with Entity Framework Core](#Integration-with-Entity-Framework-Core)
-* [JSON Converter for System.Text.Json](#json-converter-for-systemtextjson)
-* [JSON Converter for Newtonsoft.Json](#json-converter-for-newtonsoftjson)
-* [Integration with ASP.NET Core](#integration-with-aspnet-core)
+There are 2 options to make the enumeration *JSON convertible*.
 
-## Features
-* The key of the enumeration can be of any type (not just a number or string)
-* The enumeration can provide custom key equality comparer
-* The enumeration can have arbitrary properties and methods
-* No public nor default constructor required
-* Control over creation of *invalid* items
-* An item has an indication whether it is valid or not.
-	* Especially useful when fetching (invalid) data from a database or external data provider (like web services)
- 	* Alternative way would be to throw an exception when trying to *deserialize* an invalid item but it turned out to be inpractical in real-worlds projects.
-* Easy querying for all (valid) enumeration items
-* Fast lookup for an enumeration item having the key
-* The enumeration can be converted to the type of the key and vice versa by libraries that are using the [TypeConverter](https://msdn.microsoft.com/en-us/library/system.componentmodel.typeconverter) internally like [Newtonsoft.Json](https://www.newtonsoft.com/json) or model binder of [ASP.NET Core MVC / Web API](https://docs.microsoft.com/en-us/aspnet/core/mvc/models/model-binding) (see [samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples))
-* Seamless integration with Entity Framework Core by using [Value Conversions](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions) (see [samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples))
+## Option 1: make enumerations depend on Nuget package
 
-## Example
-The enumeration `ProductCategory` has a key of type `string` and has no custom members.
+The easiest way is to make [Thinktecture.Runtime.Extensions.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json) / [Thinktecture.Runtime.Extensions.Newtonsoft.Json](Thinktecture.Runtime.Extensions.Newtonsoft.Json) a dependency of the project(s) the enumerations are in. The dependency doesn't have to be a direct one but transitive as well.
+Both Nuget packages come with another Roslyn source generator, which implements a JSON converter and flags the enumeration with a `JsonConverterAttribute`. This way the enumeration can be converted to and from JSON without extra code.
 
-```
-public class ProductCategory : Enum<ProductCategory>
-{
-	public static readonly ProductCategory Fruits = new ProductCategory("Fruits");
-	public static readonly ProductCategory Dairy = new ProductCategory("Dairy");
+## Option 2: register JSON converter with JSON serializer settings
 
-	private ProductCategory(string key)
-		: base(key)
-	{
-	}
+If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
 
-	protected override ProductCategory CreateInvalid(string key)
-	{
-		return new ProductCategory(key);
-	}
-}
+* Use `ValueTypeJsonConverterFactory` with `System.Text.Json`
+* Use `ValueTypeNewtonsoftJsonConverter` with `Newtonsoft.Json`
+
+> Don't be confused by the names `ValueTypeJsonConverterFactory` and `ValueTypeNewtonsoftJsonConverter`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of a specialization of a *value type*.
+
+An example for ASP.NET Core using `System.Text.Json`:
+
+```C#
+var webHost = new HostBuilder()
+              .ConfigureServices(collection =>
+                                 {
+                                    collection.AddMvc()
+                                              .AddJsonOptions(options => options.JsonSerializerOptions
+                                                                                .Converters
+                                                                                .Add(new ValueTypeJsonConverterFactory()));
+                                 })
 ```
 
-The enumeration `ProductGroup` has a key of type `int`, 2 custom properties and 1 method.
+The code for `Newtonsoft.Json` is almost identical:
 
-```
-public class ProductGroup : Enum<ProductGroup, int>
-{
-	public static readonly ProductGroup Apple = new ProductGroup(1, "Apple", ProductCategory.Fruits);
-	public static readonly ProductGroup Orange = new ProductGroup(2, "Orange", ProductCategory.Fruits);
-
-	public string DisplayName { get; }
-	public ProductCategory Category { get; }
-
-	private ProductGroup(int key, string displayName, ProductCategory category)
-		: base(key)
-	{
-		DisplayName = displayName;
-		Category = category;
-	}
-
-	// custom method
-	public SomeResult Do(SomeDependency dependency)
-	{
-		EnsureValid(); // "Do()" is not allowed for invalid items
-
-		// do something
-	
-		return new SomeResult();
-	}
-
-	protected override ProductGroup CreateInvalid(int key)
-	{
-		// the values can be anything you like except for the key,
-		// the key must not be null
-		return new ProductGroup(key, "Unknown product group", ProductCategory.Get("Unknown"));
-	}
-}
-```
-
-## API
-
-* Getting all valid enumeration items
-
-```
-// [Fruits, Dairy]
-var categories = ProductCategory.GetAll();
-```
-
-* Getting specific enumeration item
-
-```
-/**** Key is valid ****/
-
-// Fruits
-var category = ProductCategory.Get("Fruits");
-
-/**** Key is unknown ****/
-
-var unknownCategory = ProductCategory.Get("Grains");
-// unknownCategory.Key -> "Grains"
-// unknownCategory.isValid -> false
-```
-
-* Getting specific enumeration item if a valid one exists
-
-```
-if (ProductCategory.TryGet("Fruits", out var fruits))
-	logger.Information("Category {category} with TryGet found", fruits);
-```
-
-* Implicit conversion to the type of the key
-
-```
-string keyOfTheCategory = category;
-```
-
-* Ensure validity (convenience method)
-
-```
-// Throws "InvalidOperationException" if not valid
-category.EnsureValid();
-```
-
-## Implementation Guidelines and Recommendations
-* All items must be `public static readonly` fields.
-* The constructur should not be `public`.
-* The class should be `sealed`.
-* The method `CreateInvalid` must not return `null`.
-* The method `CreateInvalid` should be considered as a `static` method because the keyword `this` will be `null`. 
-* The `KeyEqualityComparer` may be changed once and in static constructor only. The default comparer of `Enum<TEnum, TKey>` is `EqualityComparer<TKey>.Default` and `StringComparer.OrdinalIgnoreCase` of `Enum<TEnum>`.
-* The generic parameter `TEnum` must be the type of currently implementing enumeration, i.e. `class MyEnum : Enum<MyEnum>`.
-* The enumeration items should be immutable, i.e. all properties/fields must be initialized in constructor
-* All data required by the constructor must be known during compile time, i.e. no database lookups, http request etc. should be necessary to initialize an enumeration item.
-  * If some logic requires an external dependency known at runtime only then make a method and provide it as a parameter.
-  * The implementation should be as simple as possible, complex logic should be moved to its own class
-
-## Integration with Entity Framework Core
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
-
-Provides a [Value Converter](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions) for `Enum<T>`.
-
-> EF Core 2.x: This library addresses one of the limitations the value converter have. Read [Entity Framework Core: Improved Value Conversion Support](https://weblogs.thinktecture.com/pawel/2019/08/entity-framework-core-improved-value-conversion-support.html) to get more information. EF Core 3.0 doesn't need anything else besides the value converter.
-
-The property `Category` of type `ProductCategory` is going to be persisted as a `string` in the database on `INSERT` and `UPDATE` and will be converted back to `ProductCategory` on `SELECT` automatically.
-
-Samples: [Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples)
-
-```
-public class ProductsDbContext : DbContext
-{
-        ...
-	public DbSet<Product> Products { get; set; }
-
-	protected override void OnModelCreating(ModelBuilder modelBuilder)
-	{
-		...
-
-		modelBuilder.Entity<Product>()
-			    .Property(p => p.Category)
-                            // ProductCategory derives from Enum<T>, i.e. it is string-based
-                            // so there is no need to specify the type of the key
-			    .HasConversion(new EnumValueConverter<ProductCategory>());
-
-                // if 'Product' would have a property of type 'ProductGroup' (an int-based enum)
-                modelBuilder.Entity<Product>()
-			    .Property(p => p.Group)
-                            // provide the type of the key as 2nd generic argument
-			    .HasConversion(new EnumValueConverter<ProductGroup, int>());
-	}
-}
-```
-
-EF Core 2.x only: To improve support for "constant" parameters use `AddEnumSupport` on your `DbContextOptionsBuilder`. 
-After that the filtering for enums is done on the database instead of in memory.
-
-```
-DbContextOptionsBuilder<ProductsDbContext> builder = ...;
-
-builder
-      // configure the options builder the usual way like calling
-      //.UseSqlServer()
-        .AddEnumSupport()
-
---------------------------------------------------------------
-
-var products = await ctx.Products
-                        .Where(p => p.Category == ProductCategory.Fruits)
-                        .ToListAsync();
-```
-
-## JSON Converter for System.Text.Json
-[![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)
-
-Provides a JSON Converter for [System.Text.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json).
-
-Samples: [Thinktecture.Runtime.Extensions.AspNetCore.Samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples)
-
-## JSON Converter for Newtonsoft.Json
-[![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
-
-Provides a JSON Converter to workaround the [concurrency issue in the .NET (Core) Framework](https://github.com/dotnet/corefx/issues/38875) and adds better support for non-string-based enums.
-
-Samples: [Thinktecture.Runtime.Extensions.Newtonsoft.Json.AspNetCore.Samples](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/tree/master/samples/Thinktecture.Runtime.Extensions.Newtonsoft.Json.AspNetCore.Samples)
-
-> Remarks: If the JSON Converter is **not** used then the keys will be (de)serializes as a `string`.
-
-## Integration with ASP.NET Core
-
-The JSON Converter can be registered globally during the setup of the `WebHost`.
-
-```
-IWebHostBuilder builder = ...;
-
-builder.ConfigureServices(services =>
-                          {
-                             services.AddControllers()
-                                     // ASP.NET Core 3.0 with default JSON serializer (System.Text.Json)
-                                     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new EnumJsonConverterFactory()))
-                                    
-                                     // ASP.NET Core 3.0 with Newtonsoft.Json serializer
-                                     .AddNewtonsoftJson(options => options.SerializerSettings.Converters.Add(new EnumJsonConverter()));
-                          })
-```
-
-Alternatively, you can flag your implementation with the `JsonConverterAttribute` and use the generic version of `EnumJsonConverter<TEnum>` or `EnumJsonConverter<TEnum,TKey>`.
-
-```
-// string-based
-[JsonConverter(typeof(EnumJsonConverter<MyEnum>))]
-public class MyEnum : Enum<MyEnum>
-{
-}
-
-// non-string-based
-[JsonConverter(typeof(EnumJsonConverter<MyEnum, int>))]
-public class MyEnum : Enum<MyEnum, int>
-{
-}
+```C#
+var webHost = new HostBuilder()
+              .ConfigureServices(collection =>
+                                 {
+                                    collection.AddMvc()
+                                              .AddNewtonsoftJson(options => options.SerializerSettings
+                                                                                   .Converters
+                                                                                   .Add(new ValueTypeNewtonsoftJsonConverter()));
+                                 })
 ```
