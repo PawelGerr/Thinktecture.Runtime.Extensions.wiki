@@ -16,12 +16,12 @@
   * [Option 2: Use `ValueTypeModelBinderProvider`](#option-2-use-valuetypemodelbinderprovider)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
 
-This library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
+This library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
 ## Getting started
 
-Required nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
+Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
 Simple enumeration without custom properties and methods. The enumeration has a key-property of type `string`. A key property is kind of underlying-type which brings a lot of benefits (shown below). The key property can be of any type.
 
@@ -46,7 +46,7 @@ public static readonly ProductType Groceries = new("Groceries");
 // getting all known product types
 IReadOnlyList<ProductType> allTypes = ProductType.Items;
 
-// getting a product type with specific name, i.e. key
+// getting a product type with specific name, i.e., its key
 ProductType productType = ProductType.Get("Groceries");
 
 // dictionary-style :)
@@ -102,7 +102,7 @@ MyEnum myEnum = (MyEnum)42;
 bool isDefined = Enum.IsDefined(myEnum); // false
 ```
 
-Usualy, having invalid enumeration items is not a requirement, that's why an implementation of `IEnum<T>` provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using an implementation of `IEnum<T>`, like our `ProductTyp`, would lead to a `KeyNotFoundException` when trying to convert a `string` to a `ProductType`.
+Usually, having invalid enumeration items is not a requirement, that's why an implementation of `IEnum<T>` provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using an implementation of `IEnum<T>`, like our `ProductTyp`, would lead to a `KeyNotFoundException` when trying to convert a `string` to a `ProductType`.
 
 ```C#
 // throws KeyNotFoundException
@@ -139,7 +139,7 @@ productType.EnsureValid(); // throws InvalidOperationException
 
 The creation of invalid items is done by the method `CreateInvalidItem` which is implemented by the source generator. For more control, it is possible to provide own implementation. There are 2 important conditions:
 * the `key` must not be changed, so it is equal to a valid item. For example, don't change `"SomeValue"` to `"Groceries"`.
-* the second constructor argument `isValid` must always be `false`, i.e. don't try to make an invalid item to a valid item.
+* the second constructor argument `isValid` must always be `false`, i.e., don't try to make an invalid item to a valid item.
 
 ```C#
 public partial class OtherProductType : IValidatableEnum<string>
@@ -186,9 +186,9 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-If different items must provide different implementations then we have (at least) 2 options:
-* using delegates (`Func<T>`, `Action`, etc)
-* using derived private classes, i.e. inheritance
+If different items must provide different implementations, then we have (at least) 2 options:
+* using delegates (`Func<T>`, `Action`, etc.)
+* using derived private classes, i.e., inheritance
 
 Option 1: using delegates
 
@@ -307,7 +307,7 @@ string name = ProductType.Groceries.Name; // "Groceries"
 
 ## Custom key comparer
 
-By default the source generator is using the comparer `EqualityComparer<T>.Default` for all types except `string`. If the key is a `string` then the comparer `StringComparer.OrdinalIgnoreCase` is being used.
+By default, the source generator is using the comparer `EqualityComparer<T>.Default` for all types except `string`. If the key is a `string`, then the comparer `StringComparer.OrdinalIgnoreCase` is being used.
 
 > The reason a `string`-based enumeration is not using `EqualityComparer<T>.Default` is because I haven't encountered a use case where the comparison of enumeration names must be performed case-sensitive.
 
@@ -330,7 +330,7 @@ This feature allows to create a new enumeration which takes over the items (incl
 
 > This feature comes with some limitations, like disallowance of `virtual/abstract` members. Use this feature if you really need it.
 
-Now assume, the enumeration `ProductType` will be our *base implementation* of a product type. To make it extensible, we have to use the `EnumGenerationAttribute` to set `IsExtensible` to `true`.
+Now assume, the enumeration `ProductType` will be our *base implementation* of a product type. To make it extensible, we must use the `EnumGenerationAttribute` to set `IsExtensible` to `true`.
 A `public` member like `RequiresFoodVendorLicense` doesn't require any further treatment to be accessible in other classes. But, a `private` member like `_do` requires a mapping to another `public` member which reflects the behavior of `_do` and is of the same/similar type. The mapping is specified via `EnumGenerationMemberAttribute`.
 
 ```C#
@@ -357,7 +357,7 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-Further assume, we have a customer-specific project which is using the `ProductType` but needs an additional product type `Special`. To achieve the desired result we create a new class `SpecialProductType`, derive from the `ProductType` and flag it with the `EnumGenerationAttribute`. Afterward the new item `Special` is defined.
+Further assume, we have a customer-specific project which is using the `ProductType` but needs an additional product type `Special`. To achieve the desired outcome, we create a new class `SpecialProductType`, derive from the `ProductType` and flag it with the `EnumGenerationAttribute`. Afterward the new item `Special` is defined.
 
 > Please note that the type of `Special` is `SpecialProductType` and not `ProductType`.
 
@@ -412,7 +412,7 @@ Both Nuget packages come with another Roslyn source generator, which implements 
 
 ## Option 2: Register JSON converter with JSON serializer settings
 
-If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
+If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable, then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
 
 * Use `ValueTypeJsonConverterFactory` with `System.Text.Json`
 * Use `ValueTypeNewtonsoftJsonConverter` with `Newtonsoft.Json`
@@ -449,11 +449,11 @@ var webHost = new HostBuilder()
 
 Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)
 
-Having *JSON convertible* enumerations is just half of the equation. If a value is received as a query parameter then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e. conversion from query string to an enumeration, there is model validation as well.
+Having *JSON convertible* enumerations is just half of the equation. If a value is received as a query parameter, then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e., conversion from query string to an enumeration, there is model validation as well.
 
-For example, if we expect from client a `ProductType` and receive the value `SomeValue` then the ASP.NET Core `ModelState` must be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-5.0#apicontroller-attribute) reject) the request.
+For example, if we expect from client a `ProductType` and receive the value `SomeValue`, then the ASP.NET Core `ModelState` must be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-5.0#apicontroller-attribute) reject) the request.
 
-By rejecting the request the client gets the status code `BadRequest (400)` and the error:
+By rejecting the request, the client gets the status code `BadRequest (400)` and the error:
 
 ```JSON
 {
@@ -470,7 +470,7 @@ The Nuget packages come with another Roslyn source generator, which implements a
 
 ## Option 2: Use `ValueTypeModelBinderProvider`
 
-If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable then the other option is to register the `ValueTypeModelBinderProvider` with ASP.NET Core. By using the model binder directly, the Nuget package can be installed in any project where ASP.NET Core is configured.
+If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable, then the other option is to register the `ValueTypeModelBinderProvider` with ASP.NET Core. By using the model binder directly, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
 > Don't be confused by the names `ValueTypeModelBinderProvider`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of a specialization of a *value type*.
 
