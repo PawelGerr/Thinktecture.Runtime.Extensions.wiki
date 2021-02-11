@@ -19,7 +19,8 @@
 This library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
-**Requirements**:
+## Requirements
+
 * TargetFramework: .NET Standard 2.1 or higher (like .NET Core 3.1, .NET 5)
 * Language version: C# 9.0
 
@@ -29,7 +30,7 @@ Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.
 
 Simple enumeration without custom properties and methods. The enumeration has a key-property of type `string`. A key property is kind of underlying-type which brings a lot of benefits (shown below). The key property can be of any type.
 
-## What you implement
+### What you implement
 
 ```C#
 public partial class ProductType : IEnum<string>
@@ -39,7 +40,7 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-## What is implemented for you
+### What is implemented for you
 
 Behind the scenes a Roslyn Source Generator, which comes with `Thinktecture.Runtime.Extensions`, generates additional code. Some of the basic features that are now available are ...
 
@@ -89,7 +90,7 @@ string key = (string)typeConverter.ConvertTo(ProductType.Groceries, typeof(strin
 ProductType productType = (ProductType)typeConverter.ConvertFrom("Groceries"); // ProductType.Groceries
 ```
 
-## `IEnum<T>` vs `IValidatableEnum<T>`
+### `IEnum<T>` vs `IValidatableEnum<T>`
 
 When working with plain C# enums then we may cast virtually any number to the type of enum. By doing so, we can end up working with invalid items which may lead to bugs.
 
@@ -158,7 +159,7 @@ public partial class OtherProductType : IValidatableEnum<string>
 }
 ```
 
-## Adding behavior
+### Adding behavior
 
 The enum-like classes really shine when the enumeration item has to provide additional data (fields/properties) or specific behavior (methods). With plain C# enum there is no other way as to use `if-else` or `switch-case` clauses. Having a class like the `ProductType`, we can add further fields, properties and methods as to any class.
 
@@ -245,11 +246,11 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-# Customizing
+## Customizing
 
 Due to the fact, that the code is generated *on-the-fly* we can customize virtually anything. Following customization options are currently available.
 
-## Validation of the constructor arguments
+### Validation of the constructor arguments
 
 Although the constructor is implemented by the source generator, still, the arguments can be validated in the `partial` method `ValidateConstructorArguments`. Please note, that the key must never be `null`.
 
@@ -290,7 +291,7 @@ public partial class ProductType : IValidatableEnum<string>
 }
 ```
 
-## Changing the key property name
+### Changing the key property name
 
 The key property name is `Key` be default. Use the `EnumGenerationAttribute` to change the property name to something else.
 
@@ -309,7 +310,7 @@ The key property is now called `Name` instead of `Key`.
 string name = ProductType.Groceries.Name; // "Groceries"
 ```
 
-## Custom key comparer
+### Custom key comparer
 
 By default, the source generator is using the comparer `EqualityComparer<T>.Default` for all types except `string`. If the key is a `string`, then the comparer `StringComparer.OrdinalIgnoreCase` is being used.
 
@@ -328,7 +329,7 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-## Extension of the enumeration
+### Extension of the enumeration
 
 This feature allows to create a new enumeration which takes over the items (incl. behavior) from an existing enumeration. Besides the *inherited* items, the new enumeration can have additional items.
 
@@ -400,7 +401,7 @@ var equal2 = SpecialProductType.Groceries.Equals(ProductType.Groceries); // true
 var equal3 = ProductType.Groceries.Equals(SpecialProductType.Groceries); // true
 ```
 
-# JSON conversion
+## JSON conversion
 
 Depending on the concrete JSON library you use, you need a different Nuget package:
 
@@ -409,12 +410,12 @@ Depending on the concrete JSON library you use, you need a different Nuget packa
 
 There are 2 options to make the enumerations *JSON convertible*.
 
-## Option 1: Make enumerations depend on Nuget package
+### Option 1: Make enumerations depend on Nuget package
 
 The easiest way is to make [Thinktecture.Runtime.Extensions.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json) / [Thinktecture.Runtime.Extensions.Newtonsoft.Json](Thinktecture.Runtime.Extensions.Newtonsoft.Json) a dependency of the project(s) the enumerations are in. The dependency doesn't have to be a direct one but transitive as well.
 Both Nuget packages come with another Roslyn source generator, which implements a JSON converter and flags the enumeration with a `JsonConverterAttribute`. This way the enumeration can be converted to and from JSON without extra code.
 
-## Option 2: Register JSON converter with JSON serializer settings
+### Option 2: Register JSON converter with JSON serializer settings
 
 If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable, then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
 
@@ -449,7 +450,7 @@ var webHost = new HostBuilder()
                })
 ```
 
-# Support for ASP.NET Core Model Binding
+## Support for ASP.NET Core Model Binding
 
 Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)
 
@@ -467,12 +468,12 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 
 As with JSON conversion, there are 2 options.
 
-## Option 1: Make enumerations depend on Nuget package
+### Option 1: Make enumerations depend on Nuget package
 
 The easiest way is to make [Thinktecture.Runtime.Extensions.AspNetCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore) a dependency of the project(s) the enumerations are in. The dependency doesn't have to be a direct one but transitive as well.
 The Nuget packages come with another Roslyn source generator, which implements a model binder and flags the enumeration with a `ModelBinderAttribute`. This way the enumeration will be handled correctly by ASP.NET Core model binding and model validation without extra code.
 
-## Option 2: Use `ValueTypeModelBinderProvider`
+### Option 2: Use `ValueTypeModelBinderProvider`
 
 If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable, then the other option is to register the `ValueTypeModelBinderProvider` with ASP.NET Core. By using the model binder directly, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
@@ -487,7 +488,7 @@ var webHost = new HostBuilder()
               })
 ```
 
-# Support for Entity Framework Core
+## Support for Entity Framework Core
 
 Optional nuget package: [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
 
