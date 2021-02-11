@@ -479,7 +479,7 @@ The Nuget packages come with another Roslyn source generator, which implements a
 
 If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable, then the other option is to register the `ValueTypeModelBinderProvider` with ASP.NET Core. By using the model binder directly, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
-> Don't be confused by the name `ValueTypeModelBinderProvider`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of a specialization of a *value type*.
+> Don't be confused by the name `ValueTypeModelBinderProvider`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of specialization of a *value type*.
 
 ```C#
 var webHost = new HostBuilder()
