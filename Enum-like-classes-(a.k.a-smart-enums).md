@@ -331,7 +331,7 @@ public partial class ProductType : IEnum<string>
 
 ### Extension of the enumeration
 
-This feature allows to create a new enumeration which takes over the items (incl. behavior) from an existing enumeration. Besides the *inherited* items, the new enumeration can have additional items.
+This feature allows the developers to create a new enumeration which takes over the items (incl. behavior) from an existing enumeration. Besides the *inherited* items, the new enumeration can have additional items.
 
 > This feature comes with some limitations, like disallowance of `virtual/abstract` members. Use this feature if you really need it.
 
