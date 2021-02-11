@@ -9,8 +9,8 @@
   * [Custom key comparer](#custom-key-comparer)
   * [Extension of the enumeration](#extension-of-the-enumeration)
 * [JSON conversion](#json-conversion)
-  * [Option 1: make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package)
-  * [Option 2: register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
+  * [Option 1: Make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package)
+  * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
 
 These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -399,14 +399,14 @@ Depending on the concrete JSON library you use, you need a different Nuget packa
 * For `System.Text.Json`: [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)
 * For `Newtonsoft.Json`: [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
 
-There are 2 options to make the enumeration *JSON convertible*.
+There are 2 options to make the enumerations *JSON convertible*.
 
-## Option 1: make enumerations depend on Nuget package
+## Option 1: Make enumerations depend on Nuget package
 
 The easiest way is to make [Thinktecture.Runtime.Extensions.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json) / [Thinktecture.Runtime.Extensions.Newtonsoft.Json](Thinktecture.Runtime.Extensions.Newtonsoft.Json) a dependency of the project(s) the enumerations are in. The dependency doesn't have to be a direct one but transitive as well.
 Both Nuget packages come with another Roslyn source generator, which implements a JSON converter and flags the enumeration with a `JsonConverterAttribute`. This way the enumeration can be converted to and from JSON without extra code.
 
-## Option 2: register JSON converter with JSON serializer settings
+## Option 2: Register JSON converter with JSON serializer settings
 
 If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
 
