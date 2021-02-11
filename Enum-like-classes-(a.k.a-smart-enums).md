@@ -423,12 +423,12 @@ An example for ASP.NET Core using `System.Text.Json`:
 ```C#
 var webHost = new HostBuilder()
               .ConfigureServices(collection =>
-                                 {
-                                    collection.AddMvc()
-                                              .AddJsonOptions(options => options.JsonSerializerOptions
-                                                                                .Converters
-                                                                                .Add(new ValueTypeJsonConverterFactory()));
-                                 })
+               {
+                  collection.AddMvc()
+                            .AddJsonOptions(options => options.JsonSerializerOptions
+                                                              .Converters
+                                                              .Add(new ValueTypeJsonConverterFactory()));
+               })
 ```
 
 The code for `Newtonsoft.Json` is almost identical:
@@ -436,12 +436,12 @@ The code for `Newtonsoft.Json` is almost identical:
 ```C#
 var webHost = new HostBuilder()
               .ConfigureServices(collection =>
-                                 {
-                                    collection.AddMvc()
-                                              .AddNewtonsoftJson(options => options.SerializerSettings
-                                                                                   .Converters
-                                                                                   .Add(new ValueTypeNewtonsoftJsonConverter()));
-                                 })
+               {
+                   collection.AddMvc()
+                             .AddNewtonsoftJson(options => options.SerializerSettings
+                                                                  .Converters
+                                                                  .Add(new ValueTypeNewtonsoftJsonConverter()));
+               })
 ```
 
 # Support for ASP.NET Core Model Binding
@@ -476,8 +476,8 @@ If making previously mentioned Nuget package a dependency of project(s) with enu
 ```C#
 var webHost = new HostBuilder()
               .ConfigureServices(collection =>
-                                 {
-                                    collection.AddMvc(options => options.ModelBinderProviders
-                                                                        .Insert(0, new ValueTypeModelBinderProvider()));
-                                 })
+              {
+                   collection.AddMvc(options => options.ModelBinderProviders
+                                                       .Insert(0, new ValueTypeModelBinderProvider()));
+              })
 ```
