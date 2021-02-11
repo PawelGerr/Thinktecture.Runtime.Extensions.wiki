@@ -14,7 +14,7 @@
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
   * [Option 1: Make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package-1)
   * [Option 2: Use `ValueTypeModelBinderProvider`](#option-2-use-valuetypemodelbinderprovider)
-* [Support for Entity Framework Core]()
+* [Support for Entity Framework Core](#support-for-entity-framework-core)
 
 These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide you through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
