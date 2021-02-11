@@ -401,6 +401,8 @@ var equal2 = SpecialProductType.Groceries.Equals(ProductType.Groceries); // true
 var equal3 = ProductType.Groceries.Equals(SpecialProductType.Groceries); // true
 ```
 
+The implementation of `GetHashCode` is adjusted as well.
+
 ## JSON conversion
 
 Depending on the concrete JSON library you use, you need a different Nuget package:
