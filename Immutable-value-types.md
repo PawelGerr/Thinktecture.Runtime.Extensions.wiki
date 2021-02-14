@@ -6,6 +6,9 @@
 * [Customizing](#customizing)
   * [Validation of the factory method arguments](#validation-of-the-factory-method-arguments)
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
+  * [Custom equality comparer](#custom-equality-comparer)
+  * [Skip factory methods generation](#skip-factory-methods-generation)
+  * [Skip generation of `CompareTo`](#skip-generation-of-compareto)
 
 This library provides some types and Roslyn Source Generators for implementation of immutable value types. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -235,5 +238,93 @@ public partial class Boundary
    {
       // do something
    }
+}
+```
+
+### Custom equality comparer
+
+By default, the source generator is using the default implementation of `Equals` and `GetHashCode` for all *assignable* properties and fields for equality comparison and for the hash code. With `ValueTypeEqualityMemberAttribute` it is possible to change both, the equality comparer and the members being used for comparison and computation of the hash code.
+
+The simple value types have just 1 member, we can put the equality comparer on.
+
+```C#
+[ValueType]
+public partial class ProductName
+{
+   private static readonly IEqualityComparer<string> _equalityComparer = StringComparer.OrdinalIgnoreCase;
+
+   [ValueTypeEqualityMember(EqualityComparer = nameof(_equalityComparer))]
+   public string Value { get; }
+}
+```
+
+With complex types it is getting more complex...
+
+By putting the `ValueTypeEqualityMemberAttribute` on 1 member only means that other members don't take part in the equality comparison.
+
+```C#
+[ValueType]
+public partial class Boundary
+{
+   // the equality comparison uses `Lower` only
+   [ValueTypeEqualityMember]
+   public decimal Lower { get; }
+
+   public decimal Upper { get; }
+}
+```
+
+The same as above but the comparison of `Lower` is being made by a custom comparer.
+
+```C#
+[ValueType]
+public partial class Boundary
+{
+   private static readonly IEqualityComparer<decimal> _comparer = EqualityComparer<decimal>.Default;
+
+   [ValueTypeEqualityMember(EqualityComparer = nameof(_comparer))]
+   public decimal Lower { get; }
+
+   public decimal Upper { get; }
+}
+```
+
+To use all *assignable* properties in comparison, either don't use `ValueTypeEqualityMemberAttribute` at all or put it on all members. 
+
+```C#
+[ValueType]
+public partial class Boundary
+{
+   private static readonly IEqualityComparer<decimal> _comparer = EqualityComparer<decimal>.Default;
+
+   [ValueTypeEqualityMember(EqualityComparer = nameof(_comparer))]
+   public decimal Lower { get; }
+
+   [ValueTypeEqualityMember]
+   public decimal Upper { get; }
+}
+```
+
+### Skip factory methods generation
+
+It is possible to skip the generation of the factory methods but this comes with a price. Some features like JSON (de)serialization or ASP.NET Core model binding depend on the factory methods. If there are no factory methods then no JSON converter and ASP.NET Core model binder are going to be implemented.
+
+```C#
+[ValueType(SkipFactoryMethods = true)]
+public partial class ProductName
+{
+   public string Value { get; }
+}
+```
+
+### Skip generation of `CompareTo`
+
+It is possible to skip the implementation of `IComparable`, if the comparison makes no sense in your use case.
+
+```C#
+[ValueType(SkipCompareTo = true)]
+public partial class ProductName
+{
+   public string Value { get; }
 }
 ```
