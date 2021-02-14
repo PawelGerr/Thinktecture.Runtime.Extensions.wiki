@@ -10,6 +10,10 @@
   * [Custom comparer (simple value types only)](#custom-comparer)
   * [Skip factory methods generation](#skip-factory-methods-generation)
   * [Skip generation of `CompareTo`](#skip-generation-of-compareto)
+* [JSON conversion](#json-conversion)
+  * [Option 1: Make value types depend on Nuget package](#option-1-make-value-types-depend-on-nuget-package)
+  * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
+
 
 This library provides some types and Roslyn Source Generators for implementation of immutable value types. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -345,4 +349,53 @@ public partial class ProductName
 {
    public string Value { get; }
 }
+```
+
+## JSON conversion
+
+Depending on the concrete JSON library you use, you need a different Nuget package:
+
+* For `System.Text.Json`: [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)
+* For `Newtonsoft.Json`: [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
+
+There are 2 options to make the value types *JSON convertible*.
+
+### Option 1: Make value types depend on Nuget package
+
+The easiest way is to make [Thinktecture.Runtime.Extensions.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json) / [Thinktecture.Runtime.Extensions.Newtonsoft.Json](Thinktecture.Runtime.Extensions.Newtonsoft.Json) a dependency of the project(s) the value types are in. The dependency doesn't have to be a direct one but transitive as well.
+Both Nuget packages come with another Roslyn source generator, which implements a JSON converter and flags the value type with a `JsonConverterAttribute`. This way the value type can be converted to and from JSON without extra code.
+
+### Option 2: Register JSON converter with JSON serializer settings
+
+> For simple value types only. At the moment, there is no *generic* JSON converter for complex value types, so [Option 1](#option-1-make-value-types-depend-on-nuget-package) is the only option for now. An alternative solution is in development.
+
+If making previously mentioned Nuget package a dependency of project(s) with value types is not possible or desirable, then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
+
+* Use `ValueTypeJsonConverterFactory` with `System.Text.Json`
+* Use `ValueTypeNewtonsoftJsonConverter` with `Newtonsoft.Json`
+
+An example for ASP.NET Core application using `System.Text.Json`:
+
+```C#
+var webHost = new HostBuilder()
+              .ConfigureServices(collection =>
+               {
+                  collection.AddMvc()
+                            .AddJsonOptions(options => options.JsonSerializerOptions
+                                                              .Converters
+                                                              .Add(new ValueTypeJsonConverterFactory()));
+               })
+```
+
+The code for `Newtonsoft.Json` is almost identical:
+
+```C#
+var webHost = new HostBuilder()
+              .ConfigureServices(collection =>
+               {
+                   collection.AddMvc()
+                             .AddNewtonsoftJson(options => options.SerializerSettings
+                                                                  .Converters
+                                                                  .Add(new ValueTypeNewtonsoftJsonConverter()));
+               })
 ```
