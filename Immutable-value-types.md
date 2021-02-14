@@ -13,7 +13,10 @@
 * [JSON conversion](#json-conversion)
   * [Option 1: Make value types depend on Nuget package](#option-1-make-value-types-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
-
+* [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
+  * [Option 1: Make value types depend on Nuget package](#option-1-make-value-types-depend-on-nuget-package-1)
+  * [Option 2: Use `ValueTypeModelBinderProvider`](#option-2-use-valuetypemodelbinderprovider)
+* [Support for Entity Framework Core](#support-for-entity-framework-core)
 
 This library provides some types and Roslyn Source Generators for implementation of immutable value types. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -398,4 +401,119 @@ var webHost = new HostBuilder()
                                                                   .Converters
                                                                   .Add(new ValueTypeNewtonsoftJsonConverter()));
                })
+```
+
+## Support for ASP.NET Core Model Binding
+
+Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)
+
+Having *JSON convertible* value types is just half of the equation. If a value of a simple value type is received as a query parameter, then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e., conversion from query string to a value type, there is model validation as well.
+
+> ASP.NET Core Model Binding is for simple value types only. A complex value type has more than 1 property/field, so, deserialization from a `string` to 2+ members is a case for JSON (de)serialization.
+
+For example, if we expect from client a `ProductName` and receive the value `A`, which is rejected by the validation, then the ASP.NET Core `ModelState` must be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-5.0#apicontroller-attribute) reject) the request.
+
+By rejecting the request, the client gets the status code `BadRequest (400)` and the error:
+
+```JSON
+{
+   "productName":["Product name cannot be 1 character long."]
+}
+```
+
+As with JSON conversion, there are 2 options.
+
+### Option 1: Make value types depend on Nuget package
+
+The easiest way is to make [Thinktecture.Runtime.Extensions.AspNetCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore) a dependency of the project(s) the value types are in. The dependency doesn't have to be a direct one but transitive as well.
+The Nuget packages come with another Roslyn source generator, which implements a model binder and flags the value type with a `ModelBinderAttribute`. This way the value type will be handled correctly by ASP.NET Core model binding and model validation without extra code.
+
+### Option 2: Use `ValueTypeModelBinderProvider`
+
+If making previously mentioned Nuget package a dependency of project(s) with value types is not possible or desirable, then the other option is to register the `ValueTypeModelBinderProvider` with ASP.NET Core. By using the model binder directly, the Nuget package can be installed in any project where ASP.NET Core is configured.
+
+```C#
+var webHost = new HostBuilder()
+              .ConfigureServices(collection =>
+              {
+                   collection.AddMvc(options => options.ModelBinderProviders
+                                                       .Insert(0, new ValueTypeModelBinderProvider()));
+              })
+```
+
+## Support for Entity Framework Core
+
+Optional nuget package: [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
+
+Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, the EF Core can convert a simple value type (like `ProductName`) to a primitive type (like `string`) before persisting the value and back to value type when reading the value from database.
+
+The registration of a value converter can be done manually by using one of the method overloads of `HasConversion` in `OnModelCreating`.
+
+```C#
+// Entity
+public class Product
+{
+   // other properties...
+
+   public ProductName Name { get; private set; }
+}
+
+public class ProductsDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      base.OnModelCreating(modelBuilder);
+
+      modelBuilder.Entity<Product>(builder =>
+      {
+        builder.Property(p => p.Name)
+               .HasConversion(name => (string)name,
+                              s => ProductName.Create(s));
+      });
+   }
+}
+```
+
+Entity Framework Core value conversion is for simple value types only. Treating a complex value type as an [owned entity](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) is more suitable than pressing multiple members into 1 column.
+
+```C#
+// Entity
+public class Product
+{
+   // other properties...
+
+   public Boundary Boundary { get; private set; }
+}
+
+public class ProductsDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      base.OnModelCreating(modelBuilder);
+
+      modelBuilder.Entity<Product>(builder =>
+      {
+          builder.OwnsOne(p => p.Boundary,
+                          boundaryBuilder =>
+                          {
+                             boundaryBuilder.Property(b => b.Lower).HasColumnName("Lower");
+                             boundaryBuilder.Property(b => b.Upper).HasColumnName("Upper");
+                          });
+      });
+   }
+}
+```
+
+Alternatively, if you are using Entity Framework Core v5, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) and use the extension method `AddEnumAndValueTypeConverters` to register the value converters for you.
+
+```C#
+public class ProductsDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      base.OnModelCreating(modelBuilder);
+
+      modelBuilder.AddEnumAndValueTypeConverters(validateOnWrite: true);
+   }
+}
 ```
