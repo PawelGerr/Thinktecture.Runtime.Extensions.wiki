@@ -7,6 +7,7 @@
   * [Validation of the factory method arguments](#validation-of-the-factory-method-arguments)
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
   * [Custom equality comparer](#custom-equality-comparer)
+  * [Custom comparer (simple value types only)](#custom-comparer)
   * [Skip factory methods generation](#skip-factory-methods-generation)
   * [Skip generation of `CompareTo`](#skip-generation-of-compareto)
 
@@ -302,6 +303,23 @@ public partial class Boundary
 
    [ValueTypeEqualityMember]
    public decimal Upper { get; }
+}
+```
+
+### Custom comparer
+
+A custom implementation of `IComparer<T>` can be specified on key members, i.e. in simple value types, only. A complex value type doesn't need a comparer because it doesn't implement the method `CompareTo`.
+
+> Please note that this section is about implementation of `IComparable<T>` and `IComparer<T>`. Don't confuse the `IComparer<T>` with `IEqualityComparer<T>` which is being used for equality comparison and the computation of the hash code.
+
+```C#
+[ValueType]
+public partial class ProductName
+{
+   private static readonly IComparer<string> _comparer = Comparer<string>.Default;
+
+   [ValueTypeEqualityMember(Comparer = nameof(_comparer))]
+   public string Value { get; }
 }
 ```
 
