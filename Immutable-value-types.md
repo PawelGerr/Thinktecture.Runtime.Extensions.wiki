@@ -3,7 +3,7 @@
 * [Getting started](#getting-started)
   * [Simple value types](#simple-value-types)
   * [Complex value types](#complex-value-types)
-* [Customizing](customizing)
+* [Customizing](#customizing)
   * [Validation of the factory method arguments](#validation-of-the-factory-method-arguments)
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
 
