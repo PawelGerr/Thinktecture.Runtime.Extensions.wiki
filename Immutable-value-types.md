@@ -20,7 +20,7 @@ The immutable value types described here are devided in 2 groups for different u
 
 A simple value type has 1 field/property only, i.e., it is kind of *wrapper* for another (primitive) type. The use case is to prevent creation of values/instances which are considered invalid according to your *business rules*.
 
-The most basic example is a `class` or a `readonly struct` having the `ValueTypeAttribute` and 1 field/property. This example probably is not of much use because it is lacking any validation, but is a good starting point.
+The most basic example is a `class` or a `readonly struct` having the `ValueTypeAttribute` and 1 field/property. This example probably is not of much use because it is lacking any validation, but it is a good starting point.
 
 > The only property or field of a simple value type (like `Value` in example below) will be called the **key member** from now on.
 
@@ -33,4 +33,60 @@ public partial class ProductName
    // The member can be a private readoly field as well
    //private readonly string _value;
 }
+```
+
+After the implementation of the `ProductName`, a Roslyn source generator kicks in and implements the rest. Following API is available.
+
+```C#
+// Factory method for creation of new instances
+ProductName bread = ProductName.Create("Bread");
+
+// Factory method returning a validation result
+// which provides an error message, if the provided value is not a valid product name
+ValidationResult? validationResult = ProductName.TryCreate("Milk", out var milk);
+bool success = validationResult == ValidationResult.Success;
+
+// implicit conversion to the type of the key member
+string valueOfTheProductName = bread; // "Bread"
+
+// explicit conversion from the type of the key member to value type
+ProductName bread = (ProductName)"Bread"; // is the same as calling "ProductName.Create"
+
+// Equality comparison with 'Equals'
+// which compares the keys using default or custom 'IEqualityComparer<T>'
+bool equal = bread.Equals(bread);
+
+// Equality comparison with '==' and '!='
+bool equal = bread == bread;
+bool notEqual = bread != bread;
+
+// Hash code of the key member according 'IEqualityComparer<T>'
+int hashCode = bread.GetHashCode();
+
+// 'ToString' implementation
+string value = bread.ToString(); // "Bread"
+
+// ProductName implements "IComparable<ProductName>" because key member (string) is "comparable"
+var productNames = new List<ProductName> { milk, bread };
+productNames.Sort(); // ["Bread", "Milk"]
+
+// The value type implements "IFormattable" if the key member is an "IFormattable".
+// "string" does not implement "IFormattable" but "DateTime" does.
+[ValueType]
+public partial class OtherValueType
+{
+   private readonly DateTime _date;
+}
+
+OtherValueType otherValueType = OtherValueType.Create(DateTime.Now);
+string formattedValue = $"Formatted value: {otherValueType: yyyy-MM-dd}"; // "2021-02-15"
+```
+
+Additionally, the source generator implements a `TypeConverter` which are used by some libraries/frameworks like JSON serialization or ASP.NET Core Model Binding.
+
+```C#
+var typeConverter = TypeDescriptor.GetConverter(typeof(ProductName));
+
+string value = (string)typeConverter.ConvertTo(bread, typeof(string));  // "Bread"
+ProductName productName = (ProductName)typeConverter.ConvertFrom("Bread");
 ```
