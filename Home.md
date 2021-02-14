@@ -10,7 +10,7 @@
 [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)  
 
 
-These library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations as well as immutable value types.
+This library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations as well as immutable value types.
 Futhermore, it provides some convenience (extension) methods and classes for every-day-development.
 
 * [Enum-like classes (a.k.a smart enums)](Enum-like-classes-(a.k.a-smart-enums))
