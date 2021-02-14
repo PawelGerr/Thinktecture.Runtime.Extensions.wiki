@@ -23,6 +23,8 @@ The immutable value types described here are devided in 2 categories. Each categ
 * Simple value types are types with 1 field/property, which share a lot of features with an [enum-like class (a.k.a smart enum)](Enum-like-classes-(a.k.a-smart-enums))
 * Complex value types are types with 2 or more fields/properties
 
+Please note, that the constructors, implemented by the Roslyn source generators, are `private`.
+
 > When it comes to the number of members then the "assignable" members are taken into consideration only. Read-only properties like "int Value => 42" are ignored.
 
 ### Simple value types
@@ -155,4 +157,83 @@ Until now, the value types were more or less simple classes without added value.
 
 ### Validation of the factory method arguments
 
+Both, the simple and complex value types have a `partial` method `ValidateFactoryArguments` to implement custom validation in. The implementation of `ValidateFactoryArguments` should not throw exceptions but use the `ValidationResult`.
+
+```C#
+[ValueType]
+public partial class ProductName
+{
+   public string Value { get; }
+
+   static partial void ValidateFactoryArguments(ref ValidationResult? validationResult, ref string value)
+   {
+      if (String.IsNullOrWhiteSpace(value))
+      {
+         validationResult = new ValidationResult("Product name cannot be empty.");
+         return;
+      }
+
+      if (value.Length == 1)
+      {
+         validationResult = new ValidationResult("Product name cannot be 1 character long.");
+         return;
+      }
+
+      value = value.Trim();
+   }
+}
+```
+
+The implementation of `ValidateFactoryArguments` of a complex value type looks very similar.
+
+```C#
+[ValueType]
+public partial class Boundary
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
+
+   static partial void ValidateFactoryArguments(ref ValidationResult? validationResult, ref decimal lower, ref decimal upper)
+   {
+      if (lower <= upper)
+         return;
+
+      validationResult = new ValidationResult($"Lower boundary '{lower}' must be less than upper boundary '{upper}'");
+   }
+}
+```
+
 ### Validation of the constructor arguments
+
+Additionally to the `partial` method `ValidateFactoryArguments` for [validation of factory method arguments](#validation-of-the-factory-method-arguments) there is another `partial` method `ValidateConstructorArguments`. The method `ValidateConstructorArguments` is being called in the `private` constructor implemented by the Roslyn source generator.
+
+> I highly recommend NOT to use `ValidateConstructorArguments` but `ValidateFactoryArguments` because a constructor has no other options as to throw an exception, which will result in worse integration with the libraries and frameworks, like JSON serialization, ASP.NET Core model binding/validation and Entity Framework Core.
+
+```C#
+[ValueType]
+public partial class ProductName
+{
+   public string Value { get; }
+
+   static partial void ValidateConstructorArguments(ref string value)
+   {
+      // do something
+   }
+}
+```
+
+And the `ValidateConstructorArguments` of a complex value type `Boundary`.
+
+```C#
+[ValueType]
+public partial class Boundary
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
+
+   static partial void ValidateConstructorArguments(ref decimal lower, ref decimal upper)
+   {
+      // do something
+   }
+}
+```
