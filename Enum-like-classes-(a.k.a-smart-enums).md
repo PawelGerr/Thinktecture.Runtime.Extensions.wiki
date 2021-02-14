@@ -501,6 +501,14 @@ Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion]
 The registration of a value converter can be done manually by using one of the method overloads of `HasConversion` in `OnModelCreating`.
 
 ```C#
+// Entity
+public class Product
+{
+   // other properties...
+
+   public ProductType ProductType { get; private set; }
+}
+
 public class ProductsDbContext : DbContext
 {
    protected override void OnModelCreating(ModelBuilder modelBuilder)
