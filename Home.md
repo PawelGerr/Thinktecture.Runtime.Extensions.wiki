@@ -14,7 +14,7 @@ These library provides some types and Roslyn Source Generators for implementatio
 Futhermore, it provides some convenience (extension) methods and classes for every-day-development.
 
 * [Enum-like classes (a.k.a smart enums)](Enum-like-classes-(a.k.a-smart-enums))
-* [Value types](Value-Types)
+* [Immutable value types](Immutable-Value-Types)
 * Convenience (extension) methods and classes
   * [Empty (actions/collections/disposables)](Empty-...)
   * [SplitInBuckets (collections)](SplitInBuckets-(collections))
