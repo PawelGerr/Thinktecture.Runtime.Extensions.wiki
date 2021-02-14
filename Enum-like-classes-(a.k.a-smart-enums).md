@@ -124,6 +124,8 @@ The solution in such use cases is to use `IValidatableEnum<T>` instead of `IEnum
 
 Simple implementation of an `IValidatableEnum<T>`:
 
+> An implementation of `IValidatableEnum<T>` can be a `readonly struct` as well.
+
 ```C#
 public partial class OtherProductType : IValidatableEnum<string>
 {
