@@ -1,5 +1,12 @@
 # The docs are incomplete yet
 
+* [Getting started](#getting-started)
+  * [Simple value types](#simple-value-types)
+  * [Complex value types](#complex-value-types)
+* [Customizing](customizing)
+  * [Validation of the factory method arguments](#validation-of-the-factory-method-arguments)
+  * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
+
 This library provides some types and Roslyn Source Generators for implementation of immutable value types. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
@@ -12,13 +19,15 @@ Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newt
 
 Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
-The immutable value types described here are devided in 2 groups for different use cases and having different features:
+The immutable value types described here are devided in 2 categories. Each category is for a specific use case and has different features:
 * Simple value types are types with 1 field/property, which share a lot of features with an [enum-like class (a.k.a smart enum)](Enum-like-classes-(a.k.a-smart-enums))
 * Complex value types are types with 2 or more fields/properties
 
+> When it comes to the number of members then the "assignable" members are taken into consideration only. Read-only properties like "int Value => 42" are ignored.
+
 ### Simple value types
 
-A simple value type has 1 field/property only, i.e., it is kind of *wrapper* for another (primitive) type. The use case is to prevent creation of values/instances which are considered invalid according to your *business rules*.
+A simple value type has 1 field/property only, i.e., it is kind of *wrapper* for another (primitive) type. The main use case is to prevent creation of values/instances which are considered invalid according to your *business rules*.
 
 The most basic example is a `class` or a `readonly struct` having the `ValueTypeAttribute` and 1 field/property. This example probably is not of much use because it is lacking any validation, but it is a good starting point.
 
@@ -41,8 +50,10 @@ After the implementation of the `ProductName`, a Roslyn source generator kicks i
 // Factory method for creation of new instances
 ProductName bread = ProductName.Create("Bread");
 
-// Factory method returning a validation result
-// which provides an error message, if the provided value is not a valid product name
+// Factory method returning a validation result which provides an error message,
+// if the provided value is not a valid product name.
+// The "System.ComponentModel.DataAnnotations.ValidationResult" is being used 
+// by some other libraries/frameworks like ASP.NET Core Model Validation.
 ValidationResult? validationResult = ProductName.TryCreate("Milk", out var milk);
 bool success = validationResult == ValidationResult.Success;
 
@@ -53,7 +64,7 @@ string valueOfTheProductName = bread; // "Bread"
 ProductName bread = (ProductName)"Bread"; // is the same as calling "ProductName.Create"
 
 // Equality comparison with 'Equals'
-// which compares the keys using default or custom 'IEqualityComparer<T>'
+// which compares the key members using default or custom 'IEqualityComparer<T>'
 bool equal = bread.Equals(bread);
 
 // Equality comparison with '==' and '!='
@@ -90,3 +101,58 @@ var typeConverter = TypeDescriptor.GetConverter(typeof(ProductName));
 string value = (string)typeConverter.ConvertTo(bread, typeof(string));  // "Bread"
 ProductName productName = (ProductName)typeConverter.ConvertFrom("Bread");
 ```
+
+Let's take a look at the *complex value types* before we get to more realistic use cases.
+
+### Complex value types
+
+A complex value type is considered a `class` or a `readonly struct` with a `ValueTypeAttribute` and with more than 1 properties/fields. The main use case is to *manage* multiple values as a whole, i.e., one value is kind of meaningless without the other.
+
+A simple example would be a `Boundary` with 2 properties, one is the lower boundary and the other is the upper boundary. Yet again, this class is not very useful without validation.
+
+```C#
+[ValueType]
+public partial class Boundary
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
+}
+```
+
+The rest is implemented by a Roslyn source generator, providing the following API:
+
+```C#
+// Factory method for creation of new instances
+Boundary boundary = Boundary.Create(lower: 1, upper: 2);
+
+// Factory method returning a validation result which provides an error message,
+// if the provided value is not a valid product name.
+// The "System.ComponentModel.DataAnnotations.ValidationResult" is being used 
+// by some other libraries/frameworks like ASP.NET Core Model Validation.
+ValidationResult? validationResult = Boundary.TryCreate(lower: 1, upper: 2, out Boundary boundary);
+bool success = validationResult == ValidationResult.Success;
+
+// Equality comparison with 'Equals'
+// which compares the members using default or custom comparers
+bool equal = boundary.Equals(boundary);
+
+// Equality comparison with '==' and '!='
+bool equal = boundary == boundary;
+bool notEqual = boundary != boundary;
+
+// Hash code of the members according default or custom comparers
+int hashCode = boundary.GetHashCode();
+
+// 'ToString' implementation
+string value = boundary.ToString(); // "{ Lower = 1, Upper = 2 }"
+```
+
+In the next section we will look at the customization of the value types, so they become more useful.
+
+## Customizing
+
+Until now, the value types were more or less simple classes without added value. Let's add the most important feature of a value type, the validation.
+
+### Validation of the factory method arguments
+
+### Validation of the constructor arguments
