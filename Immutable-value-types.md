@@ -10,7 +10,7 @@
   * [Custom comparer (simple value types only)](#custom-comparer)
   * [Skip factory methods generation](#skip-factory-methods-generation)
   * [Skip generation of `CompareTo`](#skip-generation-of-compareto)
-* [JSON conversion](#json-conversion)
+* [JSON serialization](#json-serialization)
   * [Option 1: Make value types depend on Nuget package](#option-1-make-value-types-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
@@ -354,7 +354,7 @@ public partial class ProductName
 }
 ```
 
-## JSON conversion
+## JSON serialization
 
 Depending on the concrete JSON library you use, you need a different Nuget package:
 
