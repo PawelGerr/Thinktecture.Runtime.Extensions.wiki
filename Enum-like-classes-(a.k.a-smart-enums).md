@@ -8,7 +8,7 @@
   * [Changing the key property name](#changing-the-key-property-name)
   * [Custom key comparer](#custom-key-comparer)
   * [Extension of the enumeration](#extension-of-the-enumeration)
-* [JSON conversion](#json-conversion)
+* [JSON serialization](#json-serialization)
   * [Option 1: Make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
@@ -405,7 +405,7 @@ var equal3 = ProductType.Groceries.Equals(SpecialProductType.Groceries); // true
 
 The implementation of `GetHashCode` is adjusted as well.
 
-## JSON conversion
+## JSON serialization
 
 Depending on the concrete JSON library you use, you need a different Nuget package:
 
