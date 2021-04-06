@@ -14,8 +14,6 @@
   * [Option 1: Make value types depend on Nuget package](#option-1-make-value-types-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
-  * [Option 1: Make value types depend on Nuget package](#option-1-make-value-types-depend-on-nuget-package-1)
-  * [Option 2: Use `ValueTypeModelBinderProvider`](#option-2-use-valuetypemodelbinderprovider)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
 
 This library provides some types and Roslyn Source Generators for implementation of immutable value types. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.
@@ -421,16 +419,7 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 }
 ```
 
-As with JSON conversion, there are 2 options.
-
-### Option 1: Make value types depend on Nuget package
-
-The easiest way is to make [Thinktecture.Runtime.Extensions.AspNetCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore) a dependency of the project(s) the value types are in. The dependency doesn't have to be a direct one but transitive as well.
-The Nuget packages come with another Roslyn source generator, which implements a model binder and flags the value type with a `ModelBinderAttribute`. This way the value type will be handled correctly by ASP.NET Core model binding and model validation without extra code.
-
-### Option 2: Use `ValueTypeModelBinderProvider`
-
-If making previously mentioned Nuget package a dependency of project(s) with value types is not possible or desirable, then the other option is to register the `ValueTypeModelBinderProvider` with ASP.NET Core. By using the model binder directly, the Nuget package can be installed in any project where ASP.NET Core is configured.
+To help out the *Model Binding* we have to register the `ValueTypeModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
 ```C#
 var webHost = new HostBuilder()
