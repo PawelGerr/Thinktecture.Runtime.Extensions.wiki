@@ -9,6 +9,7 @@
   * [Custom equality comparer](#custom-equality-comparer)
   * [Custom comparer (simple value types only)](#custom-comparer)
   * [Skip factory methods generation](#skip-factory-methods-generation)
+  * [Null in factory methods yields null](#null-in-factory-methods-yields-null)
   * [Skip generation of `CompareTo`](#skip-generation-of-compareto)
 * [JSON serialization](#json-serialization)
   * [Option 1: Make value types depend on Nuget package](#option-1-make-value-types-depend-on-nuget-package)
@@ -334,6 +335,17 @@ It is possible to skip the generation of the factory methods but this comes with
 
 ```C#
 [ValueType(SkipFactoryMethods = true)]
+public partial class ProductName
+{
+   public string Value { get; }
+}
+```
+
+### Null in factory methods yields null
+By default, providing `null` to methods `Create` and `TryCreate` of a keyed value type is not allowed. If property `NullInFactoryMethodsYieldsNull` is set to `true`, then providing a `null` will return `null`. 
+
+```C#
+[ValueType(NullInFactoryMethodsYieldsNull = true)]
 public partial class ProductName
 {
    public string Value { get; }
