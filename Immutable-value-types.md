@@ -1,0 +1,1 @@
+The "value types" have been renamed to ["value objects"](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/wiki/Immutable-value-objects)
