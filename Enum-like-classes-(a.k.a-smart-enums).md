@@ -421,10 +421,10 @@ Both Nuget packages come with another Roslyn source generator, which implements 
 
 If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable, then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
 
-* Use `ValueTypeJsonConverterFactory` with `System.Text.Json`
-* Use `ValueTypeNewtonsoftJsonConverter` with `Newtonsoft.Json`
+* Use `ValueObjectJsonConverterFactory` with `System.Text.Json`
+* Use `ValueObjectNewtonsoftJsonConverter` with `Newtonsoft.Json`
 
-> Don't be confused by the names `ValueTypeJsonConverterFactory` and `ValueTypeNewtonsoftJsonConverter`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of specialization of a *value type*.
+> Don't be confused by the names `ValueObjectJsonConverterFactory` and `ValueObjectNewtonsoftJsonConverter`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of specialization of a *value type*.
 
 An example for ASP.NET Core application using `System.Text.Json`:
 
@@ -435,7 +435,7 @@ var webHost = new HostBuilder()
                   collection.AddMvc()
                             .AddJsonOptions(options => options.JsonSerializerOptions
                                                               .Converters
-                                                              .Add(new ValueTypeJsonConverterFactory()));
+                                                              .Add(new ValueObjectJsonConverterFactory()));
                })
 ```
 
@@ -448,7 +448,7 @@ var webHost = new HostBuilder()
                    collection.AddMvc()
                              .AddNewtonsoftJson(options => options.SerializerSettings
                                                                   .Converters
-                                                                  .Add(new ValueTypeNewtonsoftJsonConverter()));
+                                                                  .Add(new ValueObjectNewtonsoftJsonConverter()));
                })
 ```
 
@@ -468,16 +468,16 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 }
 ```
 
-To help out the *Model Binding* we have to register the `ValueTypeModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
+To help out the *Model Binding* we have to register the `ValueObjectModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
-> Don't be confused by the name `ValueTypeModelBinderProvider`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of specialization of a *value type*.
+> Don't be confused by the name `ValueObjectModelBinderProvider`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of specialization of a *value type*.
 
 ```C#
 var webHost = new HostBuilder()
               .ConfigureServices(collection =>
               {
                    collection.AddMvc(options => options.ModelBinderProviders
-                                                       .Insert(0, new ValueTypeModelBinderProvider()));
+                                                       .Insert(0, new ValueObjectModelBinderProvider()));
               })
 ```
 
@@ -514,7 +514,7 @@ public class ProductsDbContext : DbContext
 }
 ```
 
-Alternatively, if you are using Entity Framework Core v5, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) and use the extension method `AddEnumAndValueTypeConverters` to register the value converters for you.
+Alternatively, if you are using Entity Framework Core v5, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) and use the extension method `AddEnumAndValueObjectConverters` to register the value converters for you.
 
 ```C#
 public class ProductsDbContext : DbContext
@@ -523,7 +523,7 @@ public class ProductsDbContext : DbContext
    {
       base.OnModelCreating(modelBuilder);
 
-      modelBuilder.AddEnumAndValueTypeConverters(validateOnWrite: true);
+      modelBuilder.AddEnumAndValueObjectConverters(validateOnWrite: true);
    }
 }
 ```
