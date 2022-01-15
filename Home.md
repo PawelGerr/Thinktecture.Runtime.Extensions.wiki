@@ -17,5 +17,4 @@ Futhermore, it provides some convenience (extension) methods and classes for eve
 * [Immutable value objects](Immutable-Value-Objects)
 * Convenience (extension) methods and classes
   * [Empty (actions/collections/disposables)](Empty-...)
-  * [SplitInBuckets (collections)](SplitInBuckets-(collections))
 
