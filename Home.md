@@ -13,7 +13,7 @@
 This library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations as well as immutable value types.
 Futhermore, it provides some convenience (extension) methods and classes for every-day-development.
 
-* [Smart Enums)](Smart-Emums)
+* [Smart Enums](Smart-Enums)
 * [Immutable value objects](Immutable-Value-Objects)
 * Convenience (extension) methods and classes
   * [Empty (actions/collections/disposables)](Empty-...)
