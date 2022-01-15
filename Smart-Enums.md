@@ -514,7 +514,7 @@ public class ProductsDbContext : DbContext
 }
 ```
 
-Alternatively, if you are using Entity Framework Core v5, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) and use the extension method `AddEnumAndValueObjectConverters` to register the value converters for you.
+Alternatively, if you are using Entity Framework Core v5/v6, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) and use the extension method `AddEnumAndValueObjectConverters` to register the value converters for you.
 
 ```C#
 public class ProductsDbContext : DbContext
