@@ -1,5 +1,3 @@
-# The docs are incomplete yet
-
 * [Getting started](#getting-started)
   * [Simple value objects](#simple-value-objects)
   * [Complex value objects](#complex-value-objects)
