@@ -17,6 +17,9 @@
   * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
+  * [Option 1: Manual registration of the ValueConverter](#option-1-manual-registration-of-the-valueconverter)
+  * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
+  * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
 
 This library provides some objects and Roslyn Source Generators for implementation of immutable value objects. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -483,6 +486,8 @@ Optional nuget package: [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](
 
 Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, the EF Core can convert a simple value object (like `ProductName`) to a primitive type (like `string`) before persisting the value and back to value object when reading the value from database.
 
+### Option 1: Manual registration of the ValueConverter
+
 The registration of a value converter can be done manually by using one of the method overloads of `HasConversion` in `OnModelCreating`.
 
 ```C#
@@ -540,6 +545,8 @@ public class ProductsDbContext : DbContext
 }
 ```
 
+### Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`
+
 Alternatively, if you are using Entity Framework Core v5, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) and use the extension method `AddEnumAndValueObjectConverters` to register the value converters for you.
 
 ```C#
@@ -549,7 +556,20 @@ public class ProductsDbContext : DbContext
    {
       base.OnModelCreating(modelBuilder);
 
-      modelBuilder.AddEnumAndValueObjectConverters(validateOnWrite: true);
+      modelBuilder.AddEnumAndValueObjectConverters();
    }
 }
 ```
+
+### Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`
+
+**Requires version 4.1.0 or later**
+
+The other options is to use the extension method `UseValueObjectValueConverter` for the `DbContextOptionsBuilder`.
+
+```csharp
+services
+   .AddDbContext<DemoDbContext>(builder => builder
+                                           .UseValueObjectValueConverter()
+```
+
