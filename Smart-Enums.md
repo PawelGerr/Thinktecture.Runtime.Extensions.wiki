@@ -465,7 +465,7 @@ There are 2 options to make the Smart Enums *MessagePack serializable*.
 ### Option 1: Make Smart Enums depend on Nuget package
 
 The easiest way is to make [Thinktecture.Runtime.Extensions.MessagePack](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack) a dependency of the project(s) the Smart Enums are in. The dependency doesn't have to be a direct one but transitive as well.
-The Nuget package come with another Roslyn source generator, which implements a MessagePack formatter and flags the Smart Enums with a `MessagePackFormatterAttribute`. This way the Smart Enum can be converted to and from MessagePack without extra code.
+The Nuget package comes with another Roslyn source generator, which implements a MessagePack formatter and flags the Smart Enums with a `MessagePackFormatterAttribute`. This way the Smart Enum can be converted to and from MessagePack without extra code.
 
 ### Option 2: Register MessagePack FormatterResolver with MessagePack serializer options
 
