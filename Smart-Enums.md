@@ -524,6 +524,8 @@ Optional nuget package: [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](
 
 Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, the EF Core can convert a Smart Enum (like `Product`) to a primitive type (like `string`) before persisting the value and back to a Smart Enum when reading the value from database.
 
+### Option 1: Manual registration of the ValueConverter
+
 The registration of a value converter can be done manually by using one of the method overloads of `HasConversion` in `OnModelCreating`.
 
 ```C#
@@ -551,6 +553,8 @@ public class ProductsDbContext : DbContext
 }
 ```
 
+### Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`
+
 Alternatively, if you are using Entity Framework Core v5/v6, you can install the Nuget package [Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/) and use the extension method `AddEnumAndValueObjectConverters` to register the value converters for you.
 
 ```C#
@@ -564,3 +568,18 @@ public class ProductsDbContext : DbContext
    }
 }
 ```
+
+### Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`
+
+**Requires version 4.1.0 or later**
+
+The other options is to use the extension method `UseValueObjectValueConverter` for the `DbContextOptionsBuilder`.
+
+> Don't be confused by the name `UseValueObjectValueConverter`. This library has another feature which helps with implementation of immutable *value objects*. A Smart Enum is kind of specialization of a *value object*.
+
+```csharp
+services
+   .AddDbContext<DemoDbContext>(builder => builder
+                                           .UseValueObjectValueConverter(validateOnWrite: true)
+```
+
