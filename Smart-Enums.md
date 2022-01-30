@@ -11,6 +11,9 @@
 * [JSON serialization](#json-serialization)
   * [Option 1: Make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
+* [MessagePack serialization](#messagepack-serialization)
+  * [Option 1: Make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package-1)
+  * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
 
@@ -424,7 +427,7 @@ If making previously mentioned Nuget package a dependency of project(s) with enu
 * Use `ValueObjectJsonConverterFactory` with `System.Text.Json`
 * Use `ValueObjectNewtonsoftJsonConverter` with `Newtonsoft.Json`
 
-> Don't be confused by the names `ValueObjectJsonConverterFactory` and `ValueObjectNewtonsoftJsonConverter`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of specialization of a *value type*.
+> Don't be confused by the names `ValueObjectJsonConverterFactory` and `ValueObjectNewtonsoftJsonConverter`. This library has another feature which helps with implementation of immutable *value objects*. An enumeration is kind of specialization of a *value object*.
 
 An example for ASP.NET Core application using `System.Text.Json`:
 
@@ -452,6 +455,40 @@ var webHost = new HostBuilder()
                })
 ```
 
+
+## MessagePack serialization
+
+* Required nuget package: [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)
+
+There are 2 options to make the enumerations *MessagePack serializable*.
+
+### Option 1: Make enumerations depend on Nuget package
+
+The easiest way is to make [Thinktecture.Runtime.Extensions.MessagePack](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack) a dependency of the project(s) the enumerations are in. The dependency doesn't have to be a direct one but transitive as well.
+The Nuget package come with another Roslyn source generator, which implements a MessagePack formatter and flags the enumeration with a `MessagePackFormatterAttribute`. This way the enumeration can be converted to and from MessagePack without extra code.
+
+### Option 2: Register MessagePack FormatterResolver with MessagePack serializer options
+
+If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable, then the other option is to register the MessagePack formatter with *MessagePack serializer options*. By using the `ValueObjectMessageFormatterResolver` directly, the Nuget package can be installed in any project where the *MessagePack options* are configured.
+
+> Don't be confused by the names `ValueObjectMessageFormatterResolver.Instance`. This library has another feature which helps with implementation of immutable *value objects*. An enumeration is kind of specialization of a *value object*.
+
+An example for ASP.NET Core application using `System.Text.Json`:
+
+```C#
+// Use "ValueObjectMessageFormatterResolver.Instance"
+var resolver = CompositeResolver.Create(ValueObjectMessageFormatterResolver.Instance, StandardResolver.Instance);
+var options = MessagePackSerializerOptions.Standard.WithResolver(resolver);
+
+var productType = ProductType.Groceries;
+
+// Serialize to MessagePack
+var bytes = MessagePackSerializer.Serialize(productType, options, CancellationToken.None);
+
+// Deserialize from MessagePack
+var deserializedproductType = MessagePackSerializer.Deserialize<ProductType>(bytes, options, CancellationToken.None);
+```
+
 ## Support for ASP.NET Core Model Binding
 
 Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)
@@ -470,7 +507,7 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 
 To help out the *Model Binding* we have to register the `ValueObjectModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
-> Don't be confused by the name `ValueObjectModelBinderProvider`. This library has another feature which helps with implementation of immutable *value types*. An enumeration is kind of specialization of a *value type*.
+> Don't be confused by the name `ValueObjectModelBinderProvider`. This library has another feature which helps with implementation of immutable *value objects*. An enumeration is kind of specialization of a *value object*.
 
 ```C#
 var webHost = new HostBuilder()
