@@ -7,17 +7,17 @@
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
   * [Changing the key property name](#changing-the-key-property-name)
   * [Custom key comparer](#custom-key-comparer)
-  * [Extension of the enumeration](#extension-of-the-enumeration)
+  * [Extension of the Smart Enums](#extension-of-the-smart-enums)
 * [JSON serialization](#json-serialization)
-  * [Option 1: Make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package)
+  * [Option 1: Make Smart Enums depend on Nuget package](#option-1-make-smart-enums-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
 * [MessagePack serialization](#messagepack-serialization)
-  * [Option 1: Make enumerations depend on Nuget package](#option-1-make-enumerations-depend-on-nuget-package-1)
+  * [Option 1: Make Smart Enums depend on Nuget package](#option-1-make-smart-enums-depend-on-nuget-package-1)
   * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
 
-This library provides some types and Roslyn Source Generators for implementation of feature-rich enumerations. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.  
+This library provides some types and Roslyn Source Generators for implementation of feature-rich Smart Enums. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.  
 Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
 ## Requirements
@@ -29,7 +29,7 @@ Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newt
 
 Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
-Simple enumeration without custom properties and methods. The enumeration has a key-property of type `string`. A key property is kind of underlying-type which brings a lot of benefits (shown below). The key property can be of any type.
+Simple Smart Enum without custom properties and methods. The Smart Enum has a key-property of type `string`. A key property is kind of underlying-type which brings a lot of benefits (shown below). The key property can be of any type.
 
 ### What you implement
 
@@ -61,7 +61,7 @@ bool found = ProductType.TryGet("Groceries", out ProductType productType);
 // implicit conversion to the type of the key
 string key = ProductType.Groceries; // "Groceries"
 
-// explicit conversion from the type of the key to enumeration
+// explicit conversion from the type of the key to Smart Enum
 ProductType productType = (ProductType)"Groceries";
 
 // Equality comparison with 'Equals' 
@@ -118,7 +118,7 @@ ProductType productType = ProductType.Get("SomeValue");
 ProductType productType = (ProductType)"SomeValue";
 ```
 
-The solution in such use cases is to use `IValidatableEnum<T>` instead of `IEnum<T>`. A *validatable* enumeration offers not only the same features as `IEnum<T>` but provides
+The solution in such use cases is to use `IValidatableEnum<T>` instead of `IEnum<T>`. A *validatable* Smart Enum offers not only the same features as `IEnum<T>` but provides
 * additional property `bool IsValid` for checking the validity
 * additional (guard) method `void EnsureValid()` which throws an `InvalidOperationException` if item is not valid
 * implements `System.ComponentModel.DataAnnotations.IValidatableObject` which is being used by some libraries/frameworks like ASP.NET Core model-state validation
@@ -317,9 +317,9 @@ string name = ProductType.Groceries.Name; // "Groceries"
 
 By default, the source generator is using the comparer `EqualityComparer<T>.Default` for all types except `string`. If the key is a `string`, then the comparer `StringComparer.OrdinalIgnoreCase` is being used.
 
-> The reason a `string`-based enumeration is not using `EqualityComparer<T>.Default` is because I haven't encountered a use case where the comparison of enumeration names must be performed case-sensitive.
+> The reason a `string`-based Smart Enum is not using `EqualityComparer<T>.Default` is because I haven't encountered a use case where the comparison of enumeration names must be performed case-sensitive.
 
-The provided `KeyComparer` must be a `static` field or property accessible by the enumeration.
+The provided `KeyComparer` must be a `static` field or property accessible by the Smart Enum.
 
 ```C#
 [EnumGeneration(KeyComparer = nameof(_keyComparer))]
@@ -332,13 +332,13 @@ public partial class ProductType : IEnum<string>
 }
 ```
 
-### Extension of the enumeration
+### Extension of the Smart Enums
 
-This feature allows the developers to create a new enumeration which takes over the items (incl. behavior) from an existing enumeration. Besides the *inherited* items, the new enumeration can have additional items.
+This feature allows the developers to create a new Smart Enum which takes over the items (incl. behavior) from an existing Smart Enum. Besides the *inherited* items, the new Smart Enum can have additional items.
 
 > This feature comes with some restrictions, like disallowance of `virtual/abstract` members. Use this feature if you really need it.
 
-Now assume, the enumeration `ProductType` will be our *base implementation* of a product type. To make it extensible, we must use the `EnumGenerationAttribute` to set `IsExtensible` to `true`.
+Now assume, the Smart Enum `ProductType` will be our *base implementation* of a product type. To make it extensible, we must use the `EnumGenerationAttribute` to set `IsExtensible` to `true`.
 A `public` member like `RequiresFoodVendorLicense` doesn't require any further treatment to be accessible in other classes. But, a `private` member like `_do` requires a mapping to another `public` member which reflects the behavior of `_do` and is of the same/similar type. The mapping is specified via `EnumGenerationMemberAttribute`.
 
 ```C#
@@ -382,7 +382,7 @@ public sealed partial class SpecialProductType : ProductType
 }
 ```
 
-Behind the scenes the Roslyn source generator will implement the remaining 2 items from the base enumeration `ProductType`. The state/behavior of these 2 items is taken over to the new *clones*.
+Behind the scenes the Roslyn source generator will implement the remaining 2 items from the base Smart Enum `ProductType`. The state/behavior of these 2 items is taken over to the new *clones*.
 The generated code of these 2 *clones* looks like:
 
 ```C#
@@ -413,21 +413,21 @@ Depending on the concrete JSON library you use, you need a different Nuget packa
 * For `System.Text.Json`: [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)
 * For `Newtonsoft.Json`: [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
 
-There are 2 options to make the enumerations *JSON convertible*.
+There are 2 options to make the Smart Enums *JSON convertible*.
 
-### Option 1: Make enumerations depend on Nuget package
+### Option 1: Make Smart Enums depend on Nuget package
 
-The easiest way is to make [Thinktecture.Runtime.Extensions.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json) / [Thinktecture.Runtime.Extensions.Newtonsoft.Json](Thinktecture.Runtime.Extensions.Newtonsoft.Json) a dependency of the project(s) the enumerations are in. The dependency doesn't have to be a direct one but transitive as well.
-Both Nuget packages come with another Roslyn source generator, which implements a JSON converter and flags the enumeration with a `JsonConverterAttribute`. This way the enumeration can be converted to and from JSON without extra code.
+The easiest way is to make [Thinktecture.Runtime.Extensions.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json) / [Thinktecture.Runtime.Extensions.Newtonsoft.Json](Thinktecture.Runtime.Extensions.Newtonsoft.Json) a dependency of the project(s) the Smart Enums are in. The dependency doesn't have to be a direct one but transitive as well.
+Both Nuget packages come with another Roslyn source generator, which implements a JSON converter and flags the Smart Enum with a `JsonConverterAttribute`. This way the Smart Enum can be converted to and from JSON without extra code.
 
 ### Option 2: Register JSON converter with JSON serializer settings
 
-If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable, then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
+If making previously mentioned Nuget package a dependency of project(s) with Smart Enums is not possible or desirable, then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
 
 * Use `ValueObjectJsonConverterFactory` with `System.Text.Json`
 * Use `ValueObjectNewtonsoftJsonConverter` with `Newtonsoft.Json`
 
-> Don't be confused by the names `ValueObjectJsonConverterFactory` and `ValueObjectNewtonsoftJsonConverter`. This library has another feature which helps with implementation of immutable *value objects*. An enumeration is kind of specialization of a *value object*.
+> Don't be confused by the names `ValueObjectJsonConverterFactory` and `ValueObjectNewtonsoftJsonConverter`. This library has another feature which helps with implementation of immutable *value objects*. A Smart Enum is kind of specialization of a *value object*.
 
 An example for ASP.NET Core application using `System.Text.Json`:
 
@@ -460,20 +460,20 @@ var webHost = new HostBuilder()
 
 * Required nuget package: [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)
 
-There are 2 options to make the enumerations *MessagePack serializable*.
+There are 2 options to make the Smart Enums *MessagePack serializable*.
 
-### Option 1: Make enumerations depend on Nuget package
+### Option 1: Make Smart Enums depend on Nuget package
 
-The easiest way is to make [Thinktecture.Runtime.Extensions.MessagePack](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack) a dependency of the project(s) the enumerations are in. The dependency doesn't have to be a direct one but transitive as well.
-The Nuget package come with another Roslyn source generator, which implements a MessagePack formatter and flags the enumeration with a `MessagePackFormatterAttribute`. This way the enumeration can be converted to and from MessagePack without extra code.
+The easiest way is to make [Thinktecture.Runtime.Extensions.MessagePack](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack) a dependency of the project(s) the Smart Enums are in. The dependency doesn't have to be a direct one but transitive as well.
+The Nuget package come with another Roslyn source generator, which implements a MessagePack formatter and flags the Smart Enums with a `MessagePackFormatterAttribute`. This way the Smart Enum can be converted to and from MessagePack without extra code.
 
 ### Option 2: Register MessagePack FormatterResolver with MessagePack serializer options
 
-If making previously mentioned Nuget package a dependency of project(s) with enumerations is not possible or desirable, then the other option is to register the MessagePack formatter with *MessagePack serializer options*. By using the `ValueObjectMessageFormatterResolver` directly, the Nuget package can be installed in any project where the *MessagePack options* are configured.
+If making previously mentioned Nuget package a dependency of project(s) with Smart Enums is not possible or desirable, then the other option is to register the MessagePack formatter with *MessagePack serializer options*. By using the `ValueObjectMessageFormatterResolver` directly, the Nuget package can be installed in any project where the *MessagePack options* are configured.
 
-> Don't be confused by the names `ValueObjectMessageFormatterResolver.Instance`. This library has another feature which helps with implementation of immutable *value objects*. An enumeration is kind of specialization of a *value object*.
+> Don't be confused by the names `ValueObjectMessageFormatterResolver.Instance`. This library has another feature which helps with implementation of immutable *value objects*. A Smart Enum is kind of specialization of a *value object*.
 
-An example for ASP.NET Core application using `System.Text.Json`:
+An example of a round-trip-serialization of the Smart Enum `ProductType.Groceries`:
 
 ```C#
 // Use "ValueObjectMessageFormatterResolver.Instance"
@@ -493,7 +493,7 @@ var deserializedproductType = MessagePackSerializer.Deserialize<ProductType>(byt
 
 Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)
 
-Having *JSON convertible* enumerations is just half of the equation. If a value is received as a query parameter, then there is no JSON conversion in play but a rather simple type conversion by the *ASP.NET Core Model Binding*. Besides model binding, i.e., conversion from query string to an enumeration, there is model validation as well.
+Having *JSON convertible* Smart Enums is just half of the equation. If a value is received as a query parameter, then there is no JSON conversion in play but a rather simple type conversion by the *ASP.NET Core Model Binding*. Besides model binding, i.e., conversion from query string to a Smart Enum, there is model validation as well.
 
 For example, if we expect from client a `ProductType` and receive the value `SomeValue`, then the ASP.NET Core `ModelState` must be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-5.0#apicontroller-attribute) reject) the request.
 
@@ -507,7 +507,7 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 
 To help out the *Model Binding* we have to register the `ValueObjectModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
-> Don't be confused by the name `ValueObjectModelBinderProvider`. This library has another feature which helps with implementation of immutable *value objects*. An enumeration is kind of specialization of a *value object*.
+> Don't be confused by the name `ValueObjectModelBinderProvider`. This library has another feature which helps with implementation of immutable *value objects*. A Smart Enum is kind of specialization of a *value object*.
 
 ```C#
 var webHost = new HostBuilder()
@@ -522,7 +522,7 @@ var webHost = new HostBuilder()
 
 Optional nuget package: [![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)
 
-Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, the EF Core can convert an enumeration (like `Product`) to a primitive type (like `string`) before persisting the value and back to enumeration when reading the value from database.
+Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, the EF Core can convert a Smart Enum (like `Product`) to a primitive type (like `string`) before persisting the value and back to a Smart Enum when reading the value from database.
 
 The registration of a value converter can be done manually by using one of the method overloads of `HasConversion` in `OnModelCreating`.
 
