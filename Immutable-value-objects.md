@@ -446,8 +446,6 @@ var webHost = new HostBuilder()
 
 ## MessagePack serialization
 
-Depending on the concrete JSON library you use, you need a different Nuget package:
-
 * Required nuget package: [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)
 
 There are 2 options to make the value objects *MessagePack serializable*.
