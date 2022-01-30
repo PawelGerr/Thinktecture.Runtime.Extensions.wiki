@@ -12,6 +12,9 @@
 * [JSON serialization](#json-serialization)
   * [Option 1: Make value objects depend on Nuget package](#option-1-make-value-objects-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
+* [MessagePack serialization](#messagepack-serialization)
+  * [Option 1: Make value objects depend on Nuget package](#option-1-make-value-objects-depend-on-nuget-package-1)
+  * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
 
@@ -378,7 +381,7 @@ Both Nuget packages come with another Roslyn source generator, which implements 
 
 ### Option 2: Register JSON converter with JSON serializer settings
 
-> For simple value objects only. At the moment, there is no *generic* JSON converter for complex value objects, so [Option 1](#option-1-make-value-objects-depend-on-nuget-package) is the only option for now. An alternative solution is in development.
+> For simple value objects only. At the moment, there is no *generic* JSON converter for complex value objects, so [Option 1](#option-1-make-value-objects-depend-on-nuget-package) is the only option for now.
 
 If making previously mentioned Nuget package a dependency of project(s) with value objects is not possible or desirable, then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
 
@@ -438,6 +441,42 @@ var webHost = new HostBuilder()
                    collection.AddMvc(options => options.ModelBinderProviders
                                                        .Insert(0, new ValueObjectModelBinderProvider()));
               })
+```
+
+
+## MessagePack serialization
+
+Depending on the concrete JSON library you use, you need a different Nuget package:
+
+* Required nuget package: [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)
+
+There are 2 options to make the value objects *MessagePack serializable*.
+
+### Option 1: Make value objects depend on Nuget package
+
+The easiest way is to make [Thinktecture.Runtime.Extensions.MessagePack](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack) a dependency of the project(s) the value objects are in. The dependency doesn't have to be a direct one but transitive as well.
+The Nuget package comes with another Roslyn source generator, which implements a MessagePack formatter and flags the value object with a `MessagePackFormatterAttribute`. This way the value object can be serialized to and from MessagePack without extra code.
+
+### Option 2: Register MessagePack FormatterResolver with MessagePack serializer options
+
+> For simple value objects only. At the moment, there is no *generic* MessagePack formatter for complex value objects, so [Option 1](#option-1-make-value-objects-depend-on-nuget-package-1) is the only option for now.
+
+If making previously mentioned Nuget package a dependency of project(s) with value objects is not possible or desirable, then the other option is to register the MessagePack formatter with *MessagePack serializer options*. By using the `ValueObjectMessageFormatterResolver` directly, the Nuget package can be installed in any project where the *MessagePack options* are configured.
+
+An example of a round-trip-serialization of the value object `ProductName`:
+
+```C#
+// Use "ValueObjectMessageFormatterResolver.Instance"
+var resolver = CompositeResolver.Create(ValueObjectMessageFormatterResolver.Instance, StandardResolver.Instance);
+var options = MessagePackSerializerOptions.Standard.WithResolver(resolver);
+
+ProductName productName = ProductName.Create("Milk");
+
+// Serialize to MessagePack
+var bytes = MessagePackSerializer.Serialize(productName, options, CancellationToken.None);
+
+// Deserialize from MessagePack
+var deserializedProductName = MessagePackSerializer.Deserialize<ProductName>(bytes, options, CancellationToken.None);
 ```
 
 ## Support for Entity Framework Core
