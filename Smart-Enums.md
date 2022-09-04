@@ -7,7 +7,6 @@
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
   * [Changing the key property name](#changing-the-key-property-name)
   * [Custom key comparer](#custom-key-comparer)
-  * [Extension of the Smart Enums](#extension-of-the-smart-enums)
 * [JSON serialization](#json-serialization)
   * [Option 1: Make Smart Enums depend on Nuget package](#option-1-make-smart-enums-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
@@ -335,80 +334,6 @@ public partial class ProductType : IEnum<string>
    public static readonly ProductType Housewares = new("Housewares");
 }
 ```
-
-### Extension of the Smart Enums
-
-This feature allows the developers to create a new Smart Enum which takes over the items (incl. behavior) from an existing Smart Enum. Besides the *inherited* items, the new Smart Enum can have additional items.
-
-> This feature comes with some restrictions, like disallowance of `virtual/abstract` members. Use this feature if you really need it.
-
-Now assume, the Smart Enum `ProductType` will be our *base implementation* of a product type. To make it extensible, we must use the `EnumGenerationAttribute` to set `IsExtensible` to `true`.
-A `public` member like `RequiresFoodVendorLicense` doesn't require any further treatment to be accessible in other classes. But, a `private` member like `_do` requires a mapping to another `public` member which reflects the behavior of `_do` and is of the same/similar type. The mapping is specified via `EnumGenerationMemberAttribute`.
-
-```C#
-[EnumGeneration(IsExtensible = true)]
-public partial class ProductType : IEnum<string>
-{
-   public static readonly ProductType Groceries = new("Groceries", requiresFoodVendorLicense: true, DoForGroceries);
-   public static readonly ProductType Housewares = new("Housewares", requiresFoodVendorLicense: false, Empty.Action);
-
-   public bool RequiresFoodVendorLicense { get; }
-
-   [EnumGenerationMember(MapsToMember = nameof(Do))]
-   private readonly Action _do;
-
-   public void Do()
-   {
-      _do();
-   }
-
-   private static void DoForGroceries()
-   {
-      // do something
-   }
-}
-```
-
-Further assume, we have a customer-specific project which is using the `ProductType` but needs an additional product type `Special`. To achieve the desired outcome, we create a new class `SpecialProductType`, derive from the `ProductType` and flag it with the `EnumGenerationAttribute`. Afterwards, the new item `Special` is defined.
-
-> Please note that the type of `Special` is `SpecialProductType` and not `ProductType`.
-
-```C#
-[EnumGeneration]
-public sealed partial class SpecialProductType : ProductType
-{
-   public static readonly SpecialProductType Special = new("Special", requiresFoodVendorLicense: false, DoForSpecial);
-
-   private static void DoForSpecial()
-   {
-      // do something
-   }
-}
-```
-
-Behind the scenes the Roslyn source generator will implement the remaining 2 items from the base Smart Enum `ProductType`. The state/behavior of these 2 items is taken over to the new *clones*.
-The generated code of these 2 *clones* looks like:
-
-```C#
-public new static readonly SpecialProductType Groceries = new(ProductType.Groceries.Key, 
-                                                              ProductType.Groceries.RequiresFoodVendorLicense,
-                                                              ProductType.Groceries.Do);
-public new static readonly SpecialProductType Housewares = new(ProductType.Housewares.Key,
-                                                               ProductType.Housewares.RequiresFoodVendorLicense,
-                                                               ProductType.Housewares.Do);
-```
-
-Although the items `SpecialProductType.Groceries` and `SpecialProductType.Housewares` are clones, still, they behave the same way as the *originals*. Furthermore, due to inheritance, any existing code accepting an instance of `ProductType` will accept an instance of `SpecialProductType`.
-Additionally, the equality comparison of the base item with its clone are adjusted so it yields `true`.
-
-```C#
-var equal = (SpecialProductType.Groceries == ProductType.Groceries); // true
-
-var equal2 = SpecialProductType.Groceries.Equals(ProductType.Groceries); // true
-var equal3 = ProductType.Groceries.Equals(SpecialProductType.Groceries); // true
-```
-
-The implementation of `GetHashCode` is adjusted as well.
 
 ## JSON serialization
 
