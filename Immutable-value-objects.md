@@ -9,7 +9,7 @@
   * [Skip factory methods generation](#skip-factory-methods-generation)
   * [Null in factory methods yields null](#null-in-factory-methods-yields-null)
   * [Skip generation of `CompareTo`](#skip-generation-of-compareto)
-  * Changing the name of static property `Empty`](#changing-the-name-of-static-property-empty)
+  * [Changing the name of static property `Empty`](#changing-the-name-of-static-property-empty)
 * [JSON serialization](#json-serialization)
   * [Option 1: Make value objects depend on Nuget package](#option-1-make-value-objects-depend-on-nuget-package)
   * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
