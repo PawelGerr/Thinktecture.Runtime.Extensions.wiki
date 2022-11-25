@@ -8,6 +8,7 @@
   * [Custom comparer (simple value objects only)](#custom-comparer)
   * [Skip factory methods generation](#skip-factory-methods-generation)
   * [Null in factory methods yields null](#null-in-factory-methods-yields-null)
+  * [Empty-String in factory methods yields null](#empty-string-in-factory-methods-yields-null)
   * [Skip generation of `CompareTo`](#skip-generation-of-compareto)
   * [Changing the name of static property `Empty`](#changing-the-name-of-static-property-empty)
 * [JSON serialization](#json-serialization)
@@ -352,6 +353,19 @@ By default, providing `null` to methods `Create` and `TryCreate` of a keyed valu
 
 ```C#
 [ValueObject(NullInFactoryMethodsYieldsNull = true)]
+public partial class ProductName
+{
+   public string Value { get; }
+}
+```
+
+### Empty-String in factory methods yields null
+*(requires version 5.1.0 or higher)*  
+Similar as with [NullInFactoryMethodsYieldsNull](#null-in-factory-methods-yields-null) described above, but for empty strings.
+If this property is set to `true` then the factory methods `Create` and `TryCreate` will return `null` if they are provided a `null`, an empty string or a string containting white spaces only.
+
+```C#
+[ValueObject(EmptyStringInFactoryMethodsYieldsNull= true)]
 public partial class ProductName
 {
    public string Value { get; }
