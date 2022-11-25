@@ -3,6 +3,7 @@
   * [What is implemented for you](#what-is-implemented-for-you)
   * [`IEnum<T>` vs `IValidatableEnum<T>`](#ienumt-vs-ivalidatableenumt)
   * [Adding behavior](#adding-behavior)
+  * [Switch-case](#switch-case)
 * [Customizing](#customizing)
   * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
   * [Changing the key property name](#changing-the-key-property-name)
@@ -250,6 +251,26 @@ public partial class ProductType : IEnum<string>
       }
    }
 }
+```
+
+### Switch-case
+A replacement for the switch-case statement.
+The method `Switch` provides method arguments for every item, i.e. if the `ProductType` has 2 items (Groceries, Housewares) then the method `Switch` will have 2 pairs of arguments. A Roslyn Analysers ensures that all items are present in the method call.
+
+```csharp
+ProductType productType = ProductType.Groceries;
+
+// Switch-case with an Action
+// Prints "Switch with Action: Groceries"
+productType.Switch(ProductType.Groceries, () => Console.WriteLine("Switch with Action: Groceries"),
+                   ProductType.Housewares, () => Console.WriteLine("Switch with Action: Housewares"));
+
+// Switch-case with a Func<T>
+var returnValue = productType.Switch(ProductType.Groceries, () => "Switch with Func<T>: Groceries",
+                                     ProductType.Housewares, () => "Switch with Func<T>: Housewares");
+
+// Prints "Switch with Func<T>: Groceries"
+Console.WriteLine(returnValue);
 ```
 
 ## Customizing
