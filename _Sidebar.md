@@ -6,5 +6,5 @@
   * [ToReadOnlyCollection](ToReadOnlyCollection)
   * [TrimOrNullify (strings)](TrimOrNullify)
   * [SingleItem (collections)](SingleItem)
-* [Version 5 or older](v5/Home)
+* [Version 5 or older](Version-5.x.x)
 
