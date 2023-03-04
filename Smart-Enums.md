@@ -1,33 +1,36 @@
 * [Getting started](#getting-started)
-  * [What you implement](#what-you-implement)
-  * [What is implemented for you](#what-is-implemented-for-you)
-  * [`IEnum<T>` vs `IValidatableEnum<T>`](#ienumt-vs-ivalidatableenumt)
-  * [Adding behavior](#adding-behavior)
-  * [Switch-case](#switch-case)
+    * [What you implement](#what-you-implement)
+    * [What is implemented for you](#what-is-implemented-for-you)
+    * [`IEnum<T>` vs `IValidatableEnum<T>`](#ienumt-vs-ivalidatableenumt)
+    * [Adding behavior](#adding-behavior)
+    * [Switch-case](#switch-case)
 * [Customizing](#customizing)
-  * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
-  * [Changing the key property name](#changing-the-key-property-name)
-  * [Custom key comparer](#custom-key-comparer)
+    * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
+    * [Changing the key property name](#changing-the-key-property-name)
+    * [Custom key comparer](#custom-key-comparer)
 * [JSON serialization](#json-serialization)
-  * [Option 1: Make Smart Enums depend on Nuget package](#option-1-make-smart-enums-depend-on-nuget-package)
-  * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
+    * [Option 1: Make Smart Enums depend on Nuget package](#option-1-make-smart-enums-depend-on-nuget-package)
+    * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
 * [MessagePack serialization](#messagepack-serialization)
-  * [Option 1: Make Smart Enums depend on Nuget package](#option-1-make-smart-enums-depend-on-nuget-package-1)
-  * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
+    * [Option 1: Make Smart Enums depend on Nuget package](#option-1-make-smart-enums-depend-on-nuget-package-1)
+    * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
-  * [Option 1: Manual registration of the ValueConverter](#option-1-manual-registration-of-the-valueconverter)
-  * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
-  * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
+    * [Option 1: Manual registration of the ValueConverter](#option-1-manual-registration-of-the-valueconverter)
+    * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
+    * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
 * [Limitations](#limitations)
 
-This library provides some types and Roslyn Source Generators for implementation of feature-rich Smart Enums. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.  
-Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
+This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of **Smart Enums**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
 ## Requirements
 
-* TargetFramework: .NET Standard 2.1 or higher (like .NET Core 3.1, .NET 5)
-* Language version: C# 9.0
+* Version 6:
+    * C# 11 (or higher) for generated code
+    * SDK 7.0.102 (or higher) for building projects
+* Version 5:
+    * C# 9 (or higher) for generated code
+    * SDK 6.0.300 (or higher) for building projects
 
 ## Getting started
 
@@ -123,6 +126,7 @@ ProductType productType = (ProductType)"SomeValue";
 ```
 
 The solution in such use cases is to use `IValidatableEnum<T>` instead of `IEnum<T>`. A *validatable* Smart Enum offers not only the same features as `IEnum<T>` but provides
+
 * additional property `bool IsValid` for checking the validity
 * additional (guard) method `void EnsureValid()` which throws an `InvalidOperationException` if item is not valid
 * implements `System.ComponentModel.DataAnnotations.IValidatableObject` which is being used by some libraries/frameworks like ASP.NET Core model-state validation
@@ -150,6 +154,7 @@ productType.EnsureValid(); // throws InvalidOperationException
 ```
 
 The creation of invalid items is done by the method `CreateInvalidItem` which is implemented by the source generator. For more control, it is possible to provide own implementation. There are 2 important conditions:
+
 * the `key` must not be changed, so it is equal to a valid item. For example, don't change `"SomeValue"` to `"Groceries"`.
 * the second constructor argument `isValid` must always be `false`, i.e., don't try to make an invalid item to a valid item.
 
@@ -199,6 +204,7 @@ public partial class ProductType : IEnum<string>
 ```
 
 If different items must provide different implementations, then we have (at least) 2 options:
+
 * using delegates (`Func<T>`, `Action`, etc.)
 * using derived private classes, i.e., inheritance
 
@@ -254,6 +260,7 @@ public partial class ProductType : IEnum<string>
 ```
 
 ### Switch-case
+
 A replacement for the switch-case statement.
 The method `Switch` provides method arguments for every item, i.e. if the `ProductType` has 2 items (Groceries, Housewares) then the method `Switch` will have 2 pairs of arguments. A Roslyn Analysers ensures that all items are present in the method call.
 
@@ -405,7 +412,6 @@ var webHost = new HostBuilder()
                })
 ```
 
-
 ## MessagePack serialization
 
 * Required nuget package: [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)
@@ -451,7 +457,9 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 
 ```JSON
 {
-   "productType":["The enumeration item of type 'ProductType' with identifier 'SomeValue' is not valid."]
+  "productType": [
+    "The enumeration item of type 'ProductType' with identifier 'SomeValue' is not valid."
+  ]
 }
 ```
 

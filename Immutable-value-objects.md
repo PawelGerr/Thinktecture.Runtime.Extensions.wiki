@@ -1,42 +1,46 @@
 * [Getting started](#getting-started)
-  * [Simple value objects](#simple-value-objects)
-  * [Complex value objects](#complex-value-objects)
+    * [Simple value objects](#simple-value-objects)
+    * [Complex value objects](#complex-value-objects)
 * [Customizing](#customizing)
-  * [Validation of the factory method arguments](#validation-of-the-factory-method-arguments)
-  * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
-  * [Custom equality comparer](#custom-equality-comparer)
-  * [Custom comparer (simple value objects only)](#custom-comparer)
-  * [Skip factory methods generation](#skip-factory-methods-generation)
-  * [Null in factory methods yields null](#null-in-factory-methods-yields-null)
-  * [Empty-String in factory methods yields null](#empty-string-in-factory-methods-yields-null)
-  * [Skip generation of `CompareTo`](#skip-generation-of-compareto)
-  * [Changing the name of static property `Empty`](#changing-the-name-of-static-property-empty)
+    * [Validation of the factory method arguments](#validation-of-the-factory-method-arguments)
+    * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
+    * [Custom equality comparer](#custom-equality-comparer)
+    * [Custom comparer (simple value objects only)](#custom-comparer)
+    * [Skip factory methods generation](#skip-factory-methods-generation)
+    * [Null in factory methods yields null](#null-in-factory-methods-yields-null)
+    * [Empty-String in factory methods yields null](#empty-string-in-factory-methods-yields-null)
+    * [Skip generation of `CompareTo`](#skip-generation-of-compareto)
+    * [Changing the name of static property `Empty`](#changing-the-name-of-static-property-empty)
 * [JSON serialization](#json-serialization)
-  * [Option 1: Make value objects depend on Nuget package](#option-1-make-value-objects-depend-on-nuget-package)
-  * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
+    * [Option 1: Make value objects depend on Nuget package](#option-1-make-value-objects-depend-on-nuget-package)
+    * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
 * [MessagePack serialization](#messagepack-serialization)
-  * [Option 1: Make value objects depend on Nuget package](#option-1-make-value-objects-depend-on-nuget-package-1)
-  * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
+    * [Option 1: Make value objects depend on Nuget package](#option-1-make-value-objects-depend-on-nuget-package-1)
+    * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
 * [Support for ASP.NET Core Model Binding](#support-for-aspnet-core-model-binding)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
-  * [Option 1: Manual registration of the ValueConverter](#option-1-manual-registration-of-the-valueconverter)
-  * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
-  * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
+    * [Option 1: Manual registration of the ValueConverter](#option-1-manual-registration-of-the-valueconverter)
+    * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
+    * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
 * [Limitations](#limitations)
 
-This library provides some objects and Roslyn Source Generators for implementation of immutable value objects. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation.
-Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
+This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of immutable **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
 ## Requirements
 
-* TargetFramework: .NET Standard 2.1 or higher (like .NET Core 3.1, .NET 5)
-* Language version: C# 9.0
+* Version 6:
+    * C# 11 (or higher) for generated code
+    * SDK 7.0.102 (or higher) for building projects
+* Version 5:
+    * C# 9 (or higher) for generated code
+    * SDK 6.0.300 (or higher) for building projects
 
 ## Getting started
 
 Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
 The immutable value objects described here are devided in 2 categories. Each category is for a specific use case and has different features:
+
 * Simple value objects are types with 1 field/property, which share a lot of features with an [enum-like class (a.k.a smart enum)](Enum-like-classes-(a.k.a-smart-enums))
 * Complex value objects are types with 2 or more fields/properties
 
@@ -303,7 +307,7 @@ public partial class Boundary
 }
 ```
 
-To use all *assignable* properties in comparison, either don't use `ValueObjectEqualityMemberAttribute` at all or put it on all members. 
+To use all *assignable* properties in comparison, either don't use `ValueObjectEqualityMemberAttribute` at all or put it on all members.
 
 ```C#
 [ValueObject]
@@ -349,7 +353,8 @@ public partial class ProductName
 ```
 
 ### Null in factory methods yields null
-By default, providing `null` to methods `Create` and `TryCreate` of a keyed value object is not allowed. If property `NullInFactoryMethodsYieldsNull` is set to `true`, then providing a `null` will return `null`. 
+
+By default, providing `null` to methods `Create` and `TryCreate` of a keyed value object is not allowed. If property `NullInFactoryMethodsYieldsNull` is set to `true`, then providing a `null` will return `null`.
 
 ```C#
 [ValueObject(NullInFactoryMethodsYieldsNull = true)]
@@ -360,6 +365,7 @@ public partial class ProductName
 ```
 
 ### Empty-String in factory methods yields null
+
 *(requires version 5.1.0 or higher)*  
 Similar as with [NullInFactoryMethodsYieldsNull](#null-in-factory-methods-yields-null) described above, but for empty strings.
 If this property is set to `true` then the factory methods `Create` and `TryCreate` will return `null` if they are provided a `null`, an empty string or a string containting white spaces only.
@@ -462,7 +468,9 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 
 ```JSON
 {
-   "productName":["Product name cannot be 1 character long."]
+  "productName": [
+    "Product name cannot be 1 character long."
+  ]
 }
 ```
 
@@ -476,7 +484,6 @@ var webHost = new HostBuilder()
                                                        .Insert(0, new ValueObjectModelBinderProvider()));
               })
 ```
-
 
 ## MessagePack serialization
 

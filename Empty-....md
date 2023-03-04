@@ -1,6 +1,6 @@
 # Empty Actions
 
-Convenience methods providing delegates of type `Action<..>` containing empty bodies (dummy methods).
+Convenience methods providing delegates of type `Action<..>` with empty bodies.
 
 ```C#
 public static void Main()
@@ -18,10 +18,11 @@ private static void MyMethod_2(Action<string> action)
 {
 	...
 }
+```
 
 # Empty Disposables
 
-Convenience methods for providing `IDisposable` and `IAsyncDisposable`
+Convenience methods providing `IDisposable` and `IAsyncDisposable` with empty methods `Dispose`/`DisposeAsync`.
 
 ```C#
 public IDisposable Method_1()
@@ -37,7 +38,7 @@ public static IAsyncDisposable Method_2()
 
 # Empty read-only Collections
 
-Convenience methods providing empty collections like `IEnumerable`, `IReadOnlyList<T>`, `IReadOnlyDictionary<TKey, TValue>`, `ILookup<TKey, TValue>` and `IReadOnlySet<T>` (.NET 5).
+Convenience methods providing empty collections like `IEnumerable`, `IReadOnlyList<T>`, `IReadOnlyDictionary<TKey, TValue>`, `ILookup<TKey, TValue>` and `IReadOnlySet<T>`.
 
 ```C#
 public static void Main()
@@ -76,7 +77,6 @@ public static void Method_6(ILookup<string, int> lookup)
 {
 }
 
-// .NET 5
 public static void Method_7(IReadOnlySet<string> set)
 {
 }
