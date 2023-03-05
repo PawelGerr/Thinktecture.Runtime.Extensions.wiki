@@ -19,7 +19,7 @@
     * [Hide fields and properties from Source Generator and Analyzer](#hide-fields-and-properties-from-source-generator-and-analyzer)
 * [JSON serialization](#json-serialization)
     * [Option 1: Make project with Smart Enums depend on corresponding Nuget package](#option-1-make-project-with-smart-enums-depend-on-corresponding-nuget-package)
-    * [Option 2: Register JSON converter with JSON serializer settings](#option-2--register-json-converter-with-json-serializer-settings)
+    * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
 * [MessagePack serialization](#messagepack-serialization)
     * [Option 1: Make project with Smart Enums depend on Nuget package](#option-1--make-project-with-smart-enums-depend-on-nuget-package)
     * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2--register-messagepack-formatterresolver-with-messagepack-serializer-options)
