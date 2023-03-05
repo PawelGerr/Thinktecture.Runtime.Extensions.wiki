@@ -11,7 +11,7 @@
     * [Changing the key property name](#changing-the-key-property-name)
     * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
     * [Custom key comparer](#custom-key-comparer)
-    * [Skip implementation of `IComparable`/`IComparable<T>`](#skip-implementation-of-icomparable--icomparablet)
+    * [Skip implementation of `IComparable`/`IComparable<T>`](#skip-implementation-of-icomparableicomparablet)
     * [Skip implementation of comparison operators](#skip-implementation-of-comparison-operators)
     * [Skip implementation of `IParsable<T>`](#skip-implementation-of-iparsablet)
     * [Skip implementation of `IFormattable`](#skip-implementation-of-iformattable)
