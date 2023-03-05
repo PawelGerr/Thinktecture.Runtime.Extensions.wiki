@@ -66,7 +66,7 @@ public sealed partial class ProductGroup : IEnum<int>
 
 ### What is implemented for you
 
-Behind the scenes a Roslyn Source Generator, which comes with the library, generates additional code. Some of the basic features that are now available are ...
+Behind the scenes a Roslyn Source Generator, which comes with the library, generates additional code. Some of the features that are now available are ...
 
 ```C#
 // a private constructor which takes the key and additional members (if we had any)
