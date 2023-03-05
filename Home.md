@@ -234,7 +234,7 @@ Features:
 * Simple Value Objects: provides an implementation of `IFormattable` if the key-property/field is an `IFormattable`
 * Provides proper implementation of `Equals`, `GetHashCode`, `ToString` and equality comparison via `==` and `!=`
 * Provides implementation of `IComparable`, `IComparable<T>`, `IFormattable`, `IParsable<T>` and comparison operators `<`, `<=`, `>`, `>=`
-* [Allows custom equality comparison](Value-Objects#custom-comparer) and [custom comparer](Value-Objects#custom-comparer)
+* [Allows custom equality comparison](Value-Objects#custom-equality-comparer) and [custom comparer](Value-Objects#custom-comparer)
 * Handling of [null](Value-Objects#null-in-factory-methods-yields-null) and [empty strings](Value-Objects#empty-string-in-factory-methods-yields-null)
 * [JSON support](Value-Objects#json-serialization) (`System.Text.Json` and `Newtonsoft.Json`)
 * [Support for Minimal Web Api Parameter Binding and ASP.NET Core Model Binding](Value-Objects#support-for-minimal-web-api-parameter-binding-and-aspnet-core-model-binding)
@@ -368,5 +368,3 @@ public partial class Boundary
    }
 }
 ```
-
-
