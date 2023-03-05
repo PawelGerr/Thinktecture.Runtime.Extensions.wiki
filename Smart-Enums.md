@@ -161,7 +161,7 @@ returnValue = productType.Switch(logger,
 
 // Implements IParsable<T> which is especially helpful with minimal web apis.
 // This feature can be disabled if it doesn't make sense (see EnumGenerationAttribute).
-bool success = ProductType.TryParse("Groceries", out var groceries);
+bool parsed = ProductType.TryParse("Groceries", null, out var parsedProductType);
 
 ------------
 
@@ -606,7 +606,7 @@ A Smart Enum must be immutable. Hiding a member from the Generator and Analyzer 
 
 Use `ValueObjectMemberIgnoreAttribute` to hide the.
 
-> The attribute starts with `ValueObject...` instead of `EnumMember...` because this attribute is being used for both, the Smart Enums and the [Value Objects](Immutable-value-objects.md). You can think of a Smart Enum as a "special" [Value Object](Immutable-value-objects.md) with strictly limited number of items.
+> The attribute starts with `ValueObject...` instead of `EnumMember...` because this attribute is being used for both, the Smart Enums and the [Value Objects](Value-objects.md). You can think of a Smart Enum as a "special" [Value Object](Value-objects.md) with strictly limited number of items.
 
 ```c#
 public sealed partial class ProductType : IEnum<string>
@@ -641,7 +641,7 @@ If making previously mentioned Nuget package a dependency of project(s) with Sma
 * Use `ValueObjectJsonConverterFactory` with `System.Text.Json`
 * Use `ValueObjectNewtonsoftJsonConverter` with `Newtonsoft.Json`
 
-> Don't be confused by the names `ValueObjectJsonConverterFactory` and `ValueObjectNewtonsoftJsonConverter`. The attributes are being used for both, the Smart Enums and the [Value Objects](Immutable-value-objects.md). You can think of a Smart Enum as a "special" [Value Object](Immutable-value-objects.md) with strictly limited number of items.
+> Don't be confused by the names `ValueObjectJsonConverterFactory` and `ValueObjectNewtonsoftJsonConverter`. The attributes are being used for both, the Smart Enums and the [Value Objects](Value-objects.md). You can think of a Smart Enum as a "special" [Value Object](Value-objects.md) with strictly limited number of items.
 
 An example for ASP.NET Core application using `System.Text.Json`:
 
@@ -695,7 +695,7 @@ The Nuget package activates generation of additional code that flags the Smart E
 
 If making previously mentioned Nuget package a dependency of project(s) with Smart Enums is not possible or desirable, then the other option is to register the MessagePack formatter with *MessagePack serializer options*. By using the `ValueObjectMessageFormatterResolver` directly, the Nuget package can be installed in any project where the *MessagePack options* are configured.
 
-> Don't be confused by the names `ValueObjectMessageFormatterResolver.Instance`. The attribute is being used for both, the Smart Enums and the [Value Objects](Immutable-value-objects.md). You can think of a Smart Enum as a "special" [Value Object](Immutable-value-objects.md) with strictly limited number of items.
+> Don't be confused by the names `ValueObjectMessageFormatterResolver.Instance`. The attribute is being used for both, the Smart Enums and the [Value Objects](Value-objects.md). You can think of a Smart Enum as a "special" [Value Object](Value-objects.md) with strictly limited number of items.
 
 An example of a round-trip-serialization of the Smart Enum `ProductType.Groceries`:
 
@@ -741,7 +741,7 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 
 To help out the *Model Binding* we have to register the `ValueObjectModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
-> Don't be confused by the name `ValueObjectModelBinderProvider`. The model binder is being used for both, the Smart Enums and the [Value Objects](Immutable-value-objects.md). You can think of a Smart Enum as a "special" [Value Object](Immutable-value-objects.md) with strictly limited number of items.
+> Don't be confused by the name `ValueObjectModelBinderProvider`. The model binder is being used for both, the Smart Enums and the [Value Objects](Value-objects.md). You can think of a Smart Enum as a "special" [Value Object](Value-objects.md) with strictly limited number of items.
 
 ```C#
 var webHost = new HostBuilder()
@@ -807,7 +807,7 @@ public class ProductsDbContext : DbContext
 }
 ```
 
-You can provide a delegate to adjust the configuration of Smart Enums and [Value Objects](Immutable-value-objects.md).
+You can provide a delegate to adjust the configuration of Smart Enums and [Value Objects](Value-objects.md).
 
 ```C#
 modelBuilder.AddEnumAndValueObjectConverters(validateOnWrite: true,

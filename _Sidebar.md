@@ -1,6 +1,6 @@
 * [Home](Home)
 * [Smart Enums](Smart-Enums)
-* [Immutable value objects](Immutable-Value-Objects)
+* [Value objects](Value-Objects)
 * Convenience methods and classes
   * [Empty (collections/actions/disposables)](Empty-...)
   * [ToReadOnlyCollection](ToReadOnlyCollection)

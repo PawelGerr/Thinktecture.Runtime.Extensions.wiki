@@ -14,7 +14,7 @@
 This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of **Smart Enums** and **Value Objects**.
 
 * [Smart Enums](Smart-Enums)
-* [Immutable value objects](Immutable-Value-Objects)
+* [Value objects](Value-Objects)
 * Convenience methods and classes
     * [Empty (collections/actions/disposables)](Empty-...)
     * [ToReadOnlyCollection](ToReadOnlyCollection)
@@ -34,7 +34,7 @@ This library provides some interfaces, classes, [Roslyn Source Generators](https
 
 Install: `Install-Package Thinktecture.Runtime.Extensions`
 
-Documentation: [Smart Enums](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/wiki/Smart-Enums)
+Documentation: [Smart Enums](Smart-Enums)
 
 Features:
 * Roslyn Analyzers and CodeFixes help the developers to implement the Smart Enums correctly
@@ -169,7 +169,7 @@ returnValue = productType.Switch(logger,
 
 // Implements IParsable<T> which is especially helpful with minimal web apis.
 // This feature can be disabled if it doesn't make sense (see EnumGenerationAttribute).
-bool success = ProductType.TryParse("Groceries", out var groceries);
+bool parsed = ProductType.TryParse("Groceries", null, out var parsedProductType);
 
 ------------
 
@@ -222,7 +222,7 @@ public partial class ProductType : IEnum<string>
 
 Install: `Install-Package Thinktecture.Runtime.Extensions`
 
-Documentation: [Immutable Value Objects](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/wiki/Immutable-Value-Objects)
+Documentation: [Value Objects](Value-Objects)
 
 Features:
 * Roslyn Analyzers and CodeFixes help the developers to implement the Value Objects correctly
