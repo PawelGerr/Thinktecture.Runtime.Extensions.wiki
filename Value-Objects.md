@@ -12,11 +12,11 @@
     * [Null in factory methods yields null](#null-in-factory-methods-yields-null)
     * [Empty-String in factory methods yields null](#empty-string-in-factory-methods-yields-null)
     * [Skip implementation of `IComparable`/`IComparable<T>`](#skip-implementation-of-icomparableicomparablet)
-    * [Skip implementation of addition operators](#skip-implementation-of-addition-operators)
-    * [Skip implementation of subtraction operators](#skip-implementation-of-subtraction-operators)
-    * [Skip implementation of multiply operators](#skip-implementation-of-multiply-operators)
-    * [Skip implementation of division operators](#skip-implementation-of-division-operators)
-    * [Skip implementation of comparison operators](#skip-implementation-of-comparison-operators)
+    * [Implementation of addition operators](#implementation-of-addition-operators)
+    * [Implementation of subtraction operators](#implementation-of-subtraction-operators)
+    * [Implementation of multiply operators](#implementation-of-multiply-operators)
+    * [Implementation of division operators](#implementation-of-division-operators)
+    * [Implementation of comparison operators](#implementation-of-comparison-operators)
     * [Skip implementation of `IParsable<T>`](#skip-implementation-of-iparsablet)
     * [Skip implementation of `IFormattable`](#skip-implementation-of-iformattable)
     * [Changing the name of static property `Empty`](#changing-the-name-of-static-property-empty)
@@ -483,52 +483,57 @@ public sealed partial class ProductGroup : IEnum<int>
 {
 ```
 
-### Skip implementation of addition operators
+### Implementation of addition operators
 
-Use `ValueObjectAttribute` to set `SkipIAdditionOperators` to `true` to disable the implementation of addition operators: `+`.
+Use `ValueObjectAttribute` to set `AdditionOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `+`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform addition of a Value Object with a value of the underlying type.
 
 ```c#
-[ValueObject(SkipIAdditionOperators = true)]
+[ValueObject(AdditionOperators = OperatorsGeneration.None)]
 public sealed partial class ProductGroup : IEnum<int>
 {
 ```
 
-### Skip implementation of subtraction operators
+### Implementation of subtraction operators
 
-Use `ValueObjectAttribute` to set `SkipISubtractionOperators` to `true` to disable the implementation of addition operators: `-`.
+Use `ValueObjectAttribute` to set `SubtractionOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `-`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform subtraction of a Value Object with a value of the underlying type.
 
 ```c#
-[ValueObject(SkipISubtractionOperators = true)]
+[ValueObject(SubtractionOperators = OperatorsGeneration.None)]
 public sealed partial class ProductGroup : IEnum<int>
 {
 ```
 
-### Skip implementation of multiply operators
+### Implementation of multiply operators
 
-Use `ValueObjectAttribute` to set `SkipIMultiplyOperators` to `true` to disable the implementation of addition operators: `*`.
+Use `ValueObjectAttribute` to set `MultiplyOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `*`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform multiplication of a Value Object with a value of the underlying type.
 
 ```c#
-[ValueObject(SkipIMultiplyOperators = true)]
+[ValueObject(MultiplyOperators = OperatorsGeneration.None)]
 public sealed partial class ProductGroup : IEnum<int>
 {
 ```
 
-### Skip implementation of division operators
+### Implementation of division operators
 
-Use `ValueObjectAttribute` to set `SkipIDivisionOperators` to `true` to disable the implementation of addition operators: `/`.
+Use `ValueObjectAttribute` to set `DivisionOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `/`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform division of a Value Object with a value of the underlying type.
 
 ```c#
-[ValueObject(SkipIDivisionOperators = true)]
+[ValueObject(DivisionOperators = OperatorsGeneration.None)]
 public sealed partial class ProductGroup : IEnum<int>
 {
 ```
 
-### Skip implementation of comparison operators
+### Implementation of comparison operators
 
-Use `ValueObjectAttribute` to set `SkipIComparisonOperators` to `true` to disable the implementation of comparison operators: `>`, `>=`, `<`, `<=`.
+Use `ValueObjectAttribute` to set `ComparisonOperators` to `OperatorsGeneration.None` to disable the implementation of comparison operators: `>`, `>=`, `<`, `<=`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to compare a Value Object with a value of the underlying type.
 
 ```c#
-[ValueObject(SkipIComparisonOperators = true)]
+[ValueObject(ComparisonOperators = OperatorsGeneration.None)]
 public sealed partial class ProductGroup : IEnum<int>
 {
 ```

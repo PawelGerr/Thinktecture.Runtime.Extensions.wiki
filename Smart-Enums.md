@@ -12,7 +12,7 @@
     * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
     * [Custom key comparer](#custom-key-comparer)
     * [Skip implementation of `IComparable`/`IComparable<T>`](#skip-implementation-of-icomparableicomparablet)
-    * [Skip implementation of comparison operators](#skip-implementation-of-comparison-operators)
+    * [Implementation of comparison operators](#implementation-of-comparison-operators)
     * [Skip implementation of `IParsable<T>`](#skip-implementation-of-iparsablet)
     * [Skip implementation of `IFormattable`](#skip-implementation-of-iformattable)
     * [Skip implementation of ToString](#skip-implementation-of-tostring)
@@ -558,12 +558,13 @@ public sealed partial class ProductGroup : IEnum<int>
 {
 ```
 
-### Skip implementation of comparison operators
+### Implementation of comparison operators
 
-Use `EnumGenerationAttribute` to set `SkipIComparisonOperators` to `true` to disable the implementation of comparison operators: `>`, `>=`, `<`, `<=`.
+Use `EnumGenerationAttribute` to set `ComparisonOperators` to `OperatorsGeneration.None` to disable the implementation of comparison operators: `>`, `>=`, `<`, `<=`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to compare a Smart Enum with a value of the underlying type.
 
 ```c#
-[EnumGeneration(SkipIComparisonOperators = true)]
+[EnumGeneration(ComparisonOperators = OperatorsGeneration.None)]
 public sealed partial class ProductGroup : IEnum<int>
 {
 ```
