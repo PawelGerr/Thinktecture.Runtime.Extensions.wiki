@@ -109,7 +109,8 @@ string valueOfTheProductName = bread; // "Bread"
 -----------
 
 // Equality comparison with 'Equals'
-// which compares the key members using default or custom 'IEqualityComparer<T>'
+// which compares the key members using default or custom 'IEqualityComparer<T>'.
+// Strings are compared with 'StringComparer.OrdinalIgnoreCase' by default.
 bool equal = bread.Equals(bread);
 
 -----------
@@ -222,7 +223,8 @@ else
 -----------
 
 // Equality comparison with 'Equals'
-// which compares the members using default or custom comparers
+// which compares the members using default or custom comparers.
+// Strings are compared with 'StringComparer.OrdinalIgnoreCase' by default.
 bool equal = boundary.Equals(boundary);
 
 -----------
@@ -336,7 +338,11 @@ public sealed partial class Boundary
 
 ### Custom equality comparer
 
-By default, the source generator is using the default implementation of `Equals` and `GetHashCode` for all *assignable* properties and fields for equality comparison and for the hash code. With `ValueObjectMemberEqualityComparerAttribute<TComparer, TMember>` it is possible to change both, the equality comparer and the members being used for comparison and computation of the hash code.
+By default, the source generator is using the default implementation of `Equals` and `GetHashCode`, except strings, for all *assignable* properties and fields for equality comparison and for the hash code. If the property or field is a string, then `StringComparer.OrdinalIgnoreCase` is being used for comparisons.
+
+> The reason strings are not using EqualityComparer<T>.Default is because I encountered very few use cases where the comparison must be performed case-sensitive. Case-sensitive string comparisons, I encountered in the past, were almost all bugs because the developer have forgotten to pass appropriate comparer.
+
+With `ValueObjectMemberEqualityComparerAttribute<TComparer, TMember>` it is possible to change both, the equality comparer and the members being used for comparison and computation of the hash code.
 
 Simple value objects have just 1 member, we can put the equality comparer on.
 
