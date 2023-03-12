@@ -368,8 +368,12 @@ You can implement your own `IEqualityComparerAccessor` or use one of the predefi
    }
    
    // Predefined:
-   ComparerAccessors.StringOrdinal;
-   ComparerAccessors.StringOrdinalIgnoreCase;
+   ComparerAccessors.StringOrdinal
+   ComparerAccessors.StringOrdinalIgnoreCase
+   ComparerAccessors.CurrentCulture
+   ComparerAccessors.CurrentCultureIgnoreCase
+   ComparerAccessors.InvariantCulture
+   ComparerAccessors.InvariantCultureIgnoreCase
    ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or ComparerAccessors.Default<int>
 ```
 
@@ -433,6 +437,10 @@ You can implement your own `IComparerAccessor` or use one of the predefined acce
    // Predefined:
    ComparerAccessors.StringOrdinal;
    ComparerAccessors.StringOrdinalIgnoreCase;
+   ComparerAccessors.CurrentCulture
+   ComparerAccessors.CurrentCultureIgnoreCase
+   ComparerAccessors.InvariantCulture
+   ComparerAccessors.InvariantCultureIgnoreCase
    ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or ComparerAccessors.Default<int>
 ```
 
