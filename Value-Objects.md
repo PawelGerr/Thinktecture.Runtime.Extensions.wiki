@@ -861,7 +861,7 @@ With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify on
 
 ## Limitations
 
-### Source Generation: Aliases are not supported (v6.0.0 or lower)
+### Source Generation: Aliases are not supported (v6.0.1 or lower)
 
 Aliases, like `ValObj` in the example below, are not supported due to performance reasons during source code generation.
 
