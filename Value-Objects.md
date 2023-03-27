@@ -34,7 +34,6 @@
     * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
     * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
 * [Logging](#logging-v610-or-higher)
-* [Limitations](#limitations)
 
 This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
@@ -859,20 +858,3 @@ With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify on
    </PropertyGroup>
 ```
 
-## Limitations
-
-### Source Generation: Aliases are not supported (v6.0.1 or lower)
-
-Aliases, like `ValObj` in the example below, are not supported due to performance reasons during source code generation.
-
-```csharp
-using ValObj = Thinktecture.ValueObjectAttribute;
-
-namespace Thinktecture.ValueObjects;
-
-// the alias `ValObj` won't be recognized as an `ValueObjectAttribute` by the Source Generator.
-[ValObj]
-public sealed partial class ProductName
-{
-}
-```
