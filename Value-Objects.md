@@ -858,3 +858,4 @@ With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify on
    </PropertyGroup>
 ```
 
+If the logger throws an exception, for example due to insufficient file system access permissions, then the logger will try to write the exception into a temp file. You can find the file `ThinktectureRuntimeExtensionsSourceGenerator.log` in the temp folder of the user the IDE/CLI is running with.
