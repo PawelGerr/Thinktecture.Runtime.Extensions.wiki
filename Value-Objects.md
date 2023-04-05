@@ -34,6 +34,8 @@
     * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
     * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
 * [Logging](#logging-v610-or-higher)
+* [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
+  * [Open-ended End Date](#open-ended-end-date)
 
 This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
@@ -859,3 +861,151 @@ With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify on
 ```
 
 If the logger throws an exception, for example due to insufficient file system access permissions, then the logger will try to write the exception into a temp file. You can find the file `ThinktectureRuntimeExtensionsSourceGenerator.log` in the temp folder of the user the IDE/CLI is running with.
+
+## Real-world use cases and ideas
+
+I started to write down some examples I used in the past to show the developers the benefits of value objects and smart enums.  
+More examples will come very soon!
+
+### Open-ended End Date
+
+There are multiple ways to implement an *end date* with open-end. All of them have their pros and cons.  
+Here are the most popular approaches I encountered in the past:
+
+1) Use nullable `DateOnly?` (or `DateTime?`)
+   * **PRO**: Better semantics, i.e. `null` means there is no end date. The default value of `DateOnly?` is `null` as well, which results in expected behavior.
+   * **CON**: (LINQ) queries must check for both `null` and a concrete date, i.e. `query.Where(i => i.MyEndDate is null || i.MyEndDate > now)`. Using such query with a database usually results in worse performance because `||`/`OR` prevents the database from using an appropriate index.
+
+2) Use `DateOnly.MaxValue` (or `DateTime`)
+    * **PRO**: The condition in the (LINQ) query is straight-forward `query.Where(i => i.MyEndDate > now)`. If this query is executed on a database then the database is able to use an appropriate index which result in better performance.
+    * **CON**: Using a *special value* like `DateOnly.MaxValue` to represent an open-ended date results in worse semantics.
+    * **CON**: The main culprit is the keyword `default` or the default value of a `DateOnly` (or `DateTime`), which is `DateOnly.MinValue`. If the property/field/variable is not assigned explicitly and stays `DateOnly.MinValue`, then this most likely will lead to an undesired behavior. In this situation I would like to have an open-ended end date instead of the date `0001-01-01`, which is an invalid end date in the most use cases.  
+
+The desired solution must:
+* not require `OR` in queries to improve performance
+* have a default value which represents open-ended end date
+
+An always-valid value object `EndDate` which is a `readonly struct`. 
+
+```csharp
+[ValueObject(DefaultInstancePropertyName = "Infinite",   // "EndDate.Infinite" represent an open-ended end date
+             EqualityComparisonOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads)] // for comparison with DateOnly without implicit cast
+public readonly partial struct EndDate
+{
+   // Source Generator should work with the property "Date" only and ignore this backing field
+   [ValueObjectMemberIgnore]
+   private readonly DateOnly? _date;
+
+   // can be public as well
+   private DateOnly Date
+   {
+      get => _date ?? DateOnly.MaxValue;
+      init => _date = value;
+   }
+
+   // Further validation
+   // static partial void ValidateFactoryArguments(ref ValidationResult? validationResult, ref DateOnly date)
+   // {
+   //    validationResult = date.Year switch
+   //    {
+   //       < 2000 => new ValidationResult("The end date lies too far in the past."),
+   //       >= 2050 => new ValidationResult("The end date lies too far in the future."),
+   //       _ => validationResult
+   //    };
+   // }
+}
+```
+
+Basic usage (see also [ValueObjectDemos.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.Samples/ValueObjects/ValueObjectDemos.cs)) is virtually the same as with `DateOnly` or `DateTime`.
+
+```csharp
+// Create an EndDate
+DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+EndDate endDate = (EndDate)today; 
+EndDate endDate = EndDate.Create(today); // alternative
+
+// Compare the dates
+var isTrue = EndDate.Infinite > endDate;
+
+// Default value is equal to infinite date and equal to "DateOnly.MaxValue"
+var defaultEndDate = default(EndDate);
+var infiniteEndDate = EndDate.Infinite;
+
+isTrue = infiniteEndDate == defaultEndDate;
+
+// Get the actual date if needed
+DateOnly dateOfDefaultDate = defaultEndDate;
+DateOnly dateOfInfiniteDate = infiniteEndDate;
+
+isTrue = dateOfDefaultDate == dateOfInfiniteDate;
+
+// Compare DateOnly with EndDate
+isTrue = EndDate.Infinite == dateOfDefaultDate
+```
+
+Use `EndDate` with **Entity Framework Core** (see also [Product.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples/Product.cs), [EF-Demos](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples/Program.cs#L70) and [Support for Entity Framework Core](#support-for-entity-framework-core))
+
+> Please note that `DateOnly` is not supported in EF Core 7 but will be in EF Core 8. I use the library [ErikEJ.EntityFrameworkCore.SqlServer.DateOnlyTimeOnly](https://github.com/ErikEJ/EFCore.SqlServer.DateOnlyTimeOnly) in my demos.
+
+```csharp
+// Entity
+public class Product
+{
+   ...
+   public EndDate EndDate { get; set; }
+}
+
+// query
+var today = (EndDate)DateOnly.FromDateTime(DateTime.Today);
+
+var products = await ctx.Products
+                        .Where(p => p.EndDate >= today)
+                        .ToListAsync();
+```
+
+Use `EndDate` with **ASP.NET Core** controllers (see also [DemoController.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Controllers/DemoController.cs#L128-L148)) and minimal web api (see also [minimal web api demo](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Program.cs#L194-L195)).
+
+Read the section "[Support for Minimal Web Api Parameter Binding and ASP.NET Core Model Binding](#support-for-minimal-web-api-parameter-binding-and-aspnet-core-model-binding)" to get more information.
+
+```csharp
+// Controller
+[Route("api"), ApiController]
+public class DemoController : Controller
+{
+   [HttpGet("enddate/{endDate}")]
+   public IActionResult RoundTripGet(EndDate endDate)
+   {
+      if (!ModelState.IsValid)
+         return BadRequest(ModelState);
+
+      return Json(endDate);
+   }
+
+   [HttpPost("enddate")]
+   public IActionResult RoundTripPost([FromBody] EndDate endDate)
+   {
+      if (!ModelState.IsValid)
+         return BadRequest(ModelState);
+
+      return Json(endDate);
+   }
+}
+
+// Minimal web api
+var app = builder.Build();
+var routeGroup = app.MapGroup("/api");
+
+routeGroup.MapGet("enddate/{date}", (EndDate date) => date);
+routeGroup.MapPost("enddate", ([FromBody] EndDate date) => date);
+```
+
+The response is the same in both cases.
+
+```
+GET api/enddate/2023-04-05
+  and
+POST api/enddate 
+ with body "2023-04-05"
+
+returns "2023-04-05"
+```
