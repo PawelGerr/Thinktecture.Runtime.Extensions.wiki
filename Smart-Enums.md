@@ -31,6 +31,8 @@
     * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
     * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
 * [Logging](#logging-v610-or-higher)
+* [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
+  * [CSV-Importer-Type](#csv-importer-type)
 * [Limitations](#limitations)
 
 This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of **Smart Enums**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -856,9 +858,153 @@ With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify on
 
 If the logger throws an exception, for example due to insufficient file system access permissions, then the logger will try to write the exception into a temp file. You can find the file `ThinktectureRuntimeExtensionsSourceGenerator.log` in the temp folder of the user the IDE/CLI is running with.
 
+## Real-world use cases and ideas
+
+I started to write down some examples I used in the past to show the developers the benefits of value objects and smart enums.  
+More examples will come very soon!
+
+### CSV-Importer-Type
+
+Imagine we need an importer for **daily** and **monthly** sales.
+
+The CSV for **daily** sales has following columns: `id,datetime,volume`. The datetime has a format `yyyyMMdd hh:mm`.
+
+```csv
+id,datetime,volume
+1,20230425 10:45,345.67
+```
+
+The CSV for **monthly** sales differs from time to time. It can have either 3 columns `volume,datetime,id` or 4 columns `volume,quantity,id,datetime`. If the CSV has 3 columns, then the datetime format is the same in **daily** imports (`yyyyMMdd hh:mm`), but if there are 4 columns, then the format is `yyyy-MM-dd`.
+
+```csv
+volume,datetime,id
+123.45,20230426 11:50,2
+
+OR
+
+volume,quantity,id,datetime
+123.45,42,2,2023-04-25
+```
+
+We are interested in `id`, `volume` and `datetime` only.
+
+#### Regular C#-enum
+
+With regular C#-enums we have to use either `switch-case` or `if-else`. The readability of the code is ok, but not the best one. Furthermore, if there will be added another type in the future, say `Yearly`, then we have to remember to adjust the `switch-case` otherwise we get `ArgumentOutOfRangeException`.
+
+```csharp
+public enum SalesCsvImporterType
+{
+   Daily,
+   Monthly
+}
+
+// Usage
+var type = SalesCsvImporterType.Monthly;
+var csv = ...;
+
+using var textReader = new StringReader(csv);
+using var csvReader = new CsvReader(textReader, new CsvConfiguration(CultureInfo.InvariantCulture) { HasHeaderRecord = true });
+
+csvReader.Read();
+csvReader.ReadHeader();
+
+while (csvReader.Read())
+{
+   int articleId;
+   decimal volume;
+   DateTime dateTime;
+
+   switch (type)
+   {
+      case SalesCsvImporterType.Daily:
+         articleId = csvReader.GetField<int>(0);
+         volume = csvReader.GetField<decimal>(2);
+         dateTime = DateTime.ParseExact(csvReader[1], "yyyyMMdd hh:mm", null);
+         break;
+
+      case SalesCsvImporterType.Monthly:
+         articleId = csvReader.GetField<int>(2);
+         volume = csvReader.GetField<decimal>(0);
+
+         dateTime = csvReader.HeaderRecord?.Length == 3
+                       ? DateTime.ParseExact(csvReader[1], "yyyyMMdd hh:mm", null) // same as "Daily"
+                       : DateTime.ParseExact(csvReader[3], "yyyy-MM-dd", null);
+         break;
+
+      default:
+         throw new ArgumentOutOfRangeException();
+   }
+
+   logger.Information("CSV ({Type}): Article-Id={Id}, DateTime={DateTime}, Volume={Volume}", type, articleId, dateTime, volume);
+}
+```
+
+#### Smart Enum
+
+As an alternative to `switch-case`, we can move the *parts* that differ to a Smart Enum. The befinets are: (1) the actual importer is easier to read and to maintain, and (2) it is impossible to *forget* to adjust the code if another type, like `Yearly`, is implemented in the future.
+
+```csharp
+[EnumGeneration(KeyPropertyName = "Name")]
+public sealed partial class SalesCsvImporterType : IEnum<string>
+{
+   // Constructor is generated according to fields and properties of the smart enum.
+   // This prevents "forgetting" to provide values to members.
+   public static readonly SalesCsvImporterType Daily = new(name: "Daily", articleIdIndex: 0, volumeIndex: 2, GetDateTimeForDaily);
+   public static readonly SalesCsvImporterType Monthly = new(name: "Monthly", articleIdIndex: 2, volumeIndex: 0, GetDateTimeForMonthly);
+
+   public int ArticleIdIndex { get; }
+   public int VolumeIndex { get; }
+
+   // Altivative: use inheritance instead of delegate to have different implementations for different types
+   private readonly Func<CsvReader, DateTime> _getDateTime;
+   public DateTime GetDateTime(CsvReader csvReader) => _getDateTime(csvReader);
+
+   private static DateTime GetDateTimeForDaily(CsvReader csvReader)
+   {
+      return DateTime.ParseExact(csvReader[1] ?? throw new Exception("Invalid CSV"),
+                                 "yyyyMMdd hh:mm",
+                                 null);
+   }
+
+   private static DateTime GetDateTimeForMonthly(CsvReader csvReader)
+   {
+      return csvReader.HeaderRecord?.Length == 3
+                ? GetDateTimeForDaily(csvReader)
+                : DateTime.ParseExact(csvReader[3] ?? throw new Exception("Invalid CSV"),
+                                      "yyyy-MM-dd",
+                                      null);
+   }
+}
+```
+
+The smart enum `SalesCsvImporterType` eliminates the need for a `switch-case`.
+
+```csharp
+var type = SalesCsvImporterType.Monthly;
+var csv = ...;
+
+using var textReader = new StringReader(csv);
+using var csvReader = new CsvReader(textReader, new CsvConfiguration(CultureInfo.InvariantCulture) { HasHeaderRecord = true });
+
+csvReader.Read();
+csvReader.ReadHeader();
+
+while (csvReader.Read())
+{
+   var articleId = csvReader.GetField<int>(type.ArticleIdIndex);
+   var volume = csvReader.GetField<decimal>(type.SalesVolumeIndex);
+   var dateTime = type.GetDateTime(csvReader);
+
+   logger.Information("CSV ({Type}): Article-Id={Id}, DateTime={DateTime}, Volume={Volume}", type, articleId, dateTime, volume);
+}
+```
+
 ## Limitations
 
 ### Source Generation: Aliases are not supported
+
+> I'm planing to switch to generic attribute `EnumAttribute<T>` in the next major version to remove this limitation.
 
 Aliases, like `IStringEnum` or `EnumGen` in the examples below, are not supported due to performance reasons during source code generation.
 
