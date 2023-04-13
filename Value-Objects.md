@@ -1011,7 +1011,7 @@ POST api/enddate
 returns "2023-04-05"
 ```
 
-### (Always-positive) Amount
+### <span id="always-positiv-amount"></span>(Always-positive) Amount
 
 Value objects are excellent for checking some kind of invariants. In one of my use cases I had to perform a calculation of moderate complexity and the result and all of the partial results must always be positive.
 We could use a plain `decimal` and check the (partial) result after every(!) arithmetic operation, but it requires more code and is difficult to read an to maintain. Instead, we switched from decimal to a `readonly struct Amount` which checks the invariant automatically.
