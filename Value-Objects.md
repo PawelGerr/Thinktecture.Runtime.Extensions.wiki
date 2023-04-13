@@ -36,7 +36,7 @@
 * [Logging](#logging-v610-or-higher)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
   * [Open-ended End Date](#open-ended-end-date)
-  * [(Always-positiv) Amount](#always-positiv-amount)
+  * [(Always-positive) Amount](#always-positive-amount)
 
 This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
@@ -1011,7 +1011,7 @@ POST api/enddate
 returns "2023-04-05"
 ```
 
-### (Always-positiv) Amount
+### (Always-positive) Amount
 
 Value objects are excellent for checking some kind of invariants. In one of my use cases I had to perform a calculation of moderate complexity and the result and all of the partial results must always be positive.
 We could use a plain `decimal` and check the (partial) result after every(!) arithmetic operation, but it requires more code and is difficult to read an to maintain. Instead, we switched from decimal to a `readonly struct Amount` which checks the invariant automatically.
