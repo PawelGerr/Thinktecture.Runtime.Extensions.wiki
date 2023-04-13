@@ -36,6 +36,7 @@
 * [Logging](#logging-v610-or-higher)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
   * [Open-ended End Date](#open-ended-end-date)
+  * [(Always-positiv) Amount](#always-positiv-amount)
 
 This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
@@ -1008,4 +1009,47 @@ POST api/enddate
  with body "2023-04-05"
 
 returns "2023-04-05"
+```
+
+### (Always-positiv) Amount
+
+Value objects are excellent for checking some kind of invariants. In one of my use cases I had to perform a calculation of moderate complexity and the result and all of the partial results must always be positive.
+We could use a plain `decimal` and check the (partial) result after every(!) arithmetic operation, but it requires more code and is difficult to read an to maintain. Instead, we switched from decimal to a `readonly struct Amount` which checks the invariant automatically.
+
+```csharp
+[ValueObject(DefaultInstancePropertyName = "Zero", // renames Amount.Empty to Amount.Zero
+             ComparisonOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads, // for comparison of amount with a decimal without implicit conversion: amount > 42m
+             AdditionOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,   // for arithmetic operations of amount with a decimal without implicit conversion: amount + 42m
+             SubtractionOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,
+             MultiplyOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,
+             DivisionOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads)]
+public readonly partial struct Amount
+{
+   private readonly decimal _value;
+
+   static partial void ValidateFactoryArguments(ref ValidationResult? validationResult, ref decimal value)
+   {
+      if (value < 0)
+         validationResult = new ValidationResult("Amount must be positive.");
+   }
+}
+```
+
+The usage is the same as with a plain `decimal`.
+
+```csharp
+// get an instance of amount with Create/TryCreate/Validate or an explicit cast
+var amount = Amount.Create(1);
+var otherAmount = (Amount)2;
+var zero = Amount.Zero;
+
+// equality comparisons
+amount == zero; // false
+amount > otherAmount; // false
+amount > 42; // false
+amount.CompareTo(otherAmount); // -1
+
+// arithmetic operations
+amount + otherAmount; // 3
+amount + 42 // 43
 ```
