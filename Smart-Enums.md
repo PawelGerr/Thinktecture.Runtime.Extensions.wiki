@@ -6,7 +6,7 @@
     * [Make use of abstract static members](#make-use-of-abstract-static-members)
     * [Adding behavior](#adding-behavior)
     * [Generic derived types](#generic-derived-types)
-    * [Switch-case/Map](#switch-case-map)
+    * [Switch-case/Map](#switch-casemap)
 * [Customizing](#customizing)
     * [Changing the key property name](#changing-the-key-property-name)
     * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
