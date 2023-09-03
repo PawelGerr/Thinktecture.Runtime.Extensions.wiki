@@ -6,7 +6,7 @@
     * [Make use of abstract static members](#make-use-of-abstract-static-members)
     * [Adding behavior](#adding-behavior)
     * [Generic derived types](#generic-derived-types)
-    * [Switch-case](#switch-case)
+    * [Switch-case/Map](#switch-case-map)
 * [Customizing](#customizing)
     * [Changing the key property name](#changing-the-key-property-name)
     * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
@@ -160,6 +160,9 @@ returnValue = productType.Switch(logger,
                                  ProductType.Groceries, static l => "Switch with Func<T>: Groceries",
                                  ProductType.Housewares, static l => "Switch with Func<T>: Housewares");
 
+// Map an item to another instance
+returnValue = productType.Map(ProductType.Groceries, "Map: Groceries",
+                              ProductType.Housewares, "Map: Housewares");
 ------------
 
 // Implements IParsable<T> which is especially helpful with minimal web apis.
@@ -409,7 +412,7 @@ public partial class Operator : IEnum<string>
 }
 ```
 
-### Switch-case
+### Switch-case/Map
 
 It is not possible to use the standard switch-case clause with non-constant values, so we need a replacement for that.
 The method `Switch` provides a pair of arguments for every item, i.e. if the `ProductType` has 2 items (`Groceries`, `Housewares`) then the method `Switch` will have 2 pairs of arguments. A Roslyn Analyzer ensures that all items are present in the method call exactly once.
@@ -427,6 +430,13 @@ var returnValue = productType.Switch(ProductType.Groceries, () => "Switch with F
                                      ProductType.Housewares, () => "Switch with Func<T>: Housewares");
 
 // Prints "Switch with Func<T>: Groceries"
+Console.WriteLine(returnValue);
+
+// Map an item to another instance
+returnValue = productType.Map(ProductType.Groceries, "Map: Groceries",
+                              ProductType.Housewares, "Map: Housewares");
+
+// Prints "Map: Groceries"
 Console.WriteLine(returnValue);
 ```
 
