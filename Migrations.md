@@ -1,1 +1,1 @@
-* Migration from version 6 to 7
+* [Migration from version 6 to 7](Migration-from-v6-to-v7)
