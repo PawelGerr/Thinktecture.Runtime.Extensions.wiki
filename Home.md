@@ -52,7 +52,7 @@ Features:
 * Provides means for lookup, cast and type conversion from key-type to Smart Enum and vice versa
 * Provides proper implementation of `Equals`, `GetHashCode`, `ToString` and equality comparison via `==` and `!=`
 * Provides implementation of `IComparable`, `IComparable<T>`, `IFormattable`, `IParsable<T>` and comparison operators `<`, `<=`, `>`, `>=` (if applicable to the underlying type)
-* [Choice between always-valid Smart Enum and maybe-valid one(Smart-Enums#ienumt-vs-ivalidatableenumt)
+* [Choice between always-valid Smart Enum and maybe-valid one](Smart-Enums#ienumt-vs-ivalidatableenumt)
 * [Makes use of abstract static members](Smart-Enums#make-use-of-abstract-static-members)
 * [Derived types can be generic](Smart-Enums#generic-derived-types)
 * [Allows custom validation of constructor arguments](Smart-Enums#validation-of-the-constructor-arguments)
