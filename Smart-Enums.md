@@ -2,7 +2,7 @@
 * [Getting started](#getting-started)
     * [What you implement](#what-you-implement)
     * [What is implemented for you](#what-is-implemented-for-you)
-    * [`IEnum<T>` vs `IValidatableEnum<T>`](#ienumt-vs-ivalidatableenumt)
+    * [Always valid vs maybe-valid Smart Enum](#always-valid-vs-maybe-valid-smart-enum)
     * [Make use of abstract static members](#make-use-of-abstract-static-members)
     * [Adding behavior](#adding-behavior)
     * [Generic derived types](#generic-derived-types)
@@ -195,7 +195,7 @@ string key = (string)typeConverter.ConvertTo(ProductType.Groceries, typeof(strin
 ProductType productType = (ProductType)typeConverter.ConvertFrom("Groceries"); // ProductType.Groceries
 ```
 
-### `IEnum<T>` vs `IValidatableEnum<T>`
+### Always-valid vs maybe-valid Smart Enum
 
 When working with plain C# enums then we may cast virtually any number to the type of enum. By doing so, we can end up working with invalid items which may lead to bugs.
 
