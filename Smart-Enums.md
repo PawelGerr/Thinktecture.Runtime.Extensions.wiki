@@ -33,7 +33,6 @@
 * [Logging](#logging-v610-or-higher)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
   * [CSV-Importer-Type](#csv-importer-type)
-* [Limitations](#limitations)
 
 This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of **Smart Enums**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
@@ -53,14 +52,16 @@ The items must be `public static readonly` fields. The provided constructor argu
 
 ```C#
 // Smart Enum with a string as the underlying type
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
 }
 
 // Smart Enum with an int as the underlying type
-public sealed partial class ProductGroup : IEnum<int>
+[SmartEnum<int>]
+public sealed partial class ProductGroup
 {
    public static readonly ProductGroup Apple = new(1);
    public static readonly ProductGroup Orange = new(2);
@@ -73,7 +74,8 @@ Behind the scenes a Roslyn Source Generator, which comes with the library, gener
 
 ```C#
 // a private constructor which takes the key and additional members (if we had any)
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    ...
@@ -212,7 +214,7 @@ MyEnum myEnum = (MyEnum)42;
 bool isDefined = Enum.IsDefined(myEnum); // false
 ```
 
-Usually, having invalid enumeration items is not a requirement, that's why an implementation of `IEnum<T>` provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using an implementation of `IEnum<T>`, like our `ProductTyp`, would lead to a `UnknownEnumIdentifierException` when trying to convert a `string` to a `ProductType`.
+Usually, having invalid enumeration items is not a requirement, that's why - by default - a Smart Enum provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using a Smart Enum, like our `ProductTyp`, would lead to a `UnknownEnumIdentifierException` when trying to convert a `string` to a `ProductType`.
 
 ```C#
 // throws UnknownEnumIdentifierException
@@ -222,17 +224,18 @@ ProductType productType = ProductType.Get("SomeValue");
 ProductType productType = (ProductType)"SomeValue";
 ```
 
-The solution in such use cases is to use `IValidatableEnum<T>` instead of `IEnum<T>`. A *validatable* Smart Enum offers not only the same features as `IEnum<T>` but provides
+The solution in such use cases is to use `[SmartEnum<T>(IsValidatable = true)]`. A *validatable* Smart Enum provides:
 
 * additional property `bool IsValid` for checking the validity
 * additional (guard) method `void EnsureValid()` which throws an `InvalidOperationException` if item is not valid
 
-> An implementation of `IValidatableEnum<T>` can be a `class` or a `readonly struct`. An `IEnum<T>` can be a `class` only because creation of a `struct` can bypass any validation by using the constructor or the keyword `default`.
+> A validatable Smart Enum can be either a `class` or a `readonly struct`. An always-valid Smart Enum can be a `class` only because the creation of a `struct` can bypass any validation by using the default constructor or the keyword `default`.
 
-Implementation of an `IValidatableEnum<T>`:
+Implementation of a validatable Smart Enum:
 
 ```C#
-public sealed partial class OtherProductType : IValidatableEnum<string>
+[SmartEnum<string>(IsValidatable = true)]
+public sealed partial class OtherProductType
 {
    public static readonly OtherProductType Groceries = new("Groceries");
    public static readonly OtherProductType Housewares = new("Housewares");
@@ -255,7 +258,8 @@ The creation of invalid items is done by the method `CreateInvalidItem` which is
 * the second constructor argument `isValid` must always be `false`, i.e., don't try to make an invalid item to a valid item.
 
 ```C#
-public sealed partial class OtherProductType : IValidatableEnum<string>
+[SmartEnum<string>(IsValidatable = true)]
+public sealed partial class OtherProductType
 {
    public static readonly OtherProductType Groceries = new("Groceries");
    public static readonly OtherProductType Housewares = new("Housewares");
@@ -309,7 +313,8 @@ The Smart Enums really shine when the enumeration item has to provide additional
 The `ProductType` from above has got an additional read-only property `RequiresFoodVendorLicense`. The value of this new property must be provided via the constructor.
 
 ```C#
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries", requiresFoodVendorLicense: true);
    public static readonly ProductType Housewares = new("Housewares", requiresFoodVendorLicense: false);
@@ -321,7 +326,8 @@ public sealed partial class ProductType : IEnum<string>
 Adding a method, which provides the same behavior for all items, requires no special treatment. The method may have any arguments and any return type.
 
 ```C#
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -342,7 +348,8 @@ If different items must provide different implementations, then we have (at leas
 Option 1: using delegates
 
 ```C#
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries", DoForGroceries);
    public static readonly ProductType Housewares = new("Housewares", Empty.Action);
@@ -364,7 +371,8 @@ public sealed partial class ProductType : IEnum<string>
 Option 2: inheritance
 
 ```C#
-public partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new HousewaresProductType();
@@ -395,7 +403,8 @@ public partial class ProductType : IEnum<string>
 Derived types of a Smart Enum can use generics.
 
 ```c#
-public partial class Operator : IEnum<string>
+[SmartEnum<string>]
+public partial class Operator
 {
    public static readonly Operator Item1 = new("Operator 1");
    public static readonly Operator Item2 = new GenericOperator<int>("Operator 2");
@@ -471,8 +480,8 @@ string key = ProductType.Groceries.Key; // "Groceries"
 Use the `EnumGenerationAttribute` to change the property name to something else.
 
 ```C#
-[EnumGeneration(KeyPropertyName = "Name")]
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>(KeyPropertyName = "Name")]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -490,7 +499,8 @@ string name = ProductType.Groceries.Name; // "Groceries"
 Although the constructor is implemented by the source generator, still, the arguments can be validated in the `partial` method `ValidateConstructorArguments`. Please note, that the key must never be `null`.
 
 ```C#
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -508,7 +518,8 @@ public sealed partial class ProductType : IEnum<string>
 Additional fields and properties are passed to the method as well (see `DisplayName` below):
 
 ```C#
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries", "Display name for groceries");
    public static readonly ProductType Housewares = new("Housewares", "Display name for housewares");
@@ -525,7 +536,8 @@ public sealed partial class ProductType : IEnum<string>
 A *validatable* enum gets an additional parameter `bool isValid` which is an indication what kind of item is being created. That way the validation may pass (but doesn't have to) invalid input if an invalid item is being created.
 
 ```C#
-public sealed partial class ProductType : IValidatableEnum<string>
+[SmartEnum<string>(IsValidatable = true)]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -552,7 +564,8 @@ By default, the source generator is using the comparer `EqualityComparer<T>.Defa
 Implement the `static abstract` member `KeyEqualityComparer` to change the comparer.
 
 ```C#
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static IEqualityComparer<string> KeyEqualityComparer => StringComparer.Ordinal;
 
@@ -566,8 +579,8 @@ public sealed partial class ProductType : IEnum<string>
 Use `EnumGenerationAttribute` to set `SkipIComparable` to `true` to disable the implementation of `IComparable` and `IComparable<T>`.
 
 ```c#
-[EnumGeneration(SkipIComparable = true)]
-public sealed partial class ProductGroup : IEnum<int>
+[SmartEnum<int>(SkipIComparable = true)]
+public sealed partial class ProductGroup
 {
 ```
 
@@ -577,8 +590,8 @@ Use `EnumGenerationAttribute` to set `ComparisonOperators` to `OperatorsGenerati
 Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to compare a Smart Enum with a value of the underlying type.
 
 ```c#
-[EnumGeneration(ComparisonOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+[SmartEnum<int>(ComparisonOperators = OperatorsGeneration.None)]
+public sealed partial class ProductGroup
 {
 ```
 
@@ -587,8 +600,8 @@ public sealed partial class ProductGroup : IEnum<int>
 Use `EnumGenerationAttribute` to set `SkipIParsable` to `true` to disable the implementation of `IParsable<T>`.
 
 ```c#
-[EnumGeneration(SkipIParsable = true)]
-public sealed partial class ProductGroup : IEnum<int>
+[SmartEnum<int>(SkipIParsable = true)]
+public sealed partial class ProductGroup
 {
 ```
 
@@ -597,8 +610,8 @@ public sealed partial class ProductGroup : IEnum<int>
 Use `EnumGenerationAttribute` to set `SkipIFormattable` to `true` to disable the implementation of `IFormattable`.
 
 ```c#
-[EnumGeneration(SkipIFormattable = true)]
-public sealed partial class ProductGroup : IEnum<int>
+[SmartEnum<int>(SkipIFormattable = true)]
+public sealed partial class ProductGroup
 {
 ```
 
@@ -607,8 +620,8 @@ public sealed partial class ProductGroup : IEnum<int>
 Use `EnumGenerationAttribute` to set `SkipToString` to `true` to disable the implementation of the method `ToString()`.
 
 ```c#
-[EnumGeneration(SkipToString = true)]
-public sealed partial class ProductGroup : IEnum<int>
+[SmartEnum<int>(SkipToString = true)]
+public sealed partial class ProductGroup
 {
 ```
 
@@ -623,7 +636,8 @@ Use `ValueObjectMemberIgnoreAttribute` to hide the.
 > The attribute starts with `ValueObject...` instead of `EnumMember...` because this attribute is being used for both, the Smart Enums and the [Value Objects](Value-objects.md). You can think of a Smart Enum as a "special" [Value Object](Value-objects.md) with strictly limited number of items.
 
 ```c#
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -957,8 +971,8 @@ while (csvReader.Read())
 As an alternative to `switch-case`, we can move the *parts* that differ to a Smart Enum. The befinets are: (1) the actual importer is easier to read and to maintain, and (2) it is impossible to *forget* to adjust the code if another type, like `Yearly`, is implemented in the future.
 
 ```csharp
-[EnumGeneration(KeyPropertyName = "Name")]
-public sealed partial class SalesCsvImporterType : IEnum<string>
+[SmartEnum<string>(KeyPropertyName = "Name")]
+public sealed partial class SalesCsvImporterType
 {
    // Constructor is generated according to fields and properties of the smart enum.
    // This prevents "forgetting" to provide values to members.
@@ -1009,31 +1023,5 @@ while (csvReader.Read())
    var dateTime = type.GetDateTime(csvReader);
 
    logger.Information("CSV ({Type}): Article-Id={Id}, DateTime={DateTime}, Volume={Volume}", type, articleId, dateTime, volume);
-}
-```
-
-## Limitations
-
-### Source Generation: Aliases are not supported
-
-> I'm planing to switch to generic attribute `EnumAttribute<T>` in the next major version to remove this limitation.
-
-Aliases, like `IStringEnum` or `EnumGen` in the examples below, are not supported due to performance reasons during source code generation.
-
-```csharp
-using IStringEnum = Thinktecture.IEnum<string>;
-using EnumGen = Thinktecture.EnumGenerationAttribute;
-
-namespace Thinktecture.SmartEnums;
-
-// the alias `IStringEnum` won't be recognized as an `IValidatableEnum<string>` by the Source Generator.
-public sealed partial class ProductGroup : IStringEnum
-{
-}
-
-// the alias `EnumGen` won't be recognized as an `EnumGenerationAttribute` by the Source Generator.
-[EnumGen]
-public sealed partial class ProductType : IEnum<string>
-{
 }
 ```
