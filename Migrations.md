@@ -1,0 +1,1 @@
+* Migration from version 6 to 7
