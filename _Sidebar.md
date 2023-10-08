@@ -6,5 +6,6 @@
   * [ToReadOnlyCollection](ToReadOnlyCollection)
   * [TrimOrNullify (strings)](TrimOrNullify)
   * [SingleItem (collections)](SingleItem)
+* [Migrations](Migrations)
 * [Version 5 or older](Version-5.x.x)
 
