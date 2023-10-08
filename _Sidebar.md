@@ -9,4 +9,5 @@
 * [Migrations](Migrations)
   * [Migration from v6 to v7](Migration-from-v6-to-v7)
 * [Version 5 or older](Version-5.x.x)
+* [Version 6](Version-6.x.x)
 
