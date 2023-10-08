@@ -3,10 +3,10 @@
 
 
 [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)  
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore+(DEPRECATED+in+v5))](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore5](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore5.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore5)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore5/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore6](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore6.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore6)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)  
+[![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)  
 [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)  
 [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)  
 [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack.Json/)  
@@ -24,12 +24,18 @@ This library provides some interfaces, classes, [Roslyn Source Generators](https
 
 ## Requirements
 
+* Version 7:
+    * C# 11 (or higher) for generated code
+    * SDK 7.0.401 (or higher) for building projects
 * Version 6:
     * C# 11 (or higher) for generated code
     * SDK 7.0.102 (or higher) for building projects
 * Version 5:
     * C# 9 (or higher) for generated code
     * SDK 6.0.300 (or higher) for building projects
+
+# Migrations
+* [Migration from v6 to v7](Migration-from-v6-to-v7)
 
 # Smart Enums
 
@@ -46,7 +52,7 @@ Features:
 * Provides means for lookup, cast and type conversion from key-type to Smart Enum and vice versa
 * Provides proper implementation of `Equals`, `GetHashCode`, `ToString` and equality comparison via `==` and `!=`
 * Provides implementation of `IComparable`, `IComparable<T>`, `IFormattable`, `IParsable<T>` and comparison operators `<`, `<=`, `>`, `>=` (if applicable to the underlying type)
-* [Choice between always-valid `IEnum<T>` and maybe-valid `IValidatableEnum<T>`](Smart-Enums#ienumt-vs-ivalidatableenumt)
+* [Choice between always-valid Smart Enum and maybe-valid one(Smart-Enums#ienumt-vs-ivalidatableenumt)
 * [Makes use of abstract static members](Smart-Enums#make-use-of-abstract-static-members)
 * [Derived types can be generic](Smart-Enums#generic-derived-types)
 * [Allows custom validation of constructor arguments](Smart-Enums#validation-of-the-constructor-arguments)
@@ -61,14 +67,16 @@ Definition of a 2 Smart Enums without any custom properties and methods. All oth
 
 ```C#
 // Smart Enum with a string as the underlying type
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
 }
 
 // Smart Enum with an int as the underlying type
-public sealed partial class ProductGroup : IEnum<int>
+[SmartEnum<int>]
+public sealed partial class ProductGroup
 {
    public static readonly ProductGroup Apple = new(1);
    public static readonly ProductGroup Orange = new(2);
@@ -79,7 +87,8 @@ Behind the scenes a Roslyn Source Generator, which comes with the library, gener
 
 ```C#
 // a private constructor which takes the key and additional members (if we had any)
-public sealed partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public sealed partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    ...
@@ -192,7 +201,8 @@ var isBigger = ProductGroup.Apple > ProductGroup.Orange;
 Definition of a new Smart Enum with 1 custom property `RequiresFoodVendorLicense` and 1 method `Do` with different behaviors for different enum items.
 
 ```C#
-public partial class ProductType : IEnum<string>
+[SmartEnum<string>]
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries",  requiresFoodVendorLicense: true);
    public static readonly ProductType Housewares = new HousewaresProductType();
