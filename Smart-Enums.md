@@ -1,3 +1,5 @@
+# Documentation for version 7.x.x
+
 * [Requirements](#requirements)
 * [Getting started](#getting-started)
     * [What you implement](#what-you-implement)
@@ -39,7 +41,7 @@ This library provides some interfaces, classes, [Roslyn Source Generators](https
 ## Requirements
 
 * C# 11 (or higher) for generated code
-* SDK 7.0.102 (or higher) for building projects
+* SDK 7.0.401 (or higher) for building projects
 
 ## Getting started
 
