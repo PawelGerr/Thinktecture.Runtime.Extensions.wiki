@@ -114,8 +114,8 @@ bool found = ProductType.TryGet("Groceries", out ProductType productType);
 
 ------------
 
-// similar to TryGet but returns a ValidationResult instead of a boolean.
-ValidationResult? validationResult = ProductType.Validate("Groceries", out productType);
+// similar to TryGet but accepts `IFormatProvider` and returns a ValidationResult instead of a boolean.
+ValidationResult? validationResult = ProductType.Validate("Groceries", null, out productType);
 
 if (validationResult == ValidationResult.Success)
 {
@@ -287,8 +287,8 @@ bool created = ProductName.TryCreate("Milk", out ProductName milk);
 
 -----------
 
-// similar to TryCreate but returns a ValidationResult instead of a boolean.
-ValidationResult? validationResult = ProductName.Validate("Milk", out var milk);
+// similar to TryCreate but accepts `IFormatProvider` and returns a ValidationResult instead of a boolean.
+ValidationResult? validationResult = ProductName.Validate("Milk", null, out var milk);
 
 if (validationResult == ValidationResult.Success)
 {
