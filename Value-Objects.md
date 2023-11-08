@@ -20,6 +20,7 @@
     * [Skip implementation of `IParsable<T>`](#skip-implementation-of-iparsablet)
     * [Skip implementation of `IFormattable`](#skip-implementation-of-iformattable)
     * [Changing the name of static property `Empty`](#changing-the-name-of-static-property-empty)
+    * [Convert from/to any specific type](#convert-fromto-any-specific-type)
 * [JSON serialization](#json-serialization)
     * [Option 1: Make project with Value Objects depend on corresponding Nuget package](#option-1-make-project-with-value-objects-depend-on-corresponding-nuget-package)
     * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
@@ -598,6 +599,80 @@ public readonly partial struct ProductNameStruct
 
 // Usage
 var none = ProductNameStruct.None; // instead of ProductNameStruct.Empty
+```
+### Convert from/to any specific type
+
+With `ValueObjectFactory<T>` you can implement additional methods to be able to convert a Value object from/to type `T`.
+This conversion can be one-way (`T` -> Value Object) or two-way (`T` <-> Value Object).
+
+> Conversion from a `string` allows ASP.NET Model Binding to bind both, simple and complex Value Objects.
+
+Example: Given is a complex Value Object `Boundary` having 2 decimals.
+
+```csharp
+[ValueObject]
+public sealed partial class Boundary
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
+}
+```
+
+The Value Object `Boundary` must be convertible from specific strings, e.g. the value `1:2` should return an instance with `Lower=1` and `Upper=2`.
+By applying `ValueObjectFactoryAttribute<string>` the source generator adds the interface `IValueObjectFactory<Boundary, string>` which forces you to implement new method `Validate(string, IFormatProvider, out Boundary)`. With `Validate` we have a one-way convertion, i.e. from `string` to `Boundary`.
+
+```csharp
+[ValueObject]
+[ValueObjectFactory<string>]
+public sealed partial class BoundaryWithFactories
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
+
+   public static ValidationResult? Validate(string? value, IFormatProvider? provider, out BoundaryWithFactories? item)
+   {
+      // splits strings like "1:2" and creates new instance of "Boundary"
+
+      item = null;
+
+      if (value is null)
+         return ValidationResult.Success;
+
+      var parts = value.Split(":", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+      if (parts.Length != 2)
+         return new ValidationResult("Invalid format.");
+
+      if (!Decimal.TryParse(parts[0], provider, out var lower) || !Decimal.TryParse(parts[1], provider, out var upper))
+         return new ValidationResult("The provided values are not numbers.");
+
+      // delegate the call to "regular" implementation
+      // or create a new instance here if there are no further validations
+      return Validate(lower, upper, out item);
+   }
+}
+```
+
+Two-way conversion is required if the type `T` must be used for serialization/deserialization. This can be achieved by using the property `UseForSerialization = SerializationFrameworks.All`. This leads to implementation of the interface `IValueObjectConverter<string>` which consists of the method `T ToValue()`. The serialiazation frameworks (like `System.Text.Json`) specified by `SerializationFrameworks` are starting to prefer the newly implemented methods instead of using the regular serialization, i.e. serializing the Value Objects as an object with 2 properties.
+
+```csharp
+[ValueObject]
+[ValueObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)]
+public sealed partial class Boundary
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
+
+   public static ValidationResult? Validate(string? value, IFormatProvider? provider, out Boundary? item)
+   {
+      ...
+   }
+
+   public string ToValue()
+   {
+      return $"{Lower}:{Upper}";
+   }
+}
 ```
 
 ## JSON serialization
