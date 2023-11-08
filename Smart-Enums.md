@@ -18,6 +18,7 @@
     * [Skip implementation of `IParsable<T>`](#skip-implementation-of-iparsablet)
     * [Skip implementation of `IFormattable`](#skip-implementation-of-iformattable)
     * [Skip implementation of ToString](#skip-implementation-of-tostring)
+    * [Convert from/to non-key type](#convert-fromto-non-key-type)
     * [Hide fields and properties from Source Generator and Analyzer](#hide-fields-and-properties-from-source-generator-and-analyzer)
 * [JSON serialization](#json-serialization)
     * [Option 1: Make project with Smart Enums depend on corresponding Nuget package](#option-1-make-project-with-smart-enums-depend-on-corresponding-nuget-package)
@@ -103,8 +104,8 @@ bool found = ProductType.TryGet("Groceries", out ProductType productType);
 
 ------------
 
-// similar to TryGet but returns a ValidationResult instead of a boolean.
-ValidationResult? validationResult = ProductType.Validate("Groceries", out productType);
+// similar to TryGet but accepts `IFormatProvider` and returns a ValidationResult instead of a boolean.
+ValidationResult? validationResult = ProductType.Validate("Groceries", null, out productType);
 
 if (validationResult == ValidationResult.Success)
 {
@@ -627,6 +628,74 @@ public sealed partial class ProductGroup
 {
 ```
 
+### Convert from/to non-key type
+
+With `ValueObjectFactory<T>` you can implement additional methods to be able to convert an item from/to type `T`.
+This conversion can be one-way (`T` -> Smart Enum) or two-way (`T` <-> Smart Enum).
+
+> Conversion from a `string` allows ASP.NET Model Binding to bind Smart Enums with any unterlying type.
+
+Example: Given is an `int`-based Smart Enum `MyEnum`.
+
+```csharp
+[SmartEnum<int>]
+public sealed partial class MyEnum
+{
+   public static readonly MyEnum Item1 = new(1);
+}
+```
+
+The Smart Enum `MyEnum` must be convertible from specific strings, e.g. the value `=1=` should return `Item1`.
+By applying `ValueObjectFactoryAttribute<string>` the source generator adds the interface `IValueObjectFactory<MyEnum, string>` which forces you to implement new method `Validate(string, IFormatProvider, out MyEnum)`. With `Validate` we have a one-way convertion, i.e. from `string` to `MyEnum`.
+
+```csharp
+[SmartEnum<int>]
+[ValueObjectFactory<string>]
+public sealed partial class MyEnum
+{
+   public static readonly MyEnum Item1 = new(1);
+
+   public static ValidationResult? Validate(string? value, IFormatProvider? provider, out MyEnum? item)
+   {
+      switch (value)
+      {
+         case "=1=":
+            item = Item1;
+            return ValidationResult.Success;
+         ...
+      }
+   }
+}
+```
+
+Two-way conversion is required if the type `T` must be used for serialization/deserialization. This can be achieved by using the property `UseForSerialization = SerializationFrameworks.All`. This leads to implementation of the interface `IValueObjectConverter<string>` which consists of the method `T ToValue()`. The serialiazation frameworks (like `System.Text.Json`) specified by `SerializationFrameworks` are starting to prefer the newly implemented methods instead of using the underlying type, which is `int` in our example.
+
+```csharp
+[SmartEnum<int>]
+[ValueObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)]
+public sealed partial class EnumWithFactory
+{
+   public static readonly EnumWithFactory Item1 = new(1);
+   public static readonly EnumWithFactory Item2 = new(2);
+
+   public static ValidationResult? Validate(string? value, IFormatProvider? provider, out EnumWithFactory? item)
+   {
+      switch (value)
+      {
+         case "=1=":
+            item = Item1;
+            return ValidationResult.Success;
+         ...
+      }
+   }
+
+   public string ToValue()
+   {
+      return $"={Key}=";
+   }
+}
+```
+
 ### Hide fields and properties from Source Generator and Analyzer
 
 **Use this feature with caution!**  
@@ -749,6 +818,8 @@ Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://i
 
 Having *JSON convertible* Smart Enums is just half of the equation. If a value is received as a query string parameter, then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e., conversion from query string to a Smart Enum, there is model validation as well.
 
+> See section [Convert from/to non-key type](#convert-fromto-non-key-type) to improve model binding by adding a new factory method that converts a Smart Enum from a `string`.
+
 ### Minimal Web Api
 
 The parameter binding of Minimal Web Apis in .NET 7 is still quite primitive in comparison to the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A Smart Enum implements `TryParse` (interface `IParsable<T>`) by default, so it can be used with Minimal Web Apis without any changes.  
@@ -757,7 +828,7 @@ At the moment, all means (i.e. `TryParse` and `BindAsync`) doesn't allow to pass
 
 ### ASP.NET Core MVC (Controllers)
 
-ASP.NET MVC gives us more control during model binding. For example, if we expect from client a `ProductType` and receive the value `SomeValue`, then the ASP.NET Core `ModelState` must be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-5.0#apicontroller-attribute) reject) the request.
+ASP.NET MVC gives us more control during model binding. For example, if we expect from client a `ProductType` and receive the value `SomeValue`, then the ASP.NET Core `ModelState` must be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?#apicontroller-attribute) reject) the request.
 
 By rejecting the request, the client gets the status code `BadRequest (400)` and the error:
 
