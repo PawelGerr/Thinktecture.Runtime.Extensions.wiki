@@ -774,7 +774,7 @@ Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://i
 
 Having *JSON convertible* value objects is just half of the equation. If a value of a simple value object is received as a query parameter, then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e., conversion from query string to a value object, there is model validation as well.
 
-> ASP.NET Core Model Binding is for simple value objects only. A complex value object has more than 1 property/field, so, deserialization from a `string` to 2+ members is a case for JSON (de)serialization.
+> ASP.NET Core Model Binding is for simple value objects only and for complext objects with `ValueObjectFactoryAttribute<string>` (see section [Convert from/to any specific type](#convert-fromto-any-specific-type)). A complex value object has more than 1 property/field, so, deserialization (without `ValueObjectFactoryAttribute<string>`) from a `string` to 2+ members is a case for JSON (de)serialization. 
 
 ### Minimal Web Api
 
