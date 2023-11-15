@@ -93,16 +93,16 @@ bool created = ProductName.TryCreate("Milk", out ProductName milk);
 
 -----------
 
-// similar to TryCreate but returns a ValidationResult instead of a boolean.
-ValidationResult? validationResult = ProductName.Validate("Milk", out var milk);
+// similar to TryCreate but returns a ValidationError instead of a boolean.
+ValidationError? validationError = ProductName.Validate("Milk", null, out var milk);
 
-if (validationResult == ValidationResult.Success)
+if (validationError is null)
 {
     logger.Information("Product name {Name} created", milk);
 }
 else
 {
-    logger.Warning("Failed to create product name. Validation result: {ValidationResult}", validationResult.ErrorMessage);
+    logger.Warning("Failed to create product name. Validation result: {validationError}", validationError.ToString());
 }
 
 -----------
@@ -212,16 +212,16 @@ bool created = Boundary.TryCreate(lower: 1, upper: 2, out Boundary boundary);
 
 -----------
 
-// similar to TryCreate but returns a ValidationResult instead of a boolean.
-ValidationResult? validationResult = Boundary.Validate(lower: 1, upper: 2, out Boundary boundary);
+// similar to TryCreate but returns a ValidationError instead of a boolean.
+ValidationError? validationError = Boundary.Validate(lower: 1, upper: 2, out Boundary boundary);
 
-if (validationResult == ValidationResult.Success)
+if (validationError is null)
 {
     logger.Information("Boundary {Boundary} created", boundary);
 }
 else
 {
-    logger.Warning("Failed to create boundary. Validation result: {ValidationResult}", validationResult.ErrorMessage);
+    logger.Warning("Failed to create boundary. Validation result: {validationError}", validationError.ToString());
 }
 
 -----------
@@ -254,7 +254,7 @@ Until now, the value objects were more or less simple classes without added valu
 
 ### Validation of the factory method arguments
 
-Both, the simple and complex value objects have a `partial` method `ValidateFactoryArguments` to implement custom validation in. The implementation of `ValidateFactoryArguments` should not throw exceptions but use the `ValidationResult`.
+Both, the simple and complex value objects have a `partial` method `ValidateFactoryArguments` to implement custom validation in. The implementation of `ValidateFactoryArguments` should not throw exceptions but use the `ValidationError`.
 
 ```C#
 [ValueObject]
@@ -262,19 +262,17 @@ public sealed partial class ProductName
 {
    public string Value { get; }
 
-   static partial void ValidateFactoryArguments(ref ValidationResult? validationResult, ref string value)
+   static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref string value)
    {
       if (String.IsNullOrWhiteSpace(value))
       {
-         validationResult = new ValidationResult("Product name cannot be empty.",
-                                                 new[] { nameof(Value) });
+         validationError = new ValidationError("Product name cannot be empty.");
          return;
       }
 
       if (value.Length == 1)
       {
-         validationResult = new ValidationResult("Product name cannot be 1 character long.",
-                                                 new[] { nameof(Value) });
+         validationError = new ValidationError("Product name cannot be 1 character long.");
          return;
       }
 
@@ -292,13 +290,12 @@ public sealed partial class Boundary
    public decimal Lower { get; }
    public decimal Upper { get; }
 
-   static partial void ValidateFactoryArguments(ref ValidationResult? validationResult, ref decimal lower, ref decimal upper)
+   static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref decimal lower, ref decimal upper)
    {
       if (lower <= upper)
          return;
 
-      validationResult = new ValidationResult($"Lower boundary '{lower}' must be less than upper boundary '{upper}'",
-                                              new[] { nameof(Lower), nameof(Upper) });
+      validationError = new ValidationError($"Lower boundary '{lower}' must be less than upper boundary '{upper}'");
    }
 }
 ```
@@ -629,22 +626,22 @@ public sealed partial class BoundaryWithFactories
    public decimal Lower { get; }
    public decimal Upper { get; }
 
-   public static ValidationResult? Validate(string? value, IFormatProvider? provider, out BoundaryWithFactories? item)
+   public static ValidationError? Validate(string? value, IFormatProvider? provider, out BoundaryWithFactories? item)
    {
       // splits strings like "1:2" and creates new instance of "Boundary"
 
       item = null;
 
       if (value is null)
-         return ValidationResult.Success;
+         return null;
 
       var parts = value.Split(":", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
       if (parts.Length != 2)
-         return new ValidationResult("Invalid format.");
+         return new ValidationError("Invalid format.");
 
       if (!Decimal.TryParse(parts[0], provider, out var lower) || !Decimal.TryParse(parts[1], provider, out var upper))
-         return new ValidationResult("The provided values are not numbers.");
+         return new ValidationError("The provided values are not numbers.");
 
       // delegate the call to "regular" implementation
       // or create a new instance here if there are no further validations
@@ -663,7 +660,7 @@ public sealed partial class Boundary
    public decimal Lower { get; }
    public decimal Upper { get; }
 
-   public static ValidationResult? Validate(string? value, IFormatProvider? provider, out Boundary? item)
+   public static ValidationError? Validate(string? value, IFormatProvider? provider, out Boundary? item)
    {
       ...
    }
@@ -982,13 +979,13 @@ public readonly partial struct EndDate
    }
 
    // Further validation
-   // static partial void ValidateFactoryArguments(ref ValidationResult? validationResult, ref DateOnly date)
+   // static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref DateOnly date)
    // {
-   //    validationResult = date.Year switch
+   //    validationError = date.Year switch
    //    {
-   //       < 2000 => new ValidationResult("The end date lies too far in the past."),
-   //       >= 2050 => new ValidationResult("The end date lies too far in the future."),
-   //       _ => validationResult
+   //       < 2000 => new ValidationError("The end date lies too far in the past."),
+   //       >= 2050 => new ValidationError("The end date lies too far in the future."),
+   //       _ => validationError
    //    };
    // }
 }
@@ -1104,10 +1101,10 @@ public readonly partial struct Amount
 {
    private readonly decimal _value;
 
-   static partial void ValidateFactoryArguments(ref ValidationResult? validationResult, ref decimal value)
+   static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref decimal value)
    {
       if (value < 0)
-         validationResult = new ValidationResult("Amount must be positive.");
+         validationError = new ValidationError("Amount must be positive.");
    }
 }
 ```
