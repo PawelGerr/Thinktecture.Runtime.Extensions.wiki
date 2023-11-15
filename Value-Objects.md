@@ -8,6 +8,7 @@
 * [Customizing](#customizing)
     * [Custom equality comparer](#custom-equality-comparer)
     * [Custom comparer (simple value objects only)](#custom-comparer)
+    * [Custom type for validation errors](#custom-type-for-validation-errors)
     * [Skip factory methods generation](#skip-factory-methods-generation)
     * [Null in factory methods yields null](#null-in-factory-methods-yields-null)
     * [Empty-String in factory methods yields null](#empty-string-in-factory-methods-yields-null)
@@ -449,6 +450,68 @@ You can implement your own `IComparerAccessor` or use one of the predefined acce
    ComparerAccessors.InvariantCulture
    ComparerAccessors.InvariantCultureIgnoreCase
    ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or ComparerAccessors.Default<int>
+```
+
+### Custom type for validation errors
+
+The class `ValidationError` is being used to pass the validation error from the method `Validate` to its caller. The `ValidationError` accepts nothing else besides an error message. If you want to pass more information to the caller then use `ValueObjectValidationErrorAttribute<T>` to define your own class to be used for carrying validation error(s).
+
+In order to use the custom type with `ValueObjectValidationErrorAttribute<T>`, you must create a class that implements the interface `IValidationError<T>`. This interface requires an implementation of the factory method `static T Create(string message)`. The factory method will be used in generated code. Add additional constructors or factory methods for usage in your code as you desire.
+
+> Important! Custom type must implement `ToString()` because it is being used by some components, like JSON-(de)serializer, to get the actual error message.
+
+Here is an example of a custom validation error that accepts an error message and the parameters that were validated.
+
+```csharp
+public class BoundaryValidationError : IValidationError<BoundaryValidationError>
+{
+   public string Message { get; }
+   public decimal? Lower { get; }
+   public decimal? Upper { get; }
+
+   // for use in custom code
+   public BoundaryValidationError(
+      string message,
+      decimal? lower,
+      decimal? upper)
+   {
+      Message = message;
+      Lower = lower;
+      Upper = upper;
+   }
+
+   // mainly for generated code
+   public static BoundaryValidationError Create(string message)
+   {
+      return new BoundaryValidationError(message, null, null);
+   }
+
+   // generated code will use ToString() to get the error message
+   public override string ToString()
+   {
+      return $"{Message} (Lower={Lower}|Upper={Upper})";
+   }
+}
+```
+
+Apply the attribute to Value Object and start using the `BoundaryValidationError` in your validations.
+
+```csharp
+[ValueObject]
+[ValueObjectValidationError<BoundaryValidationError>]
+public sealed partial class Boundary
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
+
+   static partial void ValidateFactoryArguments(ref BoundaryValidationError? validationError, ref decimal lower, ref decimal upper)
+   {
+      if (lower <= upper)
+         return;
+
+      validationError = new BoundaryValidationError("Lower boundary must be less than upper boundary.", lower, upper);
+   }
+}
 ```
 
 ### Skip factory methods generation
