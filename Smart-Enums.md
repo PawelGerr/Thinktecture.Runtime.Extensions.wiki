@@ -104,16 +104,16 @@ bool found = ProductType.TryGet("Groceries", out ProductType productType);
 
 ------------
 
-// similar to TryGet but accepts `IFormatProvider` and returns a ValidationResult instead of a boolean.
-ValidationResult? validationResult = ProductType.Validate("Groceries", null, out productType);
+// similar to TryGet but accepts `IFormatProvider` and returns a ValidationError instead of a boolean.
+ValidationError? validationError = ProductType.Validate("Groceries", null, out productType);
 
-if (validationResult == ValidationResult.Success)
+if (validationError is null)
 {
     logger.Information("Product type {Type} found with Validate", productType);
 }
 else
 {
-    logger.Warning("Failed to fetch the product type with Validate. Validation result: {ValidationResult}", validationResult.ErrorMessage);
+    logger.Warning("Failed to fetch the product type with Validate. Validation error: {validationError}", validationError.ToString());
 }
 
 ------------
@@ -655,13 +655,13 @@ public sealed partial class MyEnum
 {
    public static readonly MyEnum Item1 = new(1);
 
-   public static ValidationResult? Validate(string? value, IFormatProvider? provider, out MyEnum? item)
+   public static ValidationError? Validate(string? value, IFormatProvider? provider, out MyEnum? item)
    {
       switch (value)
       {
          case "=1=":
             item = Item1;
-            return ValidationResult.Success;
+            return null;
          ...
       }
    }
@@ -678,13 +678,13 @@ public sealed partial class EnumWithFactory
    public static readonly EnumWithFactory Item1 = new(1);
    public static readonly EnumWithFactory Item2 = new(2);
 
-   public static ValidationResult? Validate(string? value, IFormatProvider? provider, out EnumWithFactory? item)
+   public static ValidationError? Validate(string? value, IFormatProvider? provider, out EnumWithFactory? item)
    {
       switch (value)
       {
          case "=1=":
             item = Item1;
-            return ValidationResult.Success;
+            return null;
          ...
       }
    }
