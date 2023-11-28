@@ -1,3 +1,9 @@
+# General
+
+## Entity Framework Core Support
+
+* Renamed extension method `AddEnumAndValueObjectConverters` to `AddValueObjectConverters`
+
 # Smart Enums
 
 * Use `SmartEnumAttribute<T>` instead of `EnumGenerationAttribute`
