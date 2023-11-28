@@ -6,9 +6,11 @@
     * [Validation of the factory method arguments](#validation-of-the-factory-method-arguments)
     * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
 * [Customizing](#customizing)
+    * [Key member generation](#key-member-generation)
     * [Custom equality comparer](#custom-equality-comparer)
     * [Custom comparer (simple value objects only)](#custom-comparer)
     * [Custom type for validation errors](#custom-type-for-validation-errors)
+    * [Rename factory methods](#rename-factory-methods)
     * [Skip factory methods generation](#skip-factory-methods-generation)
     * [Null in factory methods yields null](#null-in-factory-methods-yields-null)
     * [Empty-String in factory methods yields null](#empty-string-in-factory-methods-yields-null)
@@ -28,8 +30,8 @@
 * [MessagePack serialization](#messagepack-serialization)
     * [Option 1: Make project with Value Objects depend on Nuget package](#option-1-make-project-with-value-objects-depend-on-nuget-package)
     * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
-* [Support for Minimal Web Api Parameter Binding and ASP.NET Core Model Binding](#support-for-minimal-web-api-parameter-binding-and-aspnet-core-model-binding)
-    * [Minimal Web Api](#minimal-web-api)
+* [Support for Minimal Api Parameter Binding and ASP.NET Core Model Binding](#support-for-minimal-api-parameter-binding-and-aspnet-core-model-binding)
+    * [Minimal Api](#minimal-api)
     * [ASP.NET Core MVC (Controllers)](#aspnet-core-mvc-controllers)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
     * [Option 1: Manual registration of the ValueConverter](#option-1-manual-registration-of-the-valueconverter)
@@ -40,40 +42,42 @@
   * [Open-ended End Date](#open-ended-end-date)
   * [(Always-positive) Amount](#always-positive-amount)
 
-This library provides some interfaces, classes, [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Roslyn Analyzers and Roslyn CodeFixes for implementation of **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developer through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
+This library provides an easy way for implementation of simple and complex **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developers through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
 ## Requirements
 
 * C# 11 (or higher) for generated code
-* SDK 7.0.102 (or higher) for building projects
+* SDK 7.0.401 (or higher) for building projects
 
 ## Getting started
 
 Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
-The value objects described here are divided in 2 categories. Each category is for a specific use case and has different features:
+The value objects described here are divided in 2 categories:
 
-* Simple or *keyed* value objects are types with 1 field/property, which share a lot of features with a [Smart Enum)](Smart-Enums)
+* Simple or *keyed* value objects are types with 1 field/property (aka *key member*), which share a lot of features with [Smart Enums](Smart-Enums)
 * Complex value objects are types with 2 or more fields/properties
-
-> When it comes to the number of members then the "assignable" members are taken into consideration only. Read-only properties like `int Value => 42` are ignored.
 
 ### Simple value objects
 
-A simple value object has 1 field/property only, i.e., it is kind of *wrapper* for another (primitive) type. The main use case is to prevent creation of values/instances which are considered invalid according to some *business rules*.
+A simple value object has 1 field/property only, i.e., it is kind of *wrapper* for another (primitive) type. The main use case is to prevent creation of values/instances which are considered invalid according to some *rules*.  
+In DDD (domain-driven design), working with primitive types, like `string`, directly is called **primitive obsession** and should be avoided.
 
-A value object can be either a `class` or a `readonly struct` flagged with `ValueObjectAttribute`. Let's take a look at a value object without validation first.
+A value object can be an immutable `class` or a `readonly struct` flagged with `ValueObjectAttribute<T>`.
 
-> The only property or field of a simple value object (like `Value` in example below) will be called the **key member** from now on.
+> The property or field of type T of a simple value object will be called the **key member** from now on.
+
+Most simple value objects with a key member of type `string` and another one (which is a `struct`) with an `int`.
 
 ```C#
-[ValueObject]
+[ValueObject<string>]
 public sealed partial class ProductName
 {
-   public string Value { get; }
+}
 
-   // The member can be a private readoly field as well
-   //private readonly string _value;
+[ValueObject<int>]
+public readonly partial struct Amount
+{
 }
 ```
 
@@ -81,25 +85,25 @@ After the implementation of the `ProductName`, a Roslyn source generator kicks i
 
 ```C#
 // Factory method for creation of new instances.
-// Throws ValidationException if the validation fails
-ProductName bread = ProductName.Create("Bread");
+// Throws ValidationException if the validation fails (if we had any)
+ProductName apple = ProductName.Create("Apple");
 
-// Alternatively, using an explicit cast (behaves the same as with Create)
-ProductName bread = (ProductName)"Bread"; // is the same as calling "ProductName.Create"
-
------------
-
-// the same as above but returns a bool instead of throwing an exception (dictionary-style)
-bool created = ProductName.TryCreate("Milk", out ProductName milk);
+// Alternatively, using an explicit cast, which behaves the same way as calling "ProductName.Create"
+ProductName apple = (ProductName)"Apple";
 
 -----------
 
-// similar to TryCreate but returns a ValidationError instead of a boolean.
-ValidationError? validationError = ProductName.Validate("Milk", null, out var milk);
+// The same as above but returns a bool instead of throwing an exception (dictionary-style)
+bool created = ProductName.TryCreate("Chocolate", out ProductName? chocolate);
+
+-----------
+
+// Similar to TryCreate but returns a ValidationError instead of a boolean.
+ValidationError? validationError = ProductName.Validate("Chocolate", null, out var chocolate);
 
 if (validationError is null)
 {
-    logger.Information("Product name {Name} created", milk);
+    logger.Information("Product name {Name} created", chocolate);
 }
 else
 {
@@ -108,90 +112,97 @@ else
 
 -----------
 
-// implicit conversion to the type of the key member
-string valueOfTheProductName = bread; // "Bread"
+// Implicit conversion to the type of the key member
+string valueOfTheProductName = apple; // "Apple"
 
 -----------
 
-// Equality comparison with 'Equals'
-// which compares the key members using default or custom 'IEqualityComparer<T>'.
-// Strings are compared with 'StringComparer.OrdinalIgnoreCase' by default.
-bool equal = bread.Equals(bread);
+// Equality comparison compares the key member using default comparer by default.
+// Key members of type `string` are compared with 'StringComparer.OrdinalIgnoreCase' by default.
+bool equal = apple.Equals(apple);
 
 -----------
 
-// Equality comparison with '==' and '!='
-bool equal = bread == bread;
-bool notEqual = bread != bread;
+// Equality comparison operators: '==' and '!='
+bool equal = apple == apple;
+bool notEqual = apple != apple;
 
 -----------
 
-// Hash code
-int hashCode = bread.GetHashCode();
+// Hash code: combined hash code of type and key member. 
+// Strings are using 'StringComparer.OrdinalIgnoreCase' by default.
+int hashCode = apple.GetHashCode();
 
 -----------
 
-// 'ToString' implementation
-string value = bread.ToString(); // "Bread"
+// 'ToString' implementation return the string representation of the key member
+string value = apple.ToString(); // "Apple"
 
 ------------
 
-// Implements IParsable<T> which is especially helpful with minimal web apis.
-// This feature can be disabled if it doesn't make sense (see ValueObjectAttribute).
+// Implements IParsable<T> which is especially helpful with minimal apis.
 bool success = ProductName.TryParse("New product name", null, out var productName);
+
+ProductName productName = ProductName.Parse("New product name", null);
 
 ------------
 
 // Implements "IFormattable" if the key member is an "IFormattable".
-// This feature can be disabled if it doesn't make sense (see ValueObjectAttribute).
-[ValueObject]
-public sealed partial class Amount
-{
-   private readonly int _value;
-}
-
-var amount = Amount.Create(42);
+Amount amount = Amount.Create(42);
 string formattedValue = amount.ToString("000", CultureInfo.InvariantCulture); // "042"
 
 ------------
 
-// Implements "IComparable<ProductName>" if the key member is an "IComparable"
-// This feature can be disabled if it doesn't make sense (see ValueObjectAttribute).
-var amount = Amount.Create(1);
-var otherAmount = Amount.Create(2);
+// Implements "IComparable<ProductName>" if the key member is an "IComparable",
+// or if custom comparer is provided.
+Amount amount = Amount.Create(1);
+Amount otherAmount = Amount.Create(2);
 
-var comparison = amount.CompareTo(otherAmount); // -1
-
-// Implements comparison operators (<,<=,>,>=) if the key member has comparison operators itself.
-// This feature can be disabled if it doesn't make sense (see ValueObjectAttribute).
-var isBigger = amount > otherAmount;  
+int comparison = amount.CompareTo(otherAmount); // -1
 
 ------------
 
-// Implements addition / subtraction / multiplication / division if the key member supports operators
-// This feature can be disabled if it doesn't make sense (see ValueObjectAttribute).
-var sum = amount + otherAmount;
+// Implements comparison operators (<,<=,>,>=) if the key member has comparison operators itself.
+bool isBigger = amount > otherAmount;
+
+// Implements comparison operators to compare the value object with an instance of key-member-type,
+// if "ComparisonOperators" is set "OperatorsGeneration.DefaultWithKeyTypeOverloads"
+bool isBigger = amount > 2;
+
+------------
+
+// Implements addition / subtraction / multiplication / division if the key member supports corresponding operators
+Amount sum = amount + otherAmount;
+
+// Implements operators that accept an instance of key-member-type,
+// if the "OperatorsGeneration" is set "DefaultWithKeyTypeOverloads"
+Amount sum = amount + 2;
+
+------------
+
+// Provides a static default value "Empty" (similar to "Guid.Empty"), if the value object is a struct
+Amount defaultValue = Amount.Empty; // same as "Amount defaultValue = default;"
 ```
 
-Additionally, the source generator implements a `TypeConverter` which are used by some libraries/frameworks like JSON serialization or ASP.NET Core Model Binding.
+Additionally, the source generator implements a `TypeConverter` which is used by some libraries/frameworks like JSON serialization or ASP.NET Core Model Binding.
 
 ```C#
-var typeConverter = TypeDescriptor.GetConverter(typeof(ProductName));
+TypeConverter typeConverter = TypeDescriptor.GetConverter(typeof(ProductName));
 
-string value = (string)typeConverter.ConvertTo(bread, typeof(string));  // "Bread"
-ProductName productName = (ProductName)typeConverter.ConvertFrom("Bread");
+string value = (string)typeConverter.ConvertTo(apple, typeof(string));  // "Apple"
+ProductName productName = (ProductName)typeConverter.ConvertFrom("Apple");
 ```
-
-Let's take a look at the *complex value objects* before we get to more realistic use cases.
 
 ### Complex value objects
 
-A complex value object is considered a `class` or a `readonly struct` with a `ValueObjectAttribute` and with more than 1 "assignable" properties/fields. The main use case is to *manage* multiple values as a whole.
+A complex value object is an immutable `class` or a `readonly struct` with a `ComplexValueObjectAttribute`. Complex value object usually has multiple readonly fields/properties.
 
-A simple example would be a `Boundary` with 2 properties, one is the lower boundary and the other is the upper boundary. Yet again, we skip the validation at the moment.
+> Although a complex value object can have 1 field/property (or no members at all), it won't get the same treatment as a simple value object.
+
+A simple example would be a `Boundary` with 2 properties. One property is the lower boundary and the other is the upper boundary. Yet again, we skip the validation at the moment.
 
 ```C#
-[ValueObject]
+[ComplexValueObject]
 public sealed partial class Boundary
 {
    public decimal Lower { get; }
@@ -203,18 +214,18 @@ The rest is implemented by a Roslyn source generator, providing the following AP
 
 ```C#
 // Factory method for creation of new instances.
-// Throws ValidationException if the validation fails
+// Throws ValidationException if the validation fails (if we had any)
 Boundary boundary = Boundary.Create(lower: 1, upper: 2);
 
 -----------
 
 // the same as above but returns a bool instead of throwing an exception (dictionary-style)
-bool created = Boundary.TryCreate(lower: 1, upper: 2, out Boundary boundary);
+bool created = Boundary.TryCreate(lower: 1, upper: 2, out Boundary? boundary);
 
 -----------
 
 // similar to TryCreate but returns a ValidationError instead of a boolean.
-ValidationError? validationError = Boundary.Validate(lower: 1, upper: 2, out Boundary boundary);
+ValidationError? validationError = Boundary.Validate(lower: 1, upper: 2, out Boundary? boundary);
 
 if (validationError is null)
 {
@@ -227,8 +238,7 @@ else
 
 -----------
 
-// Equality comparison with 'Equals'
-// which compares the members using default or custom comparers.
+// Equality comparison compares the members using default or custom comparers.
 // Strings are compared with 'StringComparer.OrdinalIgnoreCase' by default.
 bool equal = boundary.Equals(boundary);
 
@@ -251,22 +261,23 @@ string value = boundary.ToString(); // "{ Lower = 1, Upper = 2 }"
 
 ## Validation
 
-Until now, the value objects were more or less simple classes without added value. Let's add the most important feature of a value object, the validation.
+Until now, the value objects were more or less simple classes without any validation.
 
 ### Validation of the factory method arguments
 
 Both, the simple and complex value objects have a `partial` method `ValidateFactoryArguments` to implement custom validation in. The implementation of `ValidateFactoryArguments` should not throw exceptions but use the `ValidationError`.
 
+> The parameters are passed-in "by-ref" in order to adjust them (like removing leading/trailing whitespaces).
+
 ```C#
-[ValueObject]
+[ValueObject<string>]
 public sealed partial class ProductName
 {
-   public string Value { get; }
-
    static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref string value)
    {
       if (String.IsNullOrWhiteSpace(value))
       {
+         value = null!; // Disable NRT compiler warning because we return an error anyway
          validationError = new ValidationError("Product name cannot be empty.");
          return;
       }
@@ -285,7 +296,7 @@ public sealed partial class ProductName
 The implementation of `ValidateFactoryArguments` of a complex value object looks very similar.
 
 ```C#
-[ValueObject]
+[ComplexValueObject]
 public sealed partial class Boundary
 {
    public decimal Lower { get; }
@@ -303,16 +314,14 @@ public sealed partial class Boundary
 
 ### Validation of the constructor arguments
 
-Additionally to the `partial` method `ValidateFactoryArguments` for [validation of factory method arguments](#validation-of-the-factory-method-arguments) there is another `partial` method `ValidateConstructorArguments`. The method `ValidateConstructorArguments` is being called in the `private` constructor implemented by the Roslyn source generator.
+In addition to the `partial` method `ValidateFactoryArguments` for [validation of factory method arguments](#validation-of-the-factory-method-arguments) there is another `partial` method `ValidateConstructorArguments`. The method `ValidateConstructorArguments` is being called in the `private` constructor implemented by the Roslyn source generator.
 
-> I highly recommend NOT to use `ValidateConstructorArguments` but `ValidateFactoryArguments` because a constructor has no other options as to throw an exception, which will result in worse integration with the libraries and frameworks, like JSON serialization, ASP.NET Core model binding/validation and Entity Framework Core.
+> I highly recommend to prefer `ValidateFactoryArguments` over `ValidateConstructorArguments` because a constructor has no other options as to throw an exception, which will result in worse integration with the libraries and frameworks, like JSON serialization, ASP.NET Core model binding/validation and Entity Framework Core.
 
 ```C#
-[ValueObject]
+[ValueObject<string>]
 public sealed partial class ProductName
 {
-   public string Value { get; }
-
    static partial void ValidateConstructorArguments(ref string value)
    {
       // do something
@@ -323,7 +332,7 @@ public sealed partial class ProductName
 And the `ValidateConstructorArguments` of a complex value object `Boundary`.
 
 ```C#
-[ValueObject]
+[ComplexValueObject]
 public sealed partial class Boundary
 {
    public decimal Lower { get; }
@@ -338,59 +347,66 @@ public sealed partial class Boundary
 
 ## Customizing
 
+### Key member generation
+
+The key member of a simple value object is generated by the source generator.  
+Use `KeyMemberName`, `KeyMemberAccessModifier` and `KeyMemberKind` to change the generation of the key member, or set `SkipKeyMember` to `true` to provide custom implementation.
+
+Example: Let source generator generate property `public DateOnly Date { get; }` instead of field `private readonly DateOnly _value;` (Default).
+
+```csharp
+[ValueObject<DateOnly>(KeyMemberName = "Date",
+                       KeyMemberAccessModifier = ValueObjectAccessModifier.Public,
+                       KeyMemberKind = ValueObjectMemberKind.Property)]
+public readonly partial struct EndDate
+{
+}
+```
+
+Example of custom implementation:
+
+```csharp
+[ValueObject<DateOnly>(SkipKeyMember = true,      // We implement the key member "Date" ourselves
+                       KeyMemberName = "Date")]   // Source Generator needs to know the name we've chosen
+public readonly partial struct EndDate
+{
+   private readonly DateOnly? _date;
+
+   private DateOnly Date
+   {
+      get => _date ?? DateOnly.MaxValue;
+      init => _date = value;
+   }
+}
+
+```
+
 ### Custom equality comparer
 
-By default, the source generator is using the default implementation of `Equals` and `GetHashCode`, except strings, for all *assignable* properties and fields for equality comparison and for the hash code. If the property or field is a string, then `StringComparer.OrdinalIgnoreCase` is being used for comparisons.
+By default, the source generator is using the default implementation of `Equals` and `GetHashCode` for all *assignable* properties and fields, except for `strings`. If the member is a `string`, then the source generator is using `StringComparer.OrdinalIgnoreCase`.
 
-> The reason strings are not using EqualityComparer<T>.Default is because I encountered very few use cases where the comparison must be performed case-sensitive. Case-sensitive string comparisons, I encountered in the past, were almost all bugs because the developer have forgotten to pass appropriate comparer.
+> The reason strings are not using default implementation is, because I encountered very few use cases where the comparison must be performed case-sensitive. Case-sensitive string comparisons, encountered in the past, were almost all bugs because the developers have forgotten to pass appropriate (case-insensitive) comparer.
 
-With `ValueObjectMemberEqualityComparerAttribute<TComparer, TMember>` it is possible to change both, the equality comparer and the members being used for comparison and computation of the hash code.
+#### Equality comparison of simple value objects 
 
-Simple value objects have just 1 member, we can put the equality comparer on.
+Use `ValueObjectKeyMemberEqualityComparerAttribute<TComparerAccessor, TMember>` to define an equality comparer for comparison of key members and for computation of the hash code. Use one of the predefined `ComparerAccessors` or implement a new one (see few sections below).
+
+The example below changes the comparer from `OrdinalIngoreCase` to `Ordinal`.
 
 ```C#
-[ValueObject]
+[ValueObject<string>]
+[ValueObjectKeyMemberEqualityComparer<ComparerAccessors.StringOrdinal, string>]
 public sealed partial class ProductName
 {
-   [ValueObjectMemberEqualityComparer<ComparerAccessors.Default<decimal>, decimal>]
-   public string Value { get; }
 }
 ```
 
-First generic parameter of `ValueObjectMemberEqualityComparerAttribute` is an implementation of `IEqualityComparerAccessor<T>` which provides the equality comparer to use.
+#### Equality comparison of complex value objects
+
+Use `ValueObjectMemberEqualityComparerAttribute<TComparerAccessor, TMember>` to change both, the equality comparer and the members being used for comparison and computation of the hash code.
 
 ```C#
-public interface IEqualityComparerAccessor<in T>
-{
-   static abstract IEqualityComparer<T> EqualityComparer { get; }
-}
-```
-
-You can implement your own `IEqualityComparerAccessor` or use one of the predefined accessors on static class `ComparerAccessors`:
-
-```C#
-    // Example of a custom implementation
-   public class StringOrdinal : IEqualityComparerAccessor<string>
-   {
-      public static IEqualityComparer<string> EqualityComparer => StringComparer.Ordinal;
-   }
-   
-   // Predefined:
-   ComparerAccessors.StringOrdinal
-   ComparerAccessors.StringOrdinalIgnoreCase
-   ComparerAccessors.CurrentCulture
-   ComparerAccessors.CurrentCultureIgnoreCase
-   ComparerAccessors.InvariantCulture
-   ComparerAccessors.InvariantCultureIgnoreCase
-   ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or ComparerAccessors.Default<int>
-```
-
-With complex types it is getting more complex...
-
-By putting the `ValueObjectMemberEqualityComparerAttribute` on 1 member only means that other members don't take part in the equality comparison!
-
-```C#
-[ValueObject]
+[ComplexValueObject]
 public sealed partial class Boundary
 {
    // The equality comparison uses `Lower` only!
@@ -404,52 +420,95 @@ public sealed partial class Boundary
 To use all *assignable* properties in comparison, either don't use `ValueObjectMemberEqualityComparerAttribute` at all or put it on all members.
 
 ```C#
-[ValueObject]
+[ComplexValueObject]
 public sealed partial class Boundary
 {
-   [ValueObjectMemberEquality<ComparerAccessors.Default<decimal>, decimal>]
+   [ValueObjectMemberEqualityComparer<ComparerAccessors.Default<decimal>, decimal>]
    public decimal Lower { get; }
 
-   [ValueObjectMemberEquality<ComparerAccessors.Default<decimal>, decimal>]
+   [ValueObjectMemberEqualityComparer<ComparerAccessors.Default<decimal>, decimal>]
    public decimal Upper { get; }
 }
 ```
 
-### Custom comparer
+#### Predefined and Custom Comparer-Accessors
 
-A custom implementation of `IComparer<T>` can be specified on key members only, i.e. having a simple value object. A complex value object doesn't implement the method `CompareTo`.
-
-> Please note that this section is about implementation of `IComparable<T>` and `IComparer<T>`. Don't confuse the `IComparer<T>` with `IEqualityComparer<T>` which is being used for equality comparison and the computation of the hash code.
-
-Use `ValueObjectMemberComparerAttribute` to specify a comparer.
+Implement the interface `IEqualityComparerAccessor<T>` to create a new custom accessor. The accessor has 1 property that returns an instance of `IEqualityComparer<T>`. The generic type `T` is the type of the member to compare.
 
 ```C#
-[ValueObject]
-public sealed partial class ProductName
+public interface IEqualityComparerAccessor<in T>
 {
-   [ValueObjectMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
-   public string Value { get; }
+   static abstract IEqualityComparer<T> EqualityComparer { get; }
 }
 ```
 
-First generic parameter of the `ValueObjectMemberComparerAttribute` is an implementation of `IComparerAccessor<T>` which provides the comparer to use.
-You can implement your own `IComparerAccessor` or use one of the predefined accessors on static class `ComparerAccessors`
+Implementation of an accessor for members of type `string`.
+
+```csharp
+public class StringOrdinal : IEqualityComparerAccessor<string>
+{
+  public static IEqualityComparer<string> EqualityComparer => StringComparer.Ordinal;
+}
+```
+
+Predefined accessors in static class `ComparerAccessors`:
 
 ```C#
-    // Example of a custom implementation
-   public class StringOrdinal : IComparerAccessor<string>
-   {
-        public static IComparer<string> Comparer => StringComparer.OrdinalIgnoreCase;
-   }
-   
-   // Predefined:
-   ComparerAccessors.StringOrdinal;
-   ComparerAccessors.StringOrdinalIgnoreCase;
-   ComparerAccessors.CurrentCulture
-   ComparerAccessors.CurrentCultureIgnoreCase
-   ComparerAccessors.InvariantCulture
-   ComparerAccessors.InvariantCultureIgnoreCase
-   ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or ComparerAccessors.Default<int>
+// Predefined:
+ComparerAccessors.StringOrdinal
+ComparerAccessors.StringOrdinalIgnoreCase
+ComparerAccessors.CurrentCulture
+ComparerAccessors.CurrentCultureIgnoreCase
+ComparerAccessors.InvariantCulture
+ComparerAccessors.InvariantCultureIgnoreCase
+ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or ComparerAccessors.Default<int>
+```
+
+### Custom comparer
+
+A custom implementation of `IComparer<T>` can be defined on simple value objects only.
+
+> Please note that this section is about implementation of `IComparable<T>` and `IComparer<T>`. Don't confuse the `IComparer<T>` with `IEqualityComparer<T>` which is being used for equality comparison and the computation of the hash code.
+
+Use `ValueObjectKeyMemberComparerAttribute` to specify a comparer. Use one of the predefined `ComparerAccessors` of implement a new one (see below).
+
+```C#
+[ValueObject<string>]
+[ValueObjectKeyMemberComparer<ComparerAccessors.StringOrdinal, string>]
+public sealed partial class ProductName
+{
+}
+```
+
+Implement the interface `IComparerAccessor<T>` to create a new custom accessor. The accessor has 1 property that returns an instance of `IComparer<T>`. The generic type `T` is the type of the member to compare.
+
+```csharp
+public interface IComparerAccessor<in T>
+{
+   static abstract IComparer<T> Comparer { get; }
+}
+```
+
+Implementation of an accessor for members of type `string`.
+
+```csharp
+public class StringOrdinal : IComparerAccessor<string>
+{
+    public static IComparer<string> Comparer => StringComparer.OrdinalIgnoreCase;
+}
+```
+
+Predefined accessors in static class `ComparerAccessors`:
+
+```C#
+// Predefined:
+ComparerAccessors.StringOrdinal
+ComparerAccessors.StringOrdinalIgnoreCase
+ComparerAccessors.CurrentCulture
+ComparerAccessors.CurrentCultureIgnoreCase
+ComparerAccessors.InvariantCulture
+ComparerAccessors.InvariantCultureIgnoreCase
+ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or ComparerAccessors.Default<int>
 ```
 
 ### Custom type for validation errors
@@ -497,7 +556,7 @@ public class BoundaryValidationError : IValidationError<BoundaryValidationError>
 Apply the attribute to Value Object and start using the `BoundaryValidationError` in your validations.
 
 ```csharp
-[ValueObject]
+[ComplexValueObject]
 [ValueObjectValidationError<BoundaryValidationError>]
 public sealed partial class Boundary
 {
@@ -514,27 +573,56 @@ public sealed partial class Boundary
 }
 ```
 
+### Rename factory methods
+
+It is possible to change the name of the factory methods `Create` and `TryCreate`.
+
+```C#
+[ValueObject<string>(CreateFactoryMethodName = "Create",
+                     TryCreateFactoryMethodName = "TryCreate")]
+public sealed partial class ProductName
+{
+}
+
+------------
+
+[ComplexValueObject(CreateFactoryMethodName = "Create",
+                    TryCreateFactoryMethodName = "TryCreate")]
+public sealed partial class BoundaryWithCustomFactoryNames
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
+}
+```
+
 ### Skip factory methods generation
 
 It is possible to skip the generation of the factory methods `Create`/`TryCreate`/`Validate` but this comes with a price. Some features like JSON (de)serialization or ASP.NET Core model binding depend on the factory methods. If there are no factory methods then neither JSON converter nor ASP.NET Core model binder are going to be implemented.
 
 ```C#
-[ValueObject(SkipFactoryMethods = true)]
+[ValueObject<string>(SkipFactoryMethods = true)]
 public sealed partial class ProductName
 {
-   public string Value { get; }
+}
+
+------------
+
+[ComplexValueObject(SkipFactoryMethods = true)]
+public sealed partial class BoundaryWithCustomFactoryNames
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
 }
 ```
 
 ### Null in factory methods yields null
 
-By default, providing `null` to methods `Create` and `TryCreate` of a keyed value object is not allowed. If property `NullInFactoryMethodsYieldsNull` is set to `true`, then providing a `null` will return `null`.
+By default, providing `null` to methods `Create` and `TryCreate` of a simple value object is not allowed. If property `NullInFactoryMethodsYieldsNull` is set to `true`, then providing a `null` will return `null`.
 
 ```C#
-[ValueObject(NullInFactoryMethodsYieldsNull = true)]
+[ValueObject<string>(NullInFactoryMethodsYieldsNull = true)]
 public sealed partial class ProductName
 {
-   public string Value { get; }
 }
 ```
 
@@ -544,7 +632,7 @@ Similar as with [NullInFactoryMethodsYieldsNull](#null-in-factory-methods-yields
 If this property is set to `true` then the factory methods `Create` and `TryCreate` will return `null` if they are provided `null`, an empty string or a string containing white spaces only.
 
 ```C#
-[ValueObject(EmptyStringInFactoryMethodsYieldsNull= true)]
+[ValueObject<string>(EmptyStringInFactoryMethodsYieldsNull = true)]
 public sealed partial class ProductName
 {
    public string Value { get; }
@@ -553,124 +641,110 @@ public sealed partial class ProductName
 
 ### Skip implementation of `IComparable`/`IComparable<T>`
 
-Use `ValueObjectAttribute` to set `SkipIComparable` to `true` to disable the implementation of `IComparable` and `IComparable<T>`.
+Use `ValueObjectAttribute<T>` to set `SkipIComparable` to `true` to disable the implementation of `IComparable` and `IComparable<T>`.
 
 ```c#
-[ValueObject(SkipIComparable = true)]
-public sealed partial class ProductGroup : IEnum<int>
+[ValueObject<int>(SkipIComparable = true)]
+public readonly partial struct Amount
 {
+}
 ```
 
 ### Implementation of addition operators
 
-Use `ValueObjectAttribute` to set `AdditionOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `+`.
-Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform addition of a Value Object with a value of the underlying type.
+Use `ValueObjectAttribute<T>` to set `AdditionOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `+`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform addition of a Value Object with a value of the key-member-type.
 
 ```c#
-[ValueObject(AdditionOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+[ValueObject<int>(AdditionOperators = OperatorsGeneration.None)]
+public readonly partial struct Amount
 {
+}
 ```
 
 ### Implementation of subtraction operators
 
-Use `ValueObjectAttribute` to set `SubtractionOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `-`.
-Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform subtraction of a Value Object with a value of the underlying type.
+Use `ValueObjectAttribute<T>` to set `SubtractionOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `-`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform subtraction of a Value Object with a value of the key-member-type.
 
 ```c#
-[ValueObject(SubtractionOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+[ValueObject<int>(SubtractionOperators = OperatorsGeneration.None)]
+public readonly partial struct Amount
 {
+}
 ```
 
 ### Implementation of multiply operators
 
-Use `ValueObjectAttribute` to set `MultiplyOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `*`.
-Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform multiplication of a Value Object with a value of the underlying type.
+Use `ValueObjectAttribute<T>` to set `MultiplyOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `*`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform multiplication of a Value Object with a value of the key-member-type.
 
 ```c#
-[ValueObject(MultiplyOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+[ValueObject<int>(MultiplyOperators = OperatorsGeneration.None)]
+public readonly partial struct Amount
 {
+}
 ```
 
 ### Implementation of division operators
 
-Use `ValueObjectAttribute` to set `DivisionOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `/`.
-Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform division of a Value Object with a value of the underlying type.
+Use `ValueObjectAttribute<T>` to set `DivisionOperators` to `OperatorsGeneration.None` to disable the implementation of addition operators: `/`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to perform division of a Value Object with a value of the key-member-type.
 
 ```c#
-[ValueObject(DivisionOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+[ValueObject<int>(DivisionOperators = OperatorsGeneration.None)]
+public readonly partial struct Amount
 {
+}
 ```
 
 ### Implementation of comparison operators
 
-Use `ValueObjectAttribute` to set `ComparisonOperators` to `OperatorsGeneration.None` to disable the implementation of comparison operators: `>`, `>=`, `<`, `<=`.
-Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to compare a Value Object with a value of the underlying type.
+Use `ValueObjectAttribute<T>` to set `ComparisonOperators` to `OperatorsGeneration.None` to disable the implementation of comparison operators: `>`, `>=`, `<`, `<=`.
+Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generate additional operators to be able to compare a Value Object with a value of the key-member-type.
 
 ```c#
-[ValueObject(ComparisonOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+[ValueObject<int>(ComparisonOperators = OperatorsGeneration.None)]
+public readonly partial struct Amount
 {
+}
 ```
 
 ### Skip implementation of `IParsable<T>`
 
-Use `ValueObjectAttribute` to set `SkipIParsable` to `true` to disable the implementation of `IParsable<T>`.
+Use `ValueObjectAttribute<T>` to set `SkipIParsable` to `true` to disable the implementation of `IParsable<T>`.
 
 ```c#
-[ValueObject(SkipIParsable = true)]
-public sealed partial class ProductGroup : IEnum<int>
+[ValueObject<int>(SkipIParsable = true)]
+public readonly partial struct Amount
 {
+}
 ```
 
 ### Skip implementation of `IFormattable`
 
-Use `ValueObjectAttribute` to set `SkipIFormattable` to `true` to disable the implementation of `IFormattable`.
+Use `ValueObjectAttribute<T>` to set `SkipIFormattable` to `true` to disable the implementation of `IFormattable`.
 
 ```c#
-[ValueObject(SkipIFormattable = true)]
-public sealed partial class ProductGroup : IEnum<int>
+[ValueObject<int>(SkipIFormattable = true)]
+public readonly partial struct Amount
 {
+}
 ```
 
 ### Skip implementation of `ToString`
 
-Use `ValueObjectAttribute` to set `SkipToString` to `true` to disable the implementation of the method `ToString()`.
+Use `ValueObjectAttribute<T>` or `ComplexValueObjectAttribute` to set `SkipToString` to `true` to disable the implementation of the method `ToString()`.
 
 ```c#
-[ValueObject(SkipToString = true)]
-public sealed partial class ProductGroup : IEnum<int>
+[ValueObject<int>(SkipToString = true)]
+public readonly partial struct Amount
 {
-```
-
-### Changing the name of static property `Empty`
-
-For `structs` only.
-
-```C#
-[ValueObject(DefaultInstancePropertyName= "None")]
-public readonly partial struct ProductNameStruct
-{
-   public string Value { get; }
 }
 
-// Usage
-var none = ProductNameStruct.None; // instead of ProductNameStruct.Empty
-```
-### Convert from/to any specific type
+---------
 
-With `ValueObjectFactory<T>` you can implement additional methods to be able to convert a Value object from/to type `T`.
-This conversion can be one-way (`T` -> Value Object) or two-way (`T` <-> Value Object).
-
-> Conversion from a `string` allows ASP.NET Model Binding to bind both, simple and complex Value Objects.
-
-Example: Given is a complex Value Object `Boundary` having 2 decimals.
-
-```csharp
-[ValueObject]
+[ComplexValueObject(SkipToString = true)]
 public sealed partial class Boundary
 {
    public decimal Lower { get; }
@@ -678,18 +752,51 @@ public sealed partial class Boundary
 }
 ```
 
+### Changing the name of static property `Empty`
+
+Use `ValueObjectAttribute<T>` or `ComplexValueObjectAttribute` to change the name via `DefaultInstancePropertyName`.
+
+> For `structs` only.
+
+```C#
+[ValueObject<int>(DefaultInstancePropertyName = "Zero")]
+public readonly partial struct Amount
+{
+}
+
+// Usage
+var zero = Amount.Zero; // instead of Amount.Empty
+
+-------------
+
+[ComplexValueObject(DefaultInstancePropertyName = "Unbounded")]
+public readonly partial struct BoundaryWithCustomFactoryNames
+{
+   public decimal Lower { get; }
+   public decimal Upper { get; }
+}
+```
+
+### Convert from/to any specific type
+
+With `ValueObjectFactory<T>` you can implement additional methods to be able to convert a Value Object from/to type `T`.
+This conversion can be one-way (`T` -> Value Object) or two-way (`T` <-> Value Object).
+
+> Conversion from a `string` allows ASP.NET Model Binding to bind both, simple and complex Value Objects.
+
+Example: Given is a complex Value Object `Boundary` having 2 decimals.  
 The Value Object `Boundary` must be convertible from specific strings, e.g. the value `1:2` should return an instance with `Lower=1` and `Upper=2`.
-By applying `ValueObjectFactoryAttribute<string>` the source generator adds the interface `IValueObjectFactory<Boundary, string>` which forces you to implement new method `Validate(string, IFormatProvider, out Boundary)`. With `Validate` we have a one-way convertion, i.e. from `string` to `Boundary`.
+By applying `ValueObjectFactoryAttribute<string>` the source generator adds the interface `IValueObjectFactory<Boundary, string>` which forces you to implement new method `Validate(string, IFormatProvider, out Boundary)`. With the new method `Validate` we have a one-way conversion, i.e. from `string` to `Boundary`.
 
 ```csharp
-[ValueObject]
+[ComplexValueObject]
 [ValueObjectFactory<string>]
-public sealed partial class BoundaryWithFactories
+public sealed partial class Boundary
 {
    public decimal Lower { get; }
    public decimal Upper { get; }
 
-   public static ValidationError? Validate(string? value, IFormatProvider? provider, out BoundaryWithFactories? item)
+   public static ValidationError? Validate(string? value, IFormatProvider? provider, out Boundary? item)
    {
       // splits strings like "1:2" and creates new instance of "Boundary"
 
@@ -706,17 +813,17 @@ public sealed partial class BoundaryWithFactories
       if (!Decimal.TryParse(parts[0], provider, out var lower) || !Decimal.TryParse(parts[1], provider, out var upper))
          return new ValidationError("The provided values are not numbers.");
 
-      // delegate the call to "regular" implementation
-      // or create a new instance here if there are no further validations
+      // Delegate the call to "regular" implementation for further validation.
+      // Alternatively, create a new instance here if there are no further validation.
       return Validate(lower, upper, out item);
    }
 }
 ```
 
-Two-way conversion is required if the type `T` must be used for serialization/deserialization. This can be achieved by using the property `UseForSerialization = SerializationFrameworks.All`. This leads to implementation of the interface `IValueObjectConverter<string>` which consists of the method `T ToValue()`. The serialiazation frameworks (like `System.Text.Json`) specified by `SerializationFrameworks` are starting to prefer the newly implemented methods instead of using the regular serialization, i.e. serializing the Value Objects as an object with 2 properties.
+Two-way conversion is required if the type `T` must be used for serialization/deserialization. This can be achieved by using the property `UseForSerialization = SerializationFrameworks.All`. This leads to implementation of the interface `IValueObjectConvertable<string>` which consists of the method `T ToValue()`. The serialization frameworks (like `System.Text.Json`) specified by `SerializationFrameworks` are starting to prefer the newly implemented methods instead of using the regular serialization, i.e. serializing the complex value object as an object with 2 properties.
 
 ```csharp
-[ValueObject]
+[ComplexValueObject]
 [ValueObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)]
 public sealed partial class Boundary
 {
@@ -746,12 +853,12 @@ There are 2 options to make the Value Objects *JSON convertible*.
 
 ### Option 1: Make project with Value Objects depend on corresponding Nuget package
 
-The easiest way is to make [Thinktecture.Runtime.Extensions.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json) / [Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json) a dependency of the project(s) the value objects are in. The dependency doesn't have to be a direct one but transitive as well.
-Both Nuget packages come with another Roslyn source generator, which implements a JSON converter and flags the value object with a `JsonConverterAttribute`. This way the value object can be converted to and from JSON without extra code.
+The easiest way is to make [Thinktecture.Runtime.Extensions.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json) / [Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json) a dependency of the project(s) the value objects are in. The dependency doesn't have to be a direct one but can be transitive as well.
+Both Nuget packages lead to generation of JSON converters and flag the value object with a `JsonConverterAttribute`. This way the value objects can be converted to and from JSON without extra code.
 
 ### Option 2: Register JSON converter with JSON serializer settings
 
-> For simple value objects only. At the moment, there is no *generic* JSON converter for complex value objects, so [Option 1](#option-1-make-value-objects-depend-on-nuget-package) is the only option for now.
+> For simple value objects only.
 
 If making previously mentioned Nuget package a dependency of project(s) with value objects is not possible or desirable, then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
 
@@ -771,7 +878,7 @@ var webHost = new HostBuilder()
                })
 ```
 
-An example for minimal web apis:
+An example for minimal apis:
 
 ```C#
 var builder = WebApplication.CreateBuilder();
@@ -803,12 +910,12 @@ There are 2 options to make the value objects *MessagePack serializable*.
 
 ### Option 1: Make project with Value Objects depend on Nuget package
 
-The easiest way is to make [Thinktecture.Runtime.Extensions.MessagePack](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack) a dependency of the project(s) the value objects are in. The dependency doesn't have to be a direct one but transitive as well.
-The Nuget package comes with another Roslyn source generator, which implements a MessagePack formatter and flags the value object with a `MessagePackFormatterAttribute`. This way the value object can be serialized to and from MessagePack without extra code.
+The easiest way is to make [Thinktecture.Runtime.Extensions.MessagePack](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack) a dependency of the project(s) the value objects are in. The dependency doesn't have to be a direct one but can be transitive as well.
+The Nuget package leads to generation of a **MessagePack** formatter and flags the value object with a `MessagePackFormatterAttribute`. This way the value object can be serialized to and from **MessagePack** without extra code.
 
 ### Option 2: Register MessagePack FormatterResolver with MessagePack serializer options
 
-> For simple value objects only. At the moment, there is no *generic* MessagePack formatter for complex value objects, so [Option 1](#option-1-make-value-objects-depend-on-nuget-package-1) is the only option for now.
+> For simple value objects only.
 
 If making previously mentioned Nuget package a dependency of project(s) with value objects is not possible or desirable, then the other option is to register the MessagePack formatter with *MessagePack serializer options*. By using the `ValueObjectMessageFormatterResolver` directly, the Nuget package can be installed in any project where the *MessagePack options* are configured.
 
@@ -819,32 +926,32 @@ An example of a round-trip-serialization of the value object `ProductName`:
 var resolver = CompositeResolver.Create(ValueObjectMessageFormatterResolver.Instance, StandardResolver.Instance);
 var options = MessagePackSerializerOptions.Standard.WithResolver(resolver);
 
-ProductName productName = ProductName.Create("Milk");
+ProductName chocolate = ProductName.Create("Chocolate");
 
 // Serialize to MessagePack
-var bytes = MessagePackSerializer.Serialize(productName, options, CancellationToken.None);
+var bytes = MessagePackSerializer.Serialize(chocolate, options, CancellationToken.None);
 
 // Deserialize from MessagePack
-var deserializedProductName = MessagePackSerializer.Deserialize<ProductName>(bytes, options, CancellationToken.None);
+var deserializedChocolate = MessagePackSerializer.Deserialize<ProductName>(bytes, options, CancellationToken.None);
 ```
 
-## Support for Minimal Web Api Parameter Binding and ASP.NET Core Model Binding
+## Support for Minimal Api Parameter Binding and ASP.NET Core Model Binding
 
 Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)
 
 Having *JSON convertible* value objects is just half of the equation. If a value of a simple value object is received as a query parameter, then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e., conversion from query string to a value object, there is model validation as well.
 
-> ASP.NET Core Model Binding is for simple value objects only and for complext objects with `ValueObjectFactoryAttribute<string>` (see section [Convert from/to any specific type](#convert-fromto-any-specific-type)). A complex value object has more than 1 property/field, so, deserialization (without `ValueObjectFactoryAttribute<string>`) from a `string` to 2+ members is a case for JSON (de)serialization. 
+> ASP.NET Core Model Binding is for simple value objects only and for complex objects with `ValueObjectFactoryAttribute<string>` (see section [Convert from/to any specific type](#convert-fromto-any-specific-type)). A complex value object has more than 1 property/field, so, deserialization (without `ValueObjectFactoryAttribute<string>`) from a `string` to 2+ members is a case for JSON (de)serialization. 
 
-### Minimal Web Api
+### Minimal Api
 
-The parameter binding of Minimal Web Apis in .NET 7 is still quite primitive in comparison to the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A simple Value Object implements `TryParse` (interface `IParsable<T>`) by default, so it can be used with Minimal Web Apis without any changes.
+The parameter binding of Minimal Apis in .NET 7 is still quite primitive in comparison to the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A simple Value Object implements `TryParse` (interface `IParsable<T>`) by default, so it can be used with Minimal Apis without any changes.
 
-At the moment, all means (i.e. `TryParse` and `BindAsync`) doesn't allow to pass custom validation errors to be returned to the client. The only information we can pass is an indication whether the parameter could be bound or not.
+At the moment, the parameter binding (with `TryParse` and `BindAsync`) doesn't allow to pass custom validation errors to be returned to the client. The only information we can pass is an indication whether the parameter could be bound or not.
 
 ### ASP.NET Core MVC (Controllers)
 
-ASP.NET MVC gives us more control during model binding. For example, if we expect from client a `ProductName` and receive the value `A`, which is rejected by the validation, then the ASP.NET Core `ModelState` must be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-5.0#apicontroller-attribute) reject) the request.
+ASP.NET MVC gives us more control during model binding. For example, if we expect from client a `ProductName` and receive the value `A`, which is rejected by the validation, then the ASP.NET Core `ModelState` will be invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-5.0#apicontroller-attribute) reject) the request.
 
 By rejecting the request, the client gets the status code `BadRequest (400)` and the error:
 
@@ -857,6 +964,8 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 ```
 
 To help out the *Model Binding* we have to register the `ValueObjectModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
+
+> Place the "ValueObjectModelBinderProvider" before default providers, so they don't try to bind value objects. 
 
 ```C#
 var webHost = new HostBuilder()
@@ -872,13 +981,16 @@ var webHost = new HostBuilder()
 Optional nuget packages:  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore5](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore5.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore5)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore5/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore6](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore6.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore6)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/)  
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)
+[![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)  
+[![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)
 
-Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, the EF Core can convert a simple value object (like `ProductName`) to a primitive type (like `string`) before persisting the value and back to value object when reading the value from database.
+Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, EF Core can convert a simple value object (like `ProductName`) to and from a primitive type (like `string`) when persisting the data and when reading the value from database.
 
 ### Option 1: Manual registration of the ValueConverter
 
 The registration of a value converter can be done manually by using one of the method overloads of `HasConversion` in `OnModelCreating`.
+
+> This approach is not recommended because "Create" can perform some *heavy* validations which will affect performance. In general, data loaded from the database doesn't have to validated because the database is the "source of truth". Use option 2 or 3 to register a value converter which (by default) uses the constructor directly.
 
 ```C#
 // Entity
@@ -905,7 +1017,7 @@ public class ProductsDbContext : DbContext
 }
 ```
 
-Entity Framework Core value conversion is for simple value objects only. Treating a complex value object as an [owned entity](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) is more suitable than pressing multiple members into 1 column.
+Entity Framework Core value conversion is for simple value objects only. Treating a complex value object as an [owned entity](https://docs.microsoft.com/en-us/ef/core/modeling/owned-entities) or [complex type](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-8.0/whatsnew#value-objects-using-complex-types) is more suitable than pressing multiple members into 1 column.
 
 ```C#
 // Entity
@@ -924,12 +1036,12 @@ public class ProductsDbContext : DbContext
 
       modelBuilder.Entity<Product>(builder =>
       {
-          builder.OwnsOne(p => p.Boundary,
-                          boundaryBuilder =>
-                          {
-                             boundaryBuilder.Property(b => b.Lower).HasColumnName("Lower");
-                             boundaryBuilder.Property(b => b.Upper).HasColumnName("Upper");
-                          });
+          builder.ComplexProperty(p => p.Boundary,
+                                  boundaryBuilder =>
+                                  {
+                                     boundaryBuilder.Property(b => b.Lower).HasColumnName("Lower").HasPrecision(18, 2);
+                                     boundaryBuilder.Property(b => b.Upper).HasColumnName("Upper").HasPrecision(18, 2);
+                                  });
       });
    }
 }
@@ -937,7 +1049,7 @@ public class ProductsDbContext : DbContext
 
 ### Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`
 
-Alternatively, you can install the appropriate Nuget package for [EF Core 5](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore5/), [EF Core 6](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/) or [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/) and use the extension method `AddEnumAndValueObjectConverters` to register the value converters for you.
+Alternatively, you can install the appropriate Nuget package for [EF Core 5](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore5/), [EF Core 6](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/), [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/) or [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) and use the extension method `AddValueObjectConverters` to register the value converters for you.
 
 ```C#
 public class ProductsDbContext : DbContext
@@ -946,7 +1058,7 @@ public class ProductsDbContext : DbContext
    {
       base.OnModelCreating(modelBuilder);
 
-      modelBuilder.AddEnumAndValueObjectConverters();
+      modelBuilder.AddValueObjectConverters();
    }
 }
 ```
@@ -954,12 +1066,12 @@ public class ProductsDbContext : DbContext
 You can provide a delegate to adjust the configuration of [Smart Enums](Smart-Enums) and Value Objects.
 
 ```C#
-modelBuilder.AddEnumAndValueObjectConverters(
-               configureEnumsAndKeyedValueObjects: property =>
-                                                   {
-                                                      if (property.ClrType == typeof(ProductType))
-                                                         property.SetMaxLength(20);
-                                                   });
+modelBuilder.AddValueObjectConverters(
+             configureEnumsAndKeyedValueObjects: property =>
+                                                 {
+                                                    if (property.ClrType == typeof(ProductType))
+                                                       property.SetMaxLength(20);
+                                                 });
 ```
 
 ### Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`
@@ -1002,8 +1114,7 @@ If the logger throws an exception, for example due to insufficient file system a
 
 ## Real-world use cases and ideas
 
-I started to write down some examples I used in the past to show the developers the benefits of value objects and smart enums.  
-More examples will come very soon!
+I started to write down some examples I used in the past to show the developers the benefits of value objects and smart enums.
 
 ### Open-ended End Date
 
@@ -1026,12 +1137,12 @@ The desired solution must:
 An always-valid value object `EndDate` which is a `readonly struct`. 
 
 ```csharp
-[ValueObject(DefaultInstancePropertyName = "Infinite",   // "EndDate.Infinite" represent an open-ended end date
-             EqualityComparisonOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads)] // for comparison with DateOnly without implicit cast
+[ValueObject<DateOnly>(SkipKeyMember = true,                                                           // We implement the key member "Date" ourselves
+                       KeyMemberName = "Date",                                                         // Source Generator needs to know the name we've chosen
+                       DefaultInstancePropertyName = "Infinite",                                       // "EndDate.Infinite" represent an open-ended end date
+                       EqualityComparisonOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads)] // for comparison with DateOnly without implicit cast
 public readonly partial struct EndDate
 {
-   // Source Generator should work with the property "Date" only and ignore this backing field
-   [ValueObjectMemberIgnore]
    private readonly DateOnly? _date;
 
    // can be public as well
@@ -1083,7 +1194,7 @@ isTrue = EndDate.Infinite == dateOfDefaultDate
 
 Use `EndDate` with **Entity Framework Core** (see also [Product.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples/Product.cs), [EF-Demos](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples/Program.cs#L70) and [Support for Entity Framework Core](#support-for-entity-framework-core))
 
-> Please note that `DateOnly` is not supported in EF Core 7 but will be in EF Core 8. I use the library [ErikEJ.EntityFrameworkCore.SqlServer.DateOnlyTimeOnly](https://github.com/ErikEJ/EFCore.SqlServer.DateOnlyTimeOnly) in my demos.
+> Please note that `DateOnly` is not supported in EF Core 7 but will be in EF Core 8. I use the library [ErikEJ.EntityFrameworkCore.SqlServer.DateOnlyTimeOnly](https://github.com/ErikEJ/EFCore.SqlServer.DateOnlyTimeOnly) in my EF Core 7 demos.
 
 ```csharp
 // Entity
@@ -1101,9 +1212,9 @@ var products = await ctx.Products
                         .ToListAsync();
 ```
 
-Use `EndDate` with **ASP.NET Core** controllers (see also [DemoController.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Controllers/DemoController.cs#L128-L148)) and minimal web api (see also [minimal web api demo](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Program.cs#L194-L195)).
+Use `EndDate` with **ASP.NET Core** controllers (see also [DemoController.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Controllers/DemoController.cs)) and minimal api (see also [minimal api demo](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Program.cs#L181)).
 
-Read the section "[Support for Minimal Web Api Parameter Binding and ASP.NET Core Model Binding](#support-for-minimal-web-api-parameter-binding-and-aspnet-core-model-binding)" to get more information.
+Read the section "[Support for Minimal Api Parameter Binding and ASP.NET Core Model Binding](#support-for-minimal-api-parameter-binding-and-aspnet-core-model-binding)" to get more information.
 
 ```csharp
 // Controller
@@ -1129,7 +1240,7 @@ public class DemoController : Controller
    }
 }
 
-// Minimal web api
+// Minimal api
 var app = builder.Build();
 var routeGroup = app.MapGroup("/api");
 
@@ -1150,20 +1261,18 @@ returns "2023-04-05"
 
 ### (Always-positive) Amount<a id='always-positiv-amount'></a>
 
-Value objects are excellent for checking some kind of invariants. In one of my use cases I had to perform a calculation of moderate complexity and the result and all of the partial results must always be positive.
-We could use a plain `decimal` and check the (partial) result after every(!) arithmetic operation, but it requires more code and is difficult to read an to maintain. Instead, we switched from decimal to a `readonly struct Amount` which checks the invariant automatically.
+Value objects are excellent for checking some kind of invariants. In one of my use cases I had to perform a calculation of moderate complexity and the result and all partial results must always be positive.
+We could use a plain `decimal` and check the (partial) result after every(!) arithmetic operation, but it requires more code and is difficult to read and to maintain. Instead, we switched from decimal to a `readonly struct Amount` which checks the invariant automatically.
 
 ```csharp
-[ValueObject(DefaultInstancePropertyName = "Zero", // renames Amount.Empty to Amount.Zero
-             ComparisonOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads, // for comparison of amount with a decimal without implicit conversion: amount > 42m
-             AdditionOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,   // for arithmetic operations of amount with a decimal without implicit conversion: amount + 42m
-             SubtractionOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,
-             MultiplyOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,
-             DivisionOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads)]
+[ValueObject<decimal>(DefaultInstancePropertyName = "Zero",                                  // renames Amount.Empty to Amount.Zero
+                      ComparisonOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads, // for comparison of amount with a decimal without implicit conversion: amount > 42m
+                      AdditionOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,   // for arithmetic operations of amount with a decimal without implicit conversion: amount + 42m
+                      SubtractionOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,
+                      MultiplyOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,
+                      DivisionOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads)]
 public readonly partial struct Amount
 {
-   private readonly decimal _value;
-
    static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref decimal value)
    {
       if (value < 0)
@@ -1176,17 +1285,17 @@ The usage is the same as with a plain `decimal`.
 
 ```csharp
 // get an instance of amount with Create/TryCreate/Validate or an explicit cast
-var amount = Amount.Create(1);
-var otherAmount = (Amount)2;
+var amount = Amount.Create(1m);
+var otherAmount = (Amount)2m;
 var zero = Amount.Zero;
 
 // equality comparisons
 amount == zero; // false
 amount > otherAmount; // false
-amount > 42; // false
+amount > 42m; // false
 amount.CompareTo(otherAmount); // -1
 
 // arithmetic operations
 amount + otherAmount; // 3
-amount + 42 // 43
+amount + 42m // 43
 ```

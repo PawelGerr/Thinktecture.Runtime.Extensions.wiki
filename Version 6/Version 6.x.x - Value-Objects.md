@@ -496,7 +496,7 @@ Use `ValueObjectAttribute` to set `SkipIComparable` to `true` to disable the imp
 
 ```c#
 [ValueObject(SkipIComparable = true)]
-public sealed partial class ProductGroup : IEnum<int>
+public sealed partial class ProductGroup
 {
 ```
 
@@ -507,7 +507,7 @@ Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generat
 
 ```c#
 [ValueObject(AdditionOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+public sealed partial class ProductGroup
 {
 ```
 
@@ -518,7 +518,7 @@ Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generat
 
 ```c#
 [ValueObject(SubtractionOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+public sealed partial class ProductGroup
 {
 ```
 
@@ -529,7 +529,7 @@ Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generat
 
 ```c#
 [ValueObject(MultiplyOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+public sealed partial class ProductGroup
 {
 ```
 
@@ -540,7 +540,7 @@ Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generat
 
 ```c#
 [ValueObject(DivisionOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+public sealed partial class ProductGroup
 {
 ```
 
@@ -551,7 +551,7 @@ Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generat
 
 ```c#
 [ValueObject(ComparisonOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup : IEnum<int>
+public sealed partial class ProductGroup
 {
 ```
 
@@ -561,7 +561,7 @@ Use `ValueObjectAttribute` to set `SkipIParsable` to `true` to disable the imple
 
 ```c#
 [ValueObject(SkipIParsable = true)]
-public sealed partial class ProductGroup : IEnum<int>
+public sealed partial class ProductGroup
 {
 ```
 
@@ -571,7 +571,7 @@ Use `ValueObjectAttribute` to set `SkipIFormattable` to `true` to disable the im
 
 ```c#
 [ValueObject(SkipIFormattable = true)]
-public sealed partial class ProductGroup : IEnum<int>
+public sealed partial class ProductGroup
 {
 ```
 
@@ -581,7 +581,7 @@ Use `ValueObjectAttribute` to set `SkipToString` to `true` to disable the implem
 
 ```c#
 [ValueObject(SkipToString = true)]
-public sealed partial class ProductGroup : IEnum<int>
+public sealed partial class ProductGroup
 {
 ```
 
