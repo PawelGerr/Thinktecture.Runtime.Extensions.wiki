@@ -6,7 +6,7 @@
     * [What is implemented for you](#what-is-implemented-for-you)
     * [Always valid vs maybe-valid Smart Enum](#always-valid-vs-maybe-valid-smart-enum)
     * [Make use of abstract static members](#make-use-of-abstract-static-members)
-    * [Adding behavior](#adding-behavior)
+    * [Custom fields, properties and methods](#custom-fields-properties-and-methods)
     * [Generic derived types](#generic-derived-types)
     * [Switch-case/Map](#switch-casemap)
 * [Customizing](#customizing)
@@ -317,7 +317,7 @@ private static void Get<T, TKey>(TKey key)
 }
 ```
 
-### Adding behavior
+### Custom fields, properties and methods
 
 The Smart Enums really shine when the enumeration item has to provide additional data (fields/properties) or specific behavior (methods). With plain C# enum there is no other way as to use `if-else` or `switch-case` clauses to handle a specific item. Having a Smart Enum, like the `ProductType`, we can add further fields, properties and methods as to any other classes.
 
