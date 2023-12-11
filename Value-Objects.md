@@ -10,6 +10,7 @@
     * [Custom equality comparer](#custom-equality-comparer)
     * [Custom comparer (simple value objects only)](#custom-comparer)
     * [Custom type for validation errors](#custom-type-for-validation-errors)
+    * [Constructor access modifier](#constructor-access-modifier)
     * [Rename factory methods](#rename-factory-methods)
     * [Skip factory methods generation](#skip-factory-methods-generation)
     * [Null in factory methods yields null](#null-in-factory-methods-yields-null)
@@ -570,6 +571,24 @@ public sealed partial class Boundary
 
       validationError = new BoundaryValidationError("Lower boundary must be less than upper boundary.", lower, upper);
    }
+}
+```
+
+### Constructor access modifier
+
+The constructors of value objects are `private` by default. Use `ConstructorAccessModifier` to change the access modifier.
+
+```csharp
+[ValueObject<string>(ConstructorAccessModifier = ValueObjectAccessModifier.Public)]
+public sealed partial class ProductName
+{
+}
+
+-----------------------
+
+[ComplexValueObject(ConstructorAccessModifier = ValueObjectAccessModifier.Public)]
+public sealed partial class Boundary
+{
 }
 ```
 
