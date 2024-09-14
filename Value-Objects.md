@@ -48,7 +48,7 @@ This library provides an easy way for implementation of simple and complex **Val
 ## Requirements
 
 * C# 11 (or higher) for generated code
-* SDK 7.0.401 (or higher) for building projects
+* SDK 8.0.400 (or higher) for building projects
 
 ## Getting started
 

@@ -1,5 +1,3 @@
-# Documentation for version 7.x.x
-
 * [Requirements](#requirements)
 * [Getting started](#getting-started)
     * [What you implement](#what-you-implement)
@@ -45,7 +43,7 @@ This library provides an easy way for implementation of **Smart Enums**. The lib
 ## Requirements
 
 * C# 11 (or higher) for generated code
-* SDK 7.0.401 (or higher) for building projects
+* SDK 8.0.400 (or higher) for building projects
 
 ## Getting started
 
