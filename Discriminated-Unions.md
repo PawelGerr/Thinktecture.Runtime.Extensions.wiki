@@ -13,7 +13,7 @@
 
 This library provides an easy way for implementation of **Discriminated Unions**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developers through the implementation.
 
-> The main feature for this library is to be able to [rename properties](#renaming-of-properties) to get meaningful names, i.e. `IsMyValue` instead of `IsT1`.
+> The main feature of this library is to be able to [rename properties](#renaming-of-properties) to get meaningful names, i.e. `IsMyValue` instead of `IsT1`.
 
 ## Requirements
 
