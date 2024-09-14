@@ -16,7 +16,7 @@ This library provides some interfaces, classes, [Roslyn Source Generators](https
 
 * [Smart Enums](Smart-Enums)
 * [Value Objects](Value-Objects)
-* [Discriminated Unions](#discriminated-Unions)
+* [Discriminated Unions](Discriminated-Unions)
 * Convenience methods and classes
     * [Empty (collections/actions/disposables)](Empty-...)
     * [ToReadOnlyCollection](ToReadOnlyCollection)
