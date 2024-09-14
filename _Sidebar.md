@@ -1,7 +1,7 @@
 * [Home](Home)
 * [Smart Enums](Smart-Enums)
-* [Value objects](Value-Objects)
-* [Discrminated Unions](Discrminated-Unions)
+* [Value Objects](Value-Objects)
+* [Discriminated Unions](Discriminated-Unions)
 * Convenience methods and classes
   * [Empty (collections/actions/disposables)](Empty-...)
   * [ToReadOnlyCollection](ToReadOnlyCollection)
