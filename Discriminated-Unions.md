@@ -28,11 +28,20 @@ In the following section we will implement union `TextOrNumber` which can be a `
 
 ### What you implement
 
-Create a `partial` class and annotate it with `UnionAttribute<T1, T2>`.
+Create a `partial` `class`, `struct` or `ref struct` and annotate it with `UnionAttribute<T1, T2>`.
 
 ```csharp
+// class
 [Union<string, int>]
 public partial class TextOrNumber;
+
+// struct
+[Union<string, int>]
+public partial struct TextOrNumber;
+
+// ref struct
+[Union<string, int>]
+public ref partial struct TextOrNumber;
 ```
 
 The `UnionAttribute` allows up to 5 types:
