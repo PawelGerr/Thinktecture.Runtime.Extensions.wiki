@@ -15,8 +15,6 @@
 
 This library provides an easy way for implementation of **Discriminated Unions**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developers through the implementation.
 
-> The main feature of this library is to be able to [rename properties](#renaming-of-properties) to get meaningful names, i.e. `IsMyValue` instead of `IsT1`.
-
 ## Requirements
 
 * C# 11 (or higher) for generated code
@@ -26,9 +24,11 @@ This library provides an easy way for implementation of **Discriminated Unions**
 
 Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
-There are 2 types of unions: `ad hoc union` and `"regular" unions`
+There are 2 types of unions: `ad hoc union` and `"regular" unions`.
 
 ## Ad hoc unions
+
+> The main feature of this library is to be able to [rename properties](#renaming-of-properties) to get meaningful names, i.e. `IsMyValue` instead of `IsT1`.
 
 In the following section we will implement union `TextOrNumber` which can be a `string` or `int`.
 
