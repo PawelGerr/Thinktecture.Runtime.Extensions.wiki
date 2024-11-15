@@ -1,15 +1,17 @@
 * [Requirements](#requirements)
 * [Getting started](#getting-started)
+* [Ad hoc unions](#ad-hoc-unions)
     * [What you implement](#what-you-implement)
     * [What is implemented for you](#what-is-implemented-for-you)
-* [Customizing](#customizing)
-    * [Renaming of properties](#renaming-of-properties)
-    * [Definition of nullable reference types](#definition-of-nullable-reference-types)
-    * [Default string comparison](#default-string-comparison)
-    * [Skip implementation of ToString](#skip-implementation-of-tostring)
-    * [Constructor access modifier](#constructor-access-modifier)
-    * [Skip implementation of implicit casts](#skip-implementation-of-implicit-casts)
-    * [Switch and Map with partial coverage](#switch-and-map-with-partial-coverage)
+    * [Customizing](#customizing)
+        * [Renaming of properties](#renaming-of-properties)
+        * [Definition of nullable reference types](#definition-of-nullable-reference-types)
+        * [Default string comparison](#default-string-comparison)
+        * [Skip implementation of ToString](#skip-implementation-of-tostring)
+        * [Constructor access modifier](#constructor-access-modifier)
+        * [Skip implementation of implicit casts](#skip-implementation-of-implicit-casts)
+        * [Switch and Map with partial coverage](#switch-and-map-with-partial-coverage)
+* [Regular unions](#regular-unions)
 
 This library provides an easy way for implementation of **Discriminated Unions**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developers through the implementation.
 
@@ -23,6 +25,10 @@ This library provides an easy way for implementation of **Discriminated Unions**
 ## Getting started
 
 Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/vpre/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
+
+There are 2 types of unions: `ad hoc union` and `"regular" unions`
+
+## Ad hoc unions
 
 In the following section we will implement union `TextOrNumber` which can be a `string` or `int`.
 
@@ -266,4 +272,104 @@ var switchResponse = myUnion.SwitchPartially(@default: static s => $"[SwitchPart
 
 var mapPartiallyResponse = myUnion.MapPartially(@default: "[MapPartially] Mapped default",
                                                 @string: "[MapPartially] Mapped string");
+```
+
+## Regular unions
+
+Features:
+* Roslyn Analyzers and CodeFixes help the developers to implement the unions correctly
+* Can be a `class` or `record`
+* Switch-Case/Map
+* Supports generics
+* Derived types can be simple classes or something complex like a [value object](#value-objects).
+
+Simple union using a class and a value object:
+```csharp
+[Union]
+public partial class Animal
+{
+   [ValueObject<string>]
+   public partial class Dog : Animal;
+
+   public sealed class Cat : Animal;
+}
+
+```
+
+Similar example as above but with `records`:
+
+```csharp
+[Union]
+public partial record AnimalRecord
+{
+   public sealed record Dog(string Name) : AnimalRecord;
+
+   public sealed record Cat(string Name) : AnimalRecord;
+}
+```
+
+A union type (i.e. the base class) with a property:
+
+```csharp
+[Union]
+public partial class Animal
+{
+   public string Name { get; }
+
+   private Animal(string name)
+   {
+      Name = name;
+   }
+
+   public sealed class Dog(string Name) : Animal(Name);
+
+   public sealed class Cat(string Name) : Animal(Name);
+}
+```
+
+A `record` with a generic: 
+
+```csharp
+[Union]
+public partial record Result<T>
+{
+   public record Success(T Value) : Result<T>;
+
+   public record Failure(string Error) : Result<T>;
+
+   public static implicit operator Result<T>(T value) => new Success(value);
+   public static implicit operator Result<T>(string error) => new Failure(error);
+}
+```
+
+One of the main purposes for a regular union is their exhaustiveness, i.e. all member types are accounted for in a switch/map:
+
+```csharp
+Animal animal = new Animal.Dog("Milo");
+
+animal.Switch(dog: d => logger.Information("Dog: {Dog}", d),  
+              cat: c => logger.Information("Cat: {Cat}", c));
+
+var result = animal.Map(dog: "Dog",
+                        cat: "Cat");
+```
+
+Use flags `SwitchMethods` and `MapMethods` for generation of `SwitchPartially`/`MapPartially`:
+
+```csharp
+[Union(SwitchMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads,
+       MapMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads)]
+public partial record AnimalRecord
+{
+   public sealed record Dog(string Name) : AnimalRecord;
+
+   public sealed record Cat(string Name) : AnimalRecord;
+}
+
+---------------------------
+    
+Animal animal = new Animal.Dog("Milo");
+
+animal.SwitchPartially(@default: a => logger.Information("Default: {Animal}", a),
+                       cat: c => logger.Information("Cat: {Cat}", c.Name));
 ```
