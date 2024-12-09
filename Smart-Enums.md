@@ -498,7 +498,7 @@ public sealed partial class ProductType
 }
 
 --------------------------
------ generate code ------
+----- generated code ------
 
 partial class ProductType
 {
