@@ -1,209 +1,249 @@
-* [Requirements](#requirements)
-* [Getting started](#getting-started)
-    * [What you implement](#what-you-implement)
-    * [What is implemented for you](#what-is-implemented-for-you)
-    * [Always valid vs maybe-valid Smart Enum](#always-valid-vs-maybe-valid-smart-enum)
-    * [Make use of abstract static members](#make-use-of-abstract-static-members)
-    * [Custom fields, properties and methods](#custom-fields-properties-and-methods)
-    * [Generic derived types](#generic-derived-types)
-    * [Switch-case/Map](#switch-casemap)
-* [Customizing](#customizing)
-    * [Key member generation](#key-member-generation)
-    * [Validation of the constructor arguments](#validation-of-the-constructor-arguments)
-    * [Custom equality comparer](#custom-equality-comparer)
-    * [Custom comparer](#custom-comparer)
-    * [Skip implementation of `IComparable`/`IComparable<T>`](#skip-implementation-of-icomparableicomparablet)
+* [Why Smart Enums?](#why-smart-enums)
+* [Getting Started](#getting-started)
+    * [Installation](#installation)
+    * [Basic Concepts](#basic-concepts)
+    * [What You Implement](#what-you-implement)
+* [What is implemented for you](#what-is-implemented-for-you)
+    * [Basic Operations](#basic-operations)
+    * [Type Conversion and Equality](#type-conversion-and-equality)
+    * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
+    * [Always-valid vs maybe-valid Smart Enum](#always-valid-vs-maybe-valid-smart-enum)
+    * [Abstract Static Members](#make-use-of-abstract-static-members)
+    * [Custom Fields and Properties](#custom-fields-properties-and-methods)
+    * [Nested Types](#nested-types)
+    * [Inheritance](#inheritance)
+    * [Generic Derived Types](#generic-derived-types)
+    * [Base Class Support](#base-class-support)
+* [Customization](#customization)
+    * [Key Member Generation](#key-member-generation)
+    * [Constructor Argument Validation](#validation-of-the-constructor-arguments)
+    * [Custom Equality Comparer](#custom-equality-comparer)
+    * [Custom Comparer](#custom-comparer)
+    * [Implementation of `IComparable`/`IComparable<T>`](#implementation-of-icomparableicomparablet)
     * [Implementation of comparison operators](#implementation-of-comparison-operators)
-    * [Skip implementation of `IParsable<T>`](#skip-implementation-of-iparsablet)
-    * [Skip implementation of `IFormattable`](#skip-implementation-of-iformattable)
-    * [Skip implementation of ToString](#skip-implementation-of-tostring)
-    * [Convert from/to non-key type](#convert-fromto-non-key-type)
+    * [Implementation of `IParsable<T>`](#implementation-of-iparsablet)
+    * [Implementation of `IFormattable`](#implementation-of-iformattable)
+    * [Implementation of ToString](#implementation-of-tostring)
+    * [Conversion from/to non-key type](#conversion-fromto-non-key-type)
     * [Hide fields and properties from Source Generator and Analyzer](#hide-fields-and-properties-from-source-generator-and-analyzer)
-* [JSON serialization](#json-serialization)
-    * [Option 1: Make project with Smart Enums depend on corresponding Nuget package](#option-1-make-project-with-smart-enums-depend-on-corresponding-nuget-package)
-    * [Option 2: Register JSON converter with JSON serializer settings](#option-2-register-json-converter-with-json-serializer-settings)
-* [MessagePack serialization](#messagepack-serialization)
-    * [Option 1: Make project with Smart Enums depend on Nuget package](#option-1-make-project-with-smart-enums-depend-on-nuget-package)
-    * [Option 2: Register MessagePack FormatterResolver with MessagePack serializer options](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
-* [Support for Minimal Api Parameter Binding and ASP.NET Core Model Binding](#support-for-minimal-api-parameter-binding-and-aspnet-core-model-binding)
-  * [Minimal Api](#minimal-api)
-  * [ASP.NET Core MVC (Controllers)](#aspnet-core-mvc-controllers)
-* [Support for Entity Framework Core](#support-for-entity-framework-core)
-    * [Option 1: Manual registration of the ValueConverter](#option-1-manual-registration-of-the-valueconverter)
-    * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
-    * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
-* [Logging](#logging-v610-or-higher)
+* [Framework Integration](#framework-integration)
+    * [JSON Serialization](#json-serialization)
+    * [MessagePack Serialization](#messagepack-serialization)
+    * [ASP.NET Core Integration](#aspnet-core-integration)
+    * [Entity Framework Core Integration](#entity-framework-core-integration)
+* [Performance Optimizations](#performance-optimizations)
+   * [FrozenDictionary in .NET 8+](#frozendictionary-in-net-8)
+   * [ReadOnlySpan Support in .NET 9+](#readonlyspan-support-in-net-9)
+* [Logging Configuration](#logging)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
-  * [CSV-Importer-Type](#csv-importer-type)
+    * [Shipping Method](#shipping-method)
+    * [CSV Import Processing](#csv-importer-type)
 
-This library provides an easy way for implementation of **Smart Enums**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developers through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
+# Smart Enums
 
-> Don't be confused when some type start with `ValueObject...` instead of `SmartEnum...`. Some types are being used for both, the Smart Enums and the [Value Objects](Value-Objects.md). You can think of a Smart Enum as a "special" [Value Object](Value-Objects.md) with limited number of items.
+Smart Enums provide a powerful alternative to traditional C# enums, offering type-safety, extensibility, and rich behavior. This library implements Smart Enums through source generation, combining the simplicity of enums with the flexibility of classes.
 
-## Requirements
+## Why Smart Enums?
 
-* C# 11 (or higher) for generated code
-* SDK 8.0.400 (or higher) for building projects
+Traditional C# enums have several limitations:
+- They allow only numbers as underlying values
+- They can't include additional data or behavior
+- They allow invalid values through direct casting of a number
+- They require (non-exhaustive) `switch` and `if` statements for different behaviors
 
-## Getting started
+Smart Enums solve these problems by providing:
+- ✨ Support for any type as the underlying value (e.g. `string`)
+- 🛡️ Type-safety with compile-time validation
+- 🧩 Ability to include additional data and behavior
+- 🔄 Built-in pattern matching with `Switch`/`Map` methods
+- 🔌 Seamless integration with JSON serializers, MessagePack, Entity Framework Core and ASP.NET
 
-Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
+This library provides an easy way to implement Smart Enums with Roslyn Analyzers and Code Fixes guiding you through the process. Additional packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
-In this example the Smart Enum `ProductType` has the underlying-type (key-member type) `string`. The underlying type can be anything, not just primitive types like a `string` or an `int`.
+> **Note**: Some types in the library start with `ValueObject...` instead of `SmartEnum...`. These types are shared between Smart Enums and [Value Objects](Value-Objects.md), as a Smart Enum can be thought of as a specialized [Value Object](Value-Objects.md) with limited set of valid instances.
 
-> As of version 7 you can define a *keyless* Smart Enum (see `SalesCsvImporterType` below), i.e. without any underlying type. A keyless Smart Enum has just a subset of the features of a *keyed* Smart Enum.
+## Getting Started
 
-### What you implement
+### Installation
 
+#### Prerequisites
+
+* **.NET SDK**: Version 8.0.400 or higher (for building projects)
+* **C# Version**: C# 11 or higher (for generated code)
+
+#### Core Package
+
+Install core NuGet package:
+
+   [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
+
+#### Optional Packages
+
+Depending on your needs, you may want to install additional packages:
+
+| Package | Purpose |
+|---------|---------|
+| [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/) | JSON serialization support using System.Text.Json |
+| [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/) | JSON serialization support using Newtonsoft.Json |
+| [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/) | MessagePack serialization support |
+| [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/) | ASP.NET Core model binding support |
+| [![Thinktecture.Runtime.Extensions.EntityFrameworkCore6](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore6.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore6)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/)  [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) | Entity Framework Core support (versions 6-9) |
+
+### Basic Concepts
+
+Key concepts:
+1. **Key Member Type**: Each Smart Enum can have an underlying type (called key-member type) which can be of any type, not just numbers
+2. **Type Safety**: Unlike regular enums, Smart Enums (by default) prevent creation of invalid enum items
+3. **Rich Behavior**: Add properties and methods to your enum items
+4. **Pattern Matching**: Built-in `Switch`/`Map` methods are exhaustive, i.e. no more forgetting to handle an item
+
+> **New in v7**: You can now create *keyless* Smart Enums without an underlying type. These are perfect for use cases where you just need a set of valid instances without associated values for serialization and deserialization.
+
+### What You Implement
+
+Smart Enums are easy to implement. Here are three different examples to start with:
+
+#### 1. String-based Smart Enum
 ```C#
+// Use string as the key type - perfect for human-readable identifiers
 [SmartEnum<string>]
-public sealed partial class ProductType
+public partial class ProductType
 {
+   // Define your enum items as static readonly fields
+   // and pass the corresponding string to constructor
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
 }
+```
 
--------------
-
+#### 2. Integer-based Smart Enum
+```C#
+// Use int as the key type - great for persistence in a database
 [SmartEnum<int>]
-public sealed partial class ProductGroup
+public partial class ProductGroup
 {
    public static readonly ProductGroup Fruits = new(1);
    public static readonly ProductGroup Vegetables = new(2);
 }
+```
 
--------------
-
+#### 3. Keyless Smart Enum (New in v7)
+```C#
+// No key type needed - useful for cases that don't require serialization
 [SmartEnum] 
-public sealed partial class SalesCsvImporterType 
+public partial class SalesCsvImporterType 
 { 
+   // Items don't need any key, just the instance itself
    public static readonly SalesCsvImporterType Daily = new(); 
    public static readonly SalesCsvImporterType Monthly = new(); 
 } 
 ```
 
-### What is implemented for you
+Key Points:
+- Mark your class with `[SmartEnum]` or `[SmartEnum<T>]` where `T` is your key type
+- Make the class `partial`
+- Define enum items as `public static readonly` fields
 
-Behind the scenes a Roslyn Source Generator generates additional code. Some of the features that are now available are ...
+## What is implemented for you
+
+### Basic Operations
 
 ```C#
-// A private constructor which takes the key "Groceries" and additional members (if we had any)
 [SmartEnum<string>]
-public sealed partial class ProductType
+public partial class ProductType
 {
-   public static readonly ProductType Groceries = new("Groceries");
-   ...
+    // The source generator creates a private constructor
+    public static readonly ProductType Groceries = new("Groceries");
+}
 
-------------
-
-// A property for iteration over all items
+// Enumeration over all defined items
 IReadOnlyList<ProductType> allTypes = ProductType.Items;
 
-------------
+// Value retrieval
+ProductType productType = ProductType.Get("Groceries");        // Get by key (throws if not found)
+ProductType productType = (ProductType)"Groceries";            // Same as above but by using a cast
+bool found = ProductType.TryGet("Groceries", out var productType);  // Safe retrieval (returns false if not found)
 
-// Getting the item with specific name, i.e. its key.
-// Throws UnknownEnumIdentifierException if the provided key doesn't belong to any item
-ProductType productType = ProductType.Get("Groceries");
+// Validation with detailed error information
+ValidationError? error = ProductType.Validate("Groceries", null, out ProductType? productType);
 
-// Alternatively, using an explicit cast (behaves the same as "Get")
-ProductType productType = (ProductType)"Groceries";
+// IParsable<T> (useful for Minimal APIs)
+bool parsed = ProductType.TryParse("Groceries", null, out ProductType? parsedType);
 
-------------
+// IFormattable (e.g. for numeric keys)
+string formatted = ProductGroup.Fruits.ToString("000", CultureInfo.InvariantCulture);  // "001"
 
-// the same as above but returns a bool instead of throwing an exception (dictionary-style)
-bool found = ProductType.TryGet("Groceries", out ProductType? productType);
+// IComparable
+int comparison = ProductGroup.Fruits.CompareTo(ProductGroup.Vegetables);
+bool isGreater = ProductGroup.Fruits > ProductGroup.Vegetables;  // Comparison operators
+```
 
-------------
+### Type Conversion and Equality
 
-// similar to TryGet but accepts `IFormatProvider` and returns a ValidationError instead of a boolean.
-ValidationError? validationError = ProductType.Validate("Groceries", null, out ProductType? productType);
-
-if (validationError is null)
-{
-    logger.Information("Product type {Type} found with Validate", productType);
-}
-else
-{
-    logger.Warning("Failed to fetch the product type with Validate. Validation error: {validationError}", validationError.ToString());
-}
-
-------------
-
-// implicit conversion to the type of the key
-string key = ProductType.Groceries; // "Groceries"
-
-------------
+```C#
+// Implicit conversion to key type
+string key = ProductType.Groceries;  // Returns "Groceries"
 
 // Equality comparison
 bool equal = ProductType.Groceries.Equals(ProductType.Groceries);
+bool equal = ProductType.Groceries == ProductType.Groceries;  // Operator overloading
+bool notEqual = ProductType.Groceries != ProductType.Housewares;
 
-------------
-
-// Equality comparison with '==' and '!='
-bool equal = ProductType.Groceries == ProductType.Groceries;
-bool notEqual = ProductType.Groceries != ProductType.Groceries;
-
-------------
-
-// Hash code
+// Methods inherited from Object
 int hashCode = ProductType.Groceries.GetHashCode();
+string key = ProductType.Groceries.ToString();  // Returns "Groceries"
 
-------------
-
-// 'ToString' implementation
-string key = ProductType.Groceries.ToString(); // "Groceries"
-
-------------
-
-ILogger logger = ...;
-
-// Switch-case (with "Action")
-productType.Switch(groceries: () => logger.Information("Switch with Action: Groceries"),
-                   housewares: () => logger.Information("Switch with Action: Housewares"));
-                   
-// Switch-case with parameter (Action<TParam>) to prevent closures
-productType.Switch(logger,
-                   groceries: static l => l.Information("Switch with Action: Groceries"),
-                   housewares: static l => l.Information("Switch with Action: Housewares"));
-
-// Switch case returning a value (Func<TResult>)
-var returnValue = productType.Switch(groceries: static () => "Switch with Func<T>: Groceries",
-                                     housewares: static () => "Switch with Func<T>: Housewares");
-
-// Switch case with parameter returning a value (Func<TParam, TResult>) to prevent closures
-var returnValue = productType.Switch(logger,
-                                     groceries: static l => "Switch with Func<T>: Groceries",
-                                     housewares: static l => "Switch with Func<T>: Housewares");
-
-// Map an item to another instance
-returnValue = productType.Map(groceries: "Map: Groceries",
-                              housewares: "Map: Housewares");
-------------
-
-// Implements IParsable<T> which is especially helpful with minimal apis.
-bool parsed = ProductType.TryParse("Groceries", null, out ProductType? parsedProductType);
-
-------------
-
-// Implements IFormattable if the underlyng type (like int) is an IFormattable itself.
-var formatted = ProductGroup.Fruits.ToString("000", CultureInfo.InvariantCulture); // 001
-
-------------
-
-// Implements IComparable and IComparable<T> if the key member type (like int) is an IComparable itself.
-var comparison = ProductGroup.Fruits.CompareTo(ProductGroup.Vegetables); // -1
-
-// Implements comparison operators (<,<=,>,>=) if the underlyng type (like int) has comparison operators itself.
-var isBigger = ProductGroup.Fruits > ProductGroup.Vegetables;       
+// TypeConverter
+var converter = TypeDescriptor.GetConverter(typeof(ProductType));
+string? keyStr = (string?)converter.ConvertTo(ProductType.Groceries, typeof(string));
+ProductType? converted = (ProductType?)converter.ConvertFrom("Groceries");
 ```
 
-Additionally, the source generator implements a `TypeConverter` which are used by some libraries/frameworks like JSON serialization or ASP.NET Core Model Binding.
+### Pattern Matching with Switch/Map
+
+All `Switch`/`Map` methods are exhaustive by default ensuring all cases are handled correctly.
 
 ```C#
-var typeConverter = TypeDescriptor.GetConverter(typeof(ProductType));
+ProductType productType = ProductType.Groceries;
 
-string? key = (string?)typeConverter.ConvertTo(ProductType.Groceries, typeof(string)); // "Groceries"
-ProductType? productType = (ProductType?)typeConverter.ConvertFrom("Groceries"); // ProductType.Groceries
+// Execute different actions based on the enum value (void return)
+productType.Switch(
+    groceries: () => Console.WriteLine("Processing groceries order"),
+    housewares: () => Console.WriteLine("Processing housewares order")
+);
+
+// Transform enum values into different types
+string department = productType.Switch(
+    groceries: () => "Food and Beverages",
+    housewares: () => "Home and Kitchen"
+);
+
+// Direct mapping to values
+// Direct mapping to values - clean and concise
+decimal discount = productType.Map(
+    groceries: 0.05m,    // 5% off groceries
+    housewares: 0.10m    // 10% off housewares
+);
+```
+
+For optimal performance Smart Enums provide overloads that prevent closures.
+
+```csharp
+ILogger logger = ...;
+
+// Prevent closures by passing the parameter as first method argument
+productType.Switch(logger,
+    groceries: static l => l.LogInformation("Processing groceries order"),
+    housewares: static l => l.LogInformation("Processing housewares order")
+);
+
+// Use a tuple to pass multiple values
+var context = (Logger: logger, OrderId: "123");
+
+productType.Switch(context,
+    groceries: static ctx => ctx.Logger.LogInformation("Processing groceries order {OrderId}", ctx.OrderId),
+    housewares: static ctx => ctx.Logger.LogInformation("Processing housewares order {OrderId}", ctx.OrderId)
+);
 ```
 
 ### Always-valid vs maybe-valid Smart Enum
@@ -244,7 +284,7 @@ Implementation of a *validatable* Smart Enum:
 
 ```C#
 [SmartEnum<string>(IsValidatable = true)]
-public sealed partial class OtherProductType
+public partial class OtherProductType
 {
    public static readonly OtherProductType Groceries = new("Groceries");
    public static readonly OtherProductType Housewares = new("Housewares");
@@ -263,19 +303,36 @@ productType.EnsureValid(); // throws InvalidOperationException
 
 The creation of invalid items is done by the method `CreateInvalidItem` which is implemented by the source generator. For more control, it is possible to provide own implementation. There are 2 important conditions:
 
-* The provided `key` must not be changed, so it becomes equal to a valid item. For example, don't change `"SomeValue"` to `"Groceries"`.
+* The provided `key` must not be changed, so it becomes equal to a valid item.
 * The second constructor argument `isValid` must always be `false`, i.e., don't try to make an invalid item to a valid one.
 
 ```C#
-[SmartEnum<string>(IsValidatable = true)]
-public sealed partial class OtherProductType
+[SmartEnum<int>(IsValidatable = true)]
+public partial class ProductGroup
 {
-   public static readonly OtherProductType Groceries = new("Groceries");
-   public static readonly OtherProductType Housewares = new("Housewares");
+   public static readonly ProductGroup Apple = new(1, "Apple");
+   public static readonly ProductGroup Orange = new(2, "Orange");
 
-   private static OtherProductType CreateInvalidItem(string key)
+   public string DisplayName { get; }
+   
+   private static ProductGroup CreateInvalidItem(int key)
    {
-      return new(key: key, isValid: false);
+      // Provide custom values for invalid items
+      return new(key, false, "Unknown product group");
+   }
+}
+```
+
+Use guard clause `EnsureValid()` to prevent invalid items from executing certain operations or `IsValid` to check whether the item is a valid one.
+
+```C#
+public class MyClass
+{
+   public void ProcessOrder(ProductGroup productGroup)
+   {
+      productGroup.EnsureValid(); // Throws InvalidOperationException if item is not valid
+
+      // Process the order...
    }
 }
 ```
@@ -321,16 +378,19 @@ The Smart Enums really shine when the enumeration item has to provide additional
 
 #### Custom fields and properties
 
-The `ProductType` from above has got an additional read-only property `RequiresFoodVendorLicense`. The value of this new property must be provided via the constructor.
+Smart Enums can have multiple properties and even reference other Smart Enums.
 
 ```C#
-[SmartEnum<string>]
-public sealed partial class ProductType
+[SmartEnum<int>]
+public partial class ProductGroup
 {
-   public static readonly ProductType Groceries = new("Groceries", requiresFoodVendorLicense: true);
-   public static readonly ProductType Housewares = new("Housewares", requiresFoodVendorLicense: false);
+   // The constructor is genereted according to defined fields and properties
+   public static readonly ProductGroup Apple = new(1, "Apple", ProductCategory.Fruits);
+   public static readonly ProductGroup Orange = new(2, "Orange", ProductCategory.Fruits);
 
-   public bool RequiresFoodVendorLicense { get; }
+   // Custom properties
+   public string DisplayName { get; }
+   public ProductCategory Category { get; }
 }
 ```
 
@@ -340,7 +400,7 @@ Adding a method, which provides the same behavior for all items, requires no spe
 
 ```C#
 [SmartEnum<string>]
-public sealed partial class ProductType
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -355,13 +415,13 @@ public sealed partial class ProductType
 If different items must provide different implementations, then we have (at least) 2 options:
 
 * using delegates (`Func<T>`, `Action`, etc.)
-* using derived private classes, i.e. via inheritance
+* via inheritance
 
 **Option 1: using delegates**
 
 ```C#
 [SmartEnum<string>]
-public sealed partial class ProductType
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries", DoForGroceries);
    public static readonly ProductType Housewares = new("Housewares", Empty.Action);
@@ -394,7 +454,7 @@ public partial class ProductType
       // do default stuff
    }
 
-   private sealed class HousewaresProductType : ProductType
+   private class HousewaresProductType : ProductType
    {
       public HousewaresProductType()
          : base("Housewares")
@@ -409,11 +469,57 @@ public partial class ProductType
 }
 ```
 
+### Nested Types
+
+**New in v8**: Smart Enums can be defined as nested classes.
+
+```csharp
+public partial class Container
+{
+    [SmartEnum<string>]
+    public partial class NestedProductType
+    {
+        public static readonly NestedProductType Basic = new("BASIC");
+        public static readonly NestedProductType Premium = new("PREMIUM");
+    }
+}
+```
+
+### Inheritance
+
+Smart Enums support inheritance
+
+```csharp
+[SmartEnum<string>]
+public partial class BaseProductType
+{
+   public static readonly BaseProductType Standard = new("Standard");
+   public static readonly BaseProductType Premium = new PremiumProductType();
+
+   protected virtual decimal GetDiscount() => 0m;
+   protected virtual string GetDescription() => "Standard product";
+
+   private sealed class PremiumProductType : BaseProductType
+   {
+      public PremiumProductType() : base("Premium") { }
+
+      protected override decimal GetDiscount() => 0.1m; // 10% discount
+      protected override string GetDescription() => "Premium product with special benefits";
+   }
+}
+
+// Usage with polymorphic behavior
+foreach (var product in BaseProductType.Items)
+{
+    Console.WriteLine($"{product.Key}: {product.GetDescription()}");
+}
+```
+
 ### Generic derived types
 
-Derived types of a Smart Enum can use generics.
+Smart Enums support generic derived types, enabling powerful type-safe specializations:
 
-```c#
+```csharp
 [SmartEnum<string>]
 public partial class Operator
 {
@@ -432,53 +538,31 @@ public partial class Operator
 }
 ```
 
-### Switch-case/Map
+### Base Class Support
 
-It is not possible to use the standard switch-case clause with non-constant values, so we need a replacement for that.
-The method `Switch` provides a pair of arguments for every item, i.e. if the `ProductType` has 2 items (`Groceries`, `Housewares`) then the method `Switch` will have 2 pairs of arguments. A Roslyn Analyzer ensures that all items are present in the method call exactly once.
+Smart Enums can inherit from regular classes to extend their functionality:
 
 ```csharp
-ProductType productType = ProductType.Groceries;
+public class SomeBaseClass
+{
+   public int Value { get; }
 
-// Switch-case with an Action
-// Prints "Switch with Action: Groceries"
-productType.Switch(groceries: () => Console.WriteLine("Switch with Action: Groceries"),
-                   housewares: () => Console.WriteLine("Switch with Action: Housewares"));
+   public SomeBaseClass(int value)
+   {
+      Value = value;
+   }
+}
 
-// Switch-case with a Func<T>
-var returnValue = productType.Switch(groceries: () => "Switch with Func<T>: Groceries",
-                                     housewares: () => "Switch with Func<T>: Housewares");
-
-// Prints "Switch with Func<T>: Groceries"
-Console.WriteLine(returnValue);
-
-// Map an item to another instance
-returnValue = productType.Map(groceries: "Map: Groceries",
-                              housewares: "Map: Housewares");
-
-// Prints "Map: Groceries"
-Console.WriteLine(returnValue);
+[SmartEnum<string>]
+public partial class EnumWithBaseClass : SomeBaseClass
+{
+   public static readonly EnumWithBaseClass Item1 = new("item 1", 42);
+}
 ```
 
-There are 2 other overloads to pass an argument to the delegates without creation of a closure. Use tuples, like `(ILogger Logger, string OtherParam)`, to provide more than one value to the delegates.
+## Customization
 
-```c#
-ILogger logger = ...;
-
-// Switch-case with an Action<TParam>
-productType.Switch(logger,
-                   groceries: static l => l.Information("Switch with Action: Groceries"),
-                   housewares: static l => l.Information("Switch with Action: Housewares"));
-
-// Switch case with a Func<TParam, TResult>
-returnValue = productType.Switch(logger,
-                                 groceries: static l => "Switch with Func<T>: Groceries",
-                                 housewares: static l => "Switch with Func<T>: Housewares");
-```
-
-## Customizing
-
-Thanks to Roslyn Source Generators, we can customize virtually anything. Following customization options are currently available.
+Smart Enums are highly customizable thanks to Roslyn Source Generators.
 
 ### Key member generation
 
@@ -491,7 +575,7 @@ Example: Let source generator generate field `private readonly string _name;` in
 [SmartEnum<string>(KeyMemberName = "_name",
                    KeyMemberAccessModifier = ValueObjectAccessModifier.Private,
                    KeyMemberKind = ValueObjectMemberKind.Field)]
-public sealed partial class ProductType
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -515,7 +599,7 @@ Although the constructor is implemented by the source generator, still, the argu
 
 ```C#
 [SmartEnum<string>]
-public sealed partial class ProductType
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -534,7 +618,7 @@ Additional fields and properties are passed to the method as well (see `DisplayN
 
 ```C#
 [SmartEnum<string>]
-public sealed partial class ProductType
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries", "Display name for groceries");
    public static readonly ProductType Housewares = new("Housewares", "Display name for housewares");
@@ -552,7 +636,7 @@ A *validatable* enum gets an additional parameter `bool isValid` which is an ind
 
 ```C#
 [SmartEnum<string>(IsValidatable = true)]
-public sealed partial class ProductType
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -583,7 +667,7 @@ The example below changes the comparer from `OrdinalIngoreCase` to `Ordinal`.
 ```C#
 [SmartEnum<string>]
 [ValueObjectKeyMemberEqualityComparer<ComparerAccessors.StringOrdinal, string>]
-public sealed partial class ProductType
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -621,7 +705,7 @@ ComparerAccessors.InvariantCultureIgnoreCase
 ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or ComparerAccessors.Default<int>
 ```
 
-### Custom comparer
+### Custom Comparer
 
 Use `ValueObjectKeyMemberComparerAttribute<TComparerAccessor, TMember>` to specify a comparer. Use one of the predefined `ComparerAccessors` or implement a new one (see below).
 
@@ -630,7 +714,7 @@ Use `ValueObjectKeyMemberComparerAttribute<TComparerAccessor, TMember>` to speci
 ```C#
 [SmartEnum<string>]
 [ValueObjectKeyMemberComparer<ComparerAccessors.StringOrdinal, string>]
-public sealed partial class ProductType
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -668,13 +752,13 @@ ComparerAccessors.InvariantCultureIgnoreCase
 ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or ComparerAccessors.Default<int>
 ```
 
-### Skip implementation of `IComparable`/`IComparable<T>`
+### Implementation of `IComparable`/`IComparable<T>`
 
 Use `SmartEnumAttribute<T>` to set `SkipIComparable` to `true` to disable the implementation of `IComparable` and `IComparable<T>`.
 
 ```c#
 [SmartEnum<int>(SkipIComparable = true)]
-public sealed partial class ProductGroup
+public partial class ProductGroup
 {
 ```
 
@@ -685,41 +769,41 @@ Set the property to `OperatorsGeneration.DefaultWithKeyTypeOverloads` to generat
 
 ```c#
 [SmartEnum<int>(ComparisonOperators = OperatorsGeneration.None)]
-public sealed partial class ProductGroup
+public partial class ProductGroup
 {
 ```
 
-### Skip implementation of `IParsable<T>`
+### Implementation of `IParsable<T>`
 
 Use `SmartEnumAttribute<T>` to set `SkipIParsable` to `true` to disable the implementation of `IParsable<T>`.
 
 ```c#
 [SmartEnum<int>(SkipIParsable = true)]
-public sealed partial class ProductGroup
+public partial class ProductGroup
 {
 ```
 
-### Skip implementation of `IFormattable`
+### Implementation of `IFormattable`
 
 Use `SmartEnumAttribute<T>` to set `SkipIFormattable` to `true` to disable the implementation of `IFormattable`.
 
 ```c#
 [SmartEnum<int>(SkipIFormattable = true)]
-public sealed partial class ProductGroup
+public partial class ProductGroup
 {
 ```
 
-### Skip implementation of `ToString`
+### Implementation of `ToString`
 
 Use `SmartEnumAttribute<T>` to set `SkipToString` to `true` to disable the implementation of the method `ToString()`.
 
 ```c#
 [SmartEnum<int>(SkipToString = true)]
-public sealed partial class ProductGroup
+public partial class ProductGroup
 {
 ```
 
-### Convert from/to non-key type
+### Conversion from/to non-key type
 
 With `ValueObjectFactoryAttribute<T>` you can implement additional methods to be able to convert an item from/to type `T`.
 This conversion can be one-way (`T` -> Smart Enum) or two-way (`T` <-> Smart Enum).
@@ -730,7 +814,7 @@ Example: Given is an `int`-based Smart Enum `MyEnum`.
 
 ```csharp
 [SmartEnum<int>]
-public sealed partial class MyEnum
+public partial class MyEnum
 {
    public static readonly MyEnum Item1 = new(1);
 }
@@ -742,7 +826,7 @@ By applying `ValueObjectFactoryAttribute<string>` the source generator adds the 
 ```csharp
 [SmartEnum<int>]
 [ValueObjectFactory<string>]
-public sealed partial class MyEnum
+public partial class MyEnum
 {
    public static readonly MyEnum Item1 = new(1);
 
@@ -765,7 +849,7 @@ Two-way conversion is required if the type `T` must be used for serialization/de
 ```csharp
 [SmartEnum<int>]
 [ValueObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)]
-public sealed partial class EnumWithFactory
+public partial class EnumWithFactory
 {
    public static readonly EnumWithFactory Item1 = new(1);
    public static readonly EnumWithFactory Item2 = new(2);
@@ -798,7 +882,7 @@ Use `ValueObjectMemberIgnoreAttribute` to hide a member.
 
 ```c#
 [SmartEnum<string>]
-public sealed partial class ProductType
+public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
@@ -809,14 +893,19 @@ public sealed partial class ProductType
 }
 ```
 
-## JSON serialization
+## Framework Integration
 
-Depending on the concrete JSON library you use, you need a different Nuget package:
+Smart Enums seamlessly integrate with popular .NET frameworks and libraries. This section covers integration with JSON serialization, MessagePack, ASP.NET Core, and Entity Framework Core.
 
-* For `System.Text.Json`: [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)
-* For `Newtonsoft.Json`: [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
+### JSON Serialization
 
-There are 2 options to make the Smart Enums *JSON convertible*.
+Smart Enums support both major JSON serialization libraries in .NET:
+
+#### Required Packages
+* System.Text.Json: [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)
+* Newtonsoft.Json: [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
+
+You have two options for enabling JSON serialization:
 
 ### Option 1: Make project with Smart Enums depend on corresponding Nuget package
 
@@ -867,11 +956,14 @@ var webHost = new HostBuilder()
                })
 ```
 
-## MessagePack serialization
+### MessagePack Serialization
 
-* Required nuget package: [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)
+MessagePack is a fast and compact binary serialization format. Smart Enums provide full support for MessagePack serialization.
 
-There are 2 options to make the Smart Enums *MessagePack serializable*.
+#### Required Package
+[![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)
+
+You have two options for enabling MessagePack serialization:
 
 ### Option 1: Make project with Smart Enums depend on Nuget package
 
@@ -898,21 +990,22 @@ var bytes = MessagePackSerializer.Serialize(productType, options, CancellationTo
 var deserializedproductType = MessagePackSerializer.Deserialize<ProductType>(bytes, options, CancellationToken.None);
 ```
 
-## Support for Minimal Api Parameter Binding and ASP.NET Core Model Binding
+## ASP.NET Core Integration
 
-Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)
+For seamless integration with ASP.NET Core we need both, JSON serialization and model binding support.
 
-Having *JSON convertible* Smart Enums is just half of the equation. If a value is received as a query string parameter, then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e., conversion from query string or route parameter to a Smart Enum, there is model validation as well.
-
-> See section [Convert from/to non-key type](#convert-fromto-non-key-type) to improve model binding by adding a new factory method that converts a Smart Enum from a `string`.
+> **Tip**: See [Convert from/to non-key type](#convert-fromto-non-key-type) to customize model binding behavior by implementing string conversion methods.
 
 ### Minimal Api
 
-The parameter binding of Minimal Apis in .NET 7 is still quite primitive in comparison to the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A Smart Enum implements `TryParse` (interface `IParsable<T>`) by default, so it can be used with Minimal Apis without any changes.  
+The parameter binding of Minimal APIs is not as capable as the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A Smart Enum implements `TryParse` (interface `IParsable<T>`) if the key implements `IParsable<T>`, so it can be used with Minimal Apis without any changes.  
 
-At the moment, all means (i.e. `TryParse` and `BindAsync`) doesn't allow to pass custom validation errors to be returned to the client. The only information we can pass is an indication whether the parameter could be bound or not.
+At the moment, all means (i.e. `TryParse` and `BindAsync`) doesn't allow to pass custom validation errors to be returned to the client. The only information we can pass is an indication (i.e. a `bool`) whether the parameter could be bound or not.
 
 ### ASP.NET Core MVC (Controllers)
+
+**Required Package**
+[![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)
 
 ASP.NET MVC gives us more control during model binding. For example, if we expect from client a `ProductType` and receive the (invalid) value `SomeValue`, then the ASP.NET Core `ModelState` must become invalid. In this case we can reject (or let [ApiControllerAttribute](https://docs.microsoft.com/en-us/aspnet/core/web-api/?#apicontroller-attribute) reject) the request.
 
@@ -939,16 +1032,33 @@ var webHost = new HostBuilder()
               })
 ```
 
-## Support for Entity Framework Core
+#### Model Binding Configuration Options
 
-Optional nuget packages:  
+The `ValueObjectModelBinderProvider` supports several configuration options to customize how Smart Enums are handled during model binding:
+
+```csharp
+// Configure with custom options
+var provider = new ValueObjectModelBinderProvider(
+    trimStringBasedEnums: true,  // Default: true
+    skipBindingFromBody: true    // Default: true
+);
+```
+
+- **trimStringBasedEnums**: When true (default), automatically trims whitespace from string values before doing lookup.
+- **skipBindingFromBody**: When true (default), skips model binding for values coming from request body, allowing the JSON serializer to handle the conversion instead.
+
+### Entity Framework Core Integration
+
+Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, EF Core can convert a Smart Enum (like `ProductType`) to and from a primitive type (like `string`) when persisting the data and when reading the value from database.
+
+Choose the package that matches your EF Core version:
+
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore6](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore6.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore6)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)
 
-
-Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, EF Core can convert a Smart Enum (like `ProductType`) to and from a primitive type (like `string`) when persisting the data and when reading the value from database.
+You have three options for setting up EF Core integration:
 
 ### Option 1: Manual registration of the ValueConverter
 
@@ -1021,7 +1131,31 @@ services
                                                                                })
 ```
 
-## Logging (v6.1.0 or higher)
+## Performance Optimizations
+
+### FrozenDictionary in .NET 8+
+
+When running on .NET 8 or higher, Smart Enums automatically use `FrozenDictionary` for internal lookups, providing better performance compared to regular dictionaries.
+
+### ReadOnlySpan Support in .NET 9+
+
+String-based Smart Enums in .NET 9+ support `ReadOnlySpan<char>` operations for improved performance:
+
+```csharp
+[SmartEnum<string>]
+public partial class ProductType
+{
+    public static readonly ProductType Groceries = new("Groceries");
+    
+    // In .NET 9+, you can use ReadOnlySpan<char> for lookups
+    public static bool TryGet(ReadOnlySpan<char> key, out ProductType? item)
+    {
+        ...
+    }
+}
+```
+
+## Logging
 
 Logging can be activated in the csproj-file. Define the property `ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath` pointing to an existing(!) folder (like `C:\temp\`). You can provide a file name (like `samples_logs.txt`) which is being used as a template for creation of a unique log file name like `samples_logs_20230322_220653_19c0d6c18ec14512a1acf97621912abb.txt`.
 
@@ -1047,6 +1181,80 @@ If the logger throws an exception, for example due to insufficient file system a
 ## Real-world use cases and ideas
 
 I started to write down some examples I used in the past to show the developers the benefits of value objects and smart enums.
+
+### Shipping Method
+
+A common e-commerce requirement is handling different shipping methods, each with their own pricing rules and delivery estimates. Smart Enums can elegantly model this without conditional logic:
+
+```csharp
+[SmartEnum<string>]
+public partial class ShippingMethod
+{
+   public static readonly ShippingMethod Standard = new(
+      "STANDARD",
+      basePrice: 5.99m,
+      weightMultiplier: 0.5m,
+      estimatedDays: 5,
+      requiresSignature: false);
+
+   public static readonly ShippingMethod Express = new(
+      "EXPRESS",
+      basePrice: 15.99m,
+      weightMultiplier: 0.75m,
+      estimatedDays: 2,
+      requiresSignature: true);
+
+   public static readonly ShippingMethod NextDay = new(
+      "NEXT_DAY",
+      basePrice: 29.99m,
+      weightMultiplier: 1.0m,
+      estimatedDays: 1,
+      requiresSignature: true);
+
+   private readonly decimal _basePrice;
+   private readonly decimal _weightMultiplier;
+   private readonly int _estimatedDays;
+
+   public bool RequiresSignature { get; }
+
+   public decimal CalculatePrice(decimal orderWeight)
+   {
+      return _basePrice + (orderWeight * _weightMultiplier);
+   }
+
+   public DateTime GetEstimatedDeliveryDate()
+   {
+      return DateTime.Today.AddDays(_estimatedDays);
+   }
+}
+```
+
+Usage example:
+```csharp
+public class OrderProcessor
+{
+    public OrderSummary ProcessOrder(Order order, ShippingMethod shipping)
+    {
+        var shippingCost = shipping.CalculatePrice(order.Weight);
+        var deliveryDate = shipping.GetEstimatedDeliveryDate();
+        
+        return new OrderSummary
+        {
+            OrderTotal = order.SubTotal + shippingCost,
+            EstimatedDelivery = deliveryDate,
+            RequiresSignature = shipping.RequiresSignature,
+            ShippingCost = shippingCost
+        };
+    }
+}
+```
+
+This example demonstrates how Smart Enums can eliminate conditional logic by properly modeling domain concepts:
+
+1. Each shipping method encapsulates its pricing rules through properties
+2. Business logic is simplified by using declarative properties instead of switch statements
+3. Adding new shipping methods only requires defining their properties
+
 
 ### CSV-Importer-Type
 
@@ -1131,7 +1339,7 @@ As an alternative to `switch-case`, we can move the *parts* that differ to a Sma
 
 ```csharp
 [SmartEnum<string>(KeyMemberName = "Name")]
-public sealed partial class SalesCsvImporterType
+public partial class SalesCsvImporterType
 {
    // Constructor is generated according to fields and properties of the smart enum.
    // This prevents "forgetting" to provide values to members.
