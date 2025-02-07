@@ -392,7 +392,7 @@ By default, the source generator is using the default implementation of `Equals`
 
 Use `ValueObjectKeyMemberEqualityComparerAttribute<TComparerAccessor, TMember>` to define an equality comparer for comparison of key members and for computation of the hash code. Use one of the predefined `ComparerAccessors` or implement a new one (see few sections below).
 
-The example below changes the comparer from `OrdinalIngoreCase` to `Ordinal`.
+The example below changes the comparer from `OrdinalIgnoreCase` to `Ordinal`.
 
 ```C#
 [ValueObject<string>]
@@ -471,7 +471,7 @@ A custom implementation of `IComparer<T>` can be defined on simple value objects
 
 > Please note that this section is about implementation of `IComparable<T>` and `IComparer<T>`. Don't confuse the `IComparer<T>` with `IEqualityComparer<T>` which is being used for equality comparison and the computation of the hash code.
 
-Use `ValueObjectKeyMemberComparerAttribute` to specify a comparer. Use one of the predefined `ComparerAccessors` of implement a new one (see below).
+Use `ValueObjectKeyMemberComparerAttribute` to specify a comparer. Use one of the predefined `ComparerAccessors` or implement a new one (see below).
 
 ```C#
 [ValueObject<string>]
@@ -1279,7 +1279,7 @@ POST api/enddate
 returns "2023-04-05"
 ```
 
-### (Always-positive) Amount<a id='always-positiv-amount'></a>
+### (Always-positive) Amount<a id='always-positive-amount'></a>
 
 Value objects are excellent for checking some kind of invariants. In one of my use cases I had to perform a calculation of moderate complexity and the result and all partial results must always be positive.
 We could use a plain `decimal` and check the (partial) result after every(!) arithmetic operation, but it requires more code and is difficult to read and to maintain. Instead, we switched from decimal to a `readonly struct Amount` which checks the invariant automatically.
