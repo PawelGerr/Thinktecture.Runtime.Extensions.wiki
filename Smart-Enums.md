@@ -9,7 +9,7 @@
     * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
     * [Always-valid vs maybe-valid Smart Enum](#always-valid-vs-maybe-valid-smart-enum)
     * [Abstract Static Members](#make-use-of-abstract-static-members)
-    * [Custom Fields and Properties](#custom-fields-properties-and-methods)
+    * [Custom Fields, Properties and Methods](#custom-fields-properties-and-methods)
     * [Nested Types](#nested-types)
     * [Inheritance](#inheritance)
     * [Generic Derived Types](#generic-derived-types)
@@ -1386,7 +1386,7 @@ csvReader.ReadHeader();
 while (csvReader.Read())
 {
    var articleId = csvReader.GetField<int>(type.ArticleIdIndex);
-   var volume = csvReader.GetField<decimal>(type.SalesVolumeIndex);
+   var volume = csvReader.GetField<decimal>(type.VolumeIndex);
    var dateTime = type.GetDateTime(csvReader);
 
    logger.Information("CSV ({Type}): Article-Id={Id}, DateTime={DateTime}, Volume={Volume}", type, articleId, dateTime, volume);
