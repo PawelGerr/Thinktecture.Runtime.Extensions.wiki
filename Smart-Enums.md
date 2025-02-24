@@ -657,6 +657,7 @@ public partial class ProductType
 ### Custom equality comparer
 
 By default, the source generator is using the default implementation of `Equals` and `GetHashCode`, except for `strings`. If the key member is a `string`, then the source generator is using `StringComparer.OrdinalIgnoreCase`.
+Additionally, the analyzer will warn you if you don't provide an equality comparer for a string-based value object.
 
 > The reason strings are not using default implementation is, because I encountered very few use cases where the comparison must be performed case-sensitive. Most often, case-sensitive string comparisons are bugs because the developers have forgotten to pass appropriate (case-insensitive) comparer.
 

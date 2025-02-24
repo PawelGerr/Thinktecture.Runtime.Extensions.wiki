@@ -527,9 +527,10 @@ public readonly partial struct OpenEndDate
 
 ### Custom equality comparer
 
-By default, the source generator is using the default implementation of `Equals` and `GetHashCode` for all *assignable* properties and fields, except for `strings`. If the member is a `string`, then the source generator is using `StringComparer.OrdinalIgnoreCase`.
+By default, the source generator is using the default implementation of `Equals` and `GetHashCode` for all *assignable* properties and fields, except for `strings`.
 
-> The reason strings are not using default implementation is, because I encountered very few use cases where the comparison must be performed case-sensitive. Case-sensitive string comparisons, encountered in the past, were almost all bugs because the developers have forgotten to pass appropriate (case-insensitive) comparer.
+If the member is a `string`, then the source generator is using `StringComparer.OrdinalIgnoreCase`.
+Additionally, the analyzer will warn you if you don't provide an equality comparer for a string-based value object.
 
 #### Equality comparison of simple value objects 
 
@@ -572,6 +573,17 @@ public sealed partial class Boundary
 
    [ValueObjectMemberEqualityComparer<ComparerAccessors.Default<decimal>, decimal>]
    public decimal Upper { get; }
+}
+```
+
+For complex value objects, you can also customize the string comparison behavior using the `DefaultStringComparison` property:
+
+```csharp
+[ComplexValueObject(DefaultStringComparison = StringComparison.CurrentCulture)]
+public partial class MyValueObject
+{
+    public string Property1 { get; }
+    public string Property2 { get; }
 }
 ```
 
