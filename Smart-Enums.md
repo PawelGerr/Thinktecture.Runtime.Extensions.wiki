@@ -412,12 +412,44 @@ public partial class ProductType
 }
 ```
 
-If different items must provide different implementations, then we have (at least) 2 options:
+If different items must provide different implementations, then we have (at least) 3 options:
 
+* using the `GenerateDelegateAttribute`
 * using delegates (`Func<T>`, `Action`, etc.)
 * via inheritance
 
-**Option 1: using delegates**
+**Option 1: using GenerateDelegateAttribute**
+
+The `GenerateDelegateAttribute` provides a clean way to implement item-specific behavior without manually managing delegates:
+
+```C#
+[SmartEnum<string>]
+public partial class ProductType
+{
+   public static readonly ProductType Groceries = new("Groceries", DoForGroceries);
+   public static readonly ProductType Housewares = new("Housewares", DoForHousewares);
+
+   [GenerateDelegate]
+   public partial void Do();
+
+   private static void DoForGroceries()
+   {
+      // Implementation for Groceries
+   }
+
+   private static void DoForHousewares()
+   {
+      // Implementation for Housewares
+   }
+}
+```
+
+The source generator will automatically:
+1. Create a private delegate field
+2. Assign the field with method/delegate passed to the constructor
+3. Implement the partial method to call the delegate
+
+**Option 2: using delegates**
 
 ```C#
 [SmartEnum<string>]
@@ -440,7 +472,7 @@ public partial class ProductType
 }
 ```
 
-**Option 2: inheritance**
+**Option 3: inheritance**
 
 ```C#
 [SmartEnum<string>]
@@ -1351,8 +1383,8 @@ public partial class SalesCsvImporterType
    public int VolumeIndex { get; }
 
    // Alternative: use inheritance instead of delegate to have different implementations for different types
-   private readonly Func<CsvReader, DateTime> _getDateTime;
-   public DateTime GetDateTime(CsvReader csvReader) => _getDateTime(csvReader);
+   [GenerateDelegate]
+   public partial DateTime GetDateTime(CsvReader csvReader);
 
    private static DateTime GetDateTimeForDaily(CsvReader csvReader)
    {
