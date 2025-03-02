@@ -414,13 +414,13 @@ public partial class ProductType
 
 If different items must provide different implementations, then we have (at least) 3 options:
 
-* using the `GenerateDelegateAttribute`
+* using the `UseDelegateFromConstructorAttribute`
 * using delegates (`Func<T>`, `Action`, etc.)
 * via inheritance
 
-**Option 1: using GenerateDelegateAttribute**
+**Option 1: using UseDelegateFromConstructorAttribute**
 
-The `GenerateDelegateAttribute` provides a clean way to implement item-specific behavior without manually managing delegates:
+The `UseDelegateFromConstructorAttribute` provides a clean way to implement item-specific behavior without manually managing delegates:
 
 ```C#
 [SmartEnum<string>]
@@ -429,7 +429,7 @@ public partial class ProductType
    public static readonly ProductType Groceries = new("Groceries", DoForGroceries);
    public static readonly ProductType Housewares = new("Housewares", DoForHousewares);
 
-   [GenerateDelegate]
+   [UseDelegateFromConstructor]
    public partial void Do();
 
    private static void DoForGroceries()
@@ -1383,7 +1383,7 @@ public partial class SalesCsvImporterType
    public int VolumeIndex { get; }
 
    // Alternative: use inheritance instead of delegate to have different implementations for different types
-   [GenerateDelegate]
+   [UseDelegateFromConstructor]
    public partial DateTime GetDateTime(CsvReader csvReader);
 
    private static DateTime GetDateTimeForDaily(CsvReader csvReader)
