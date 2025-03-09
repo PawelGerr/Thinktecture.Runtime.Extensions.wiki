@@ -1303,7 +1303,56 @@ modelBuilder.AddValueObjectConverters(
                                                  });
 ```
 
-### Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`
+### Option 3: Registration of the ValueConverter via extension method for `EntityTypeBuilder`
+
+You can also configure value converters at the entity level using the `AddValueObjectConverters` extension method on `EntityTypeBuilder`. This approach allows you to apply value converters only to specific entities.
+
+```C#
+public class ProductsDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      base.OnModelCreating(modelBuilder);
+
+      modelBuilder.Entity<Product>(builder =>
+      {
+         builder.HasKey(p => p.Id);
+         
+         // Apply value converters to all Smart Enums and Value Objects in this entity
+         builder.AddValueObjectConverters();
+      });
+   }
+}
+```
+
+You can customize the conversion behavior with additional parameters:
+
+```C#
+builder.AddValueObjectConverters(
+    validateOnWrite: true,                // Validate values before writing to database (validatable Smart Enum only)
+    useConstructorForRead: true,          // Use constructor instead of factory method when reading
+    addConvertersForOwnedTypes: true,     // Apply to owned entities recursively
+    configureEnumsAndKeyedValueObjects: property =>
+    {
+        if (property.ClrType == typeof(ProductType))
+            property.SetMaxLength(20);
+    });
+```
+
+This method is also available for owned entities through the `OwnedNavigationBuilder`:
+
+```C#
+modelBuilder.Entity<Order>(builder =>
+{
+    builder.OwnsOne(o => o.ShippingAddress, addressBuilder =>
+    {
+        // Apply value converters to all Smart Enums and Value Objects in this owned entity
+        addressBuilder.AddValueObjectConverters();
+    });
+});
+```
+
+### Option 4: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`
 
 The other options is to use the extension method `UseValueObjectValueConverter` for the `DbContextOptionsBuilder`.
 
