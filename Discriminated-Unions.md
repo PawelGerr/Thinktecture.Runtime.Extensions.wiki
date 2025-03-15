@@ -437,3 +437,5 @@ var description = district.Switch(
 logger.Information(description);
 ```
 
+If the `Jurisdiction` must be serialized as JSON then it requires a custom JSON converter.
+The converter needs to know the type of the object to be serialized. This can be achieved by using a [Smart Enum as a discriminator (JurisdictionJsonConverter)](./Smart-Enums.md#discriminator-in-a-json-converter).
