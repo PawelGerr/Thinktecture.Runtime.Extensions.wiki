@@ -17,6 +17,9 @@
     * [Basic implementation](#basic-implementation)
     * [Advanced scenarios](#advanced-scenarios)
     * [Integration with value objects](#integration-with-value-objects)
+* [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
+  * [Jurisdiction](#jurisdiction)
+
 
 ## Introduction
 
@@ -339,5 +342,98 @@ public partial class Animal
 
 // Both Dog and Cat get value object features
 var dog = Animal.Dog.Create("Rover");
+```
+
+## Real-world use cases and ideas
+
+Here are some examples I used in the past to show the developers the benefits of discriminated unions.
+
+### Jurisdiction
+
+Combination of value objects and union types.
+Jurisdictions can be a country, a federal state or a district. The `Unknown` type is used to represent an unknown jurisdiction.
+
+```csharp
+[Union]
+public abstract partial class Jurisdiction
+{
+   [ValueObject<string>(KeyMemberName = "IsoCode")]
+   [ValueObjectKeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison
+   [ValueObjectKeyMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
+   public partial class Country : Jurisdiction
+   {
+      static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref string isoCode)
+      {
+         if (string.IsNullOrWhiteSpace(isoCode))
+         {
+            validationError = new ValidationError("ISO code is required.");
+            isoCode = string.Empty;
+            return;
+         }
+
+         isoCode = isoCode.Trim();
+
+         if (isoCode.Length != 2)
+            validationError = new ValidationError("ISO code must be exactly 2 characters long.");
+      }
+   }
+
+   /// <summary>
+   /// Let's assume that the federal state is represented by an number.
+   /// </summary>
+   [ValueObject<int>(KeyMemberName = "Number")]
+   public partial class FederalState : Jurisdiction;
+
+   [ValueObject<string>(KeyMemberName = "Name")]
+   [ValueObjectKeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison
+   [ValueObjectKeyMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
+   public partial class District : Jurisdiction;
+
+   /// <summary>
+   /// The complex type adds appropriate equality comparison(i.e. it checks for type only).
+   /// </summary>
+   [ComplexValueObject]
+   public partial class Unknown : Jurisdiction
+   {
+      public static readonly Unknown Instance = new();
+   }
+}
+```
+
+Usage:
+
+```csharp
+// Creating different jurisdictions
+var district = Jurisdiction.District.Create("District 42");
+var country = Jurisdiction.Country.Create("DE");
+var unknown = Jurisdiction.Unknown.Instance;
+
+// Comparing jurisdictions
+var district42 = Jurisdiction.District.Create("DISTRICT 42");
+logger.Information("district == district42: {IsEqual}", district == district42); // true
+
+var district43 = Jurisdiction.District.Create("District 43");
+logger.Information("district == district43: {IsEqual}", district == district43); // false
+
+logger.Information("unknown == Jurisdiction.Unknown.Instance: {IsEqual}", unknown == Jurisdiction.Unknown.Instance); // true
+      
+// Validation examples
+try
+{
+   var invalidJuristiction = Jurisdiction.Country.Create("DEU"); // Throws ValidationException
+}
+catch (ValidationException ex)
+{
+   logger.Information(ex.Message); // "ISO code must be exactly 2 characters long."
+}
+
+var description = district.Switch(
+   country: c => $"Country: {c}",
+   federalState: s => $"Federal state: {s}",
+   district: d => $"District: {d}",
+   unknown: _ => "Unknown"
+);
+
+logger.Information(description);
 ```
 

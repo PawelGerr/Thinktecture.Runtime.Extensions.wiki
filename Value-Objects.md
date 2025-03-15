@@ -36,8 +36,10 @@
     * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
 * [Logging](#logging)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
-  * [Open-ended End Date](#open-ended-end-date)
-  * [(Always-positive) Amount](#always-positive-amount)
+    * [Open-ended End Date](#open-ended-end-date)
+    * [Period](#period)
+    * [(Always-positive) Amount](#always-positive-amount)
+    * [Jurisdiction](#jurisdiction)
 
 This library provides an easy way for implementation of simple and complex **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developers through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
@@ -217,6 +219,7 @@ public partial class ISBN
 After implementing a value object, the source generator provides the following functionality:
 
 1. Creation and Validation
+
 ```csharp
 // Using Create (throws ValidationException if invalid)
 var percentage = Percentage.Create(75.5m);    // Success: 75.50%
@@ -237,6 +240,7 @@ if (error != null)
 ```
 
 2. Type Conversion
+
 ```csharp
 // Explicit conversion from underlying type
 var temp = (Temperature)25.0m;
@@ -247,6 +251,7 @@ decimal tempValue = temp;                // 25.0m
 ```
 
 3. Equality and Comparison
+
 ```csharp
 var temp1 = Temperature.Create(20.0m);
 var temp2 = Temperature.Create(20.0m);
@@ -262,6 +267,7 @@ bool isCoolerOrSame = temp1 <= temp2;    // true
 ```
 
 4. String Formatting
+
 ```csharp
 // ToString implementation
 Console.WriteLine(percentage);            // "75.50"
@@ -272,6 +278,7 @@ var formatted = percentage.ToString("0.0", CultureInfo.InvariantCulture); // "75
 ```
 
 5. Parsing (useful for ASP.NET Core binding)
+
 ```csharp
 // TryParse implementation
 bool success = Temperature.TryParse("25.5", null, out var parsedTemp);
@@ -281,6 +288,7 @@ var temp = Temperature.Parse("25.5", null);
 ```
 
 6. Default Values for Structs
+
 ```csharp
 // Static Empty property (can be renamed) is generated if AllowDefaultStructs is set to true
 var zero = Percentage.Empty;              // 0.00%
@@ -288,6 +296,7 @@ var defaultTemp = default(Temperature);   // Same as Temperature.Empty
 ```
 
 The source generator also implements other interfaces and functionality based on the underlying type:
+
 - Type conversion operators
 - Arithmetic operators
 - Hash code generation
@@ -342,6 +351,7 @@ public partial class Boundary
 The source generator provides the following functionality:
 
 1. Creation and Validation
+
 ```csharp
 // Using Create (throws ValidationException if invalid)
 var boundary = Boundary.Create(lower: 1.234m, upper: 2.567m);  // Rounds to (1.23, 2.57)
@@ -361,6 +371,7 @@ if (error != null)
 ```
 
 2. Equality Comparison
+
 ```csharp
 var boundary1 = Boundary.Create(lower: 1, upper: 2);
 var boundary2 = Boundary.Create(lower: 1, upper: 2);
@@ -374,6 +385,7 @@ bool sameHash = boundary1.GetHashCode() == boundary2.GetHashCode();  // true
 ```
 
 3. String Representation
+
 ```csharp
 // ToString implementation
 Console.WriteLine(boundary1);  // "{ Lower = 1, Upper = 2 }"
@@ -382,6 +394,7 @@ Console.WriteLine(boundary1);  // "{ Lower = 1, Upper = 2 }"
 ## Validation
 
 Value objects provide built-in validation through the `ValidateFactoryArguments` method. This method is called when creating instances and allows you to:
+
 - Validate input values
 - Normalize data (e.g., trim strings, round numbers)
 - Return descriptive error messages
@@ -502,7 +515,7 @@ Example: Let source generator generate property `public DateOnly Date { get; }` 
 [ValueObject<DateOnly>(KeyMemberName = "Date",
                        KeyMemberAccessModifier = ValueObjectAccessModifier.Public,
                        KeyMemberKind = ValueObjectMemberKind.Property)]
-public readonly partial struct EndDate
+public readonly partial struct OpenEndDate
 {
 }
 ```
@@ -510,8 +523,8 @@ public readonly partial struct EndDate
 Example of custom implementation:
 
 ```csharp
-[ValueObject<DateOnly>(SkipKeyMember = true,      // We implement the key member "Date" ourselves
-                       KeyMemberName = "Date")]   // Source Generator needs to know the name we've chosen
+[ValueObject<DateOnly>(SkipKeyMember = true,            // We implement the key member "Date" ourselves
+                       KeyMemberName = nameof(Date))]   // Source Generator needs to know the name we've chosen
 public readonly partial struct OpenEndDate
 {
    private readonly DateOnly? _date;
@@ -532,7 +545,7 @@ By default, the source generator is using the default implementation of `Equals`
 If the member is a `string`, then the source generator is using `StringComparer.OrdinalIgnoreCase`.
 Additionally, the analyzer will warn you if you don't provide an equality comparer for a string-based value object.
 
-#### Equality comparison of simple value objects 
+#### Equality comparison of simple value objects
 
 Use `ValueObjectKeyMemberEqualityComparerAttribute<TComparerAccessor, TMember>` to define an equality comparer for comparison of key members and for computation of the hash code. Use one of the predefined `ComparerAccessors` or implement a new one.
 
@@ -904,6 +917,7 @@ public readonly partial struct Amount
 ```
 
 Available operator modes:
+
 - `None`: Operator not generated
 - `Default`: Standard operators between value objects
 - `DefaultWithKeyTypeOverloads`: Also generates operators with key member type (e.g., `Amount + decimal`)
@@ -980,6 +994,7 @@ Simple value objects can control how they convert to and from their key member t
 * `UnsafeConversionToKeyMemberType`: Controls conversion from reference type value object to value type key member (default: `Explicit`)
 
 Each property can be set to:
+
 * `None`: No conversion operator is generated
 * `Implicit`: Generates an implicit conversion operator
 * `Explicit`: Generates an explicit conversion operator requiring a cast
@@ -1063,6 +1078,7 @@ public partial class Boundary
 ```
 
 Usage examples:
+
 ```csharp
 var boundary1 = Boundary.Parse("1.5:2.5", null);   // Success: Lower=1.5, Upper=2.5
 var boundary2 = Boundary.Parse("invalid", null);   // Fails: Invalid format
@@ -1169,7 +1185,7 @@ Required nuget package: [![Thinktecture.Runtime.Extensions.AspNetCore](https://i
 
 Having *JSON convertible* value objects is just half of the equation. If a value of a simple value object is received as a query parameter, then there is no JSON conversion in play but *ASP.NET Core Model Binding*. Besides model binding, i.e., conversion from query string to a value object, there is model validation as well.
 
-> ASP.NET Core Model Binding is for simple value objects only and for complex objects with `ValueObjectFactoryAttribute<string>` (see section [Custom Type Conversion](#custom-type-conversion)). A complex value object has more than 1 property/field, so, deserialization (without `ValueObjectFactoryAttribute<string>`) from a `string` to 2+ members is a case for JSON (de)serialization. 
+> ASP.NET Core Model Binding is for simple value objects only and for complex objects with `ValueObjectFactoryAttribute<string>` (see section [Custom Type Conversion](#custom-type-conversion)). A complex value object has more than 1 property/field, so, deserialization (without `ValueObjectFactoryAttribute<string>`) from a `string` to 2+ members is a case for JSON (de)serialization.
 
 ### Minimal Api
 
@@ -1193,7 +1209,7 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 
 To help out the *Model Binding* we have to register the `ValueObjectModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
-> Place the "ValueObjectModelBinderProvider" before default providers, so they don't try to bind value objects. 
+> Place the "ValueObjectModelBinderProvider" before default providers, so they don't try to bind value objects.
 
 ```C#
 var webHost = new HostBuilder()
@@ -1210,8 +1226,7 @@ Optional nuget packages:
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore6](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore6.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore6)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)  
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)  
-
+[![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)
 
 Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, EF Core can convert a simple value object (like `ProductName`) to and from a primitive type (like `string`) when persisting the data and when reading the value from database.
 
@@ -1391,24 +1406,24 @@ Logging can be activated in the csproj-file. Define the property `ThinktectureRu
 
 With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify one of the following log levels: `Trace`, `Debug`, `Information` (DEFAULT), `Warning`, `Error`.
 
-
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
-   <PropertyGroup>
-      ...
+    <PropertyGroup>
+        ...
 
-      <ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath>C:\temp\samples_logs.txt</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath>
-      <ThinktectureRuntimeExtensions_SourceGenerator_LogLevel>information</ThinktectureRuntimeExtensions_SourceGenerator_LogLevel>
-      <ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique> 
-      
-   </PropertyGroup>
+        <ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath>C:\temp\samples_logs.txt</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath>
+        <ThinktectureRuntimeExtensions_SourceGenerator_LogLevel>information</ThinktectureRuntimeExtensions_SourceGenerator_LogLevel>
+        <ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique>
+
+    </PropertyGroup>
+</Project>
 ```
 
 If the logger throws an exception, for example due to insufficient file system access permissions, then the logger will try to write the exception into a temp file. You can find the file `ThinktectureRuntimeExtensionsSourceGenerator.log` in the temp folder of the user the IDE/CLI is running with.
 
 ## Real-world use cases and ideas
 
-I started to write down some examples I used in the past to show the developers the benefits of value objects and smart enums.
+Here are some examples I used in the past to show the developers the benefits of value objects.
 
 ### Open-ended End Date
 
@@ -1416,26 +1431,30 @@ There are multiple ways to implement an *end date* with open-end. All of them ha
 Here are the most popular approaches I encountered in the past:
 
 1) Use nullable `DateOnly?` (or `DateTime?`)
-   * **PRO**: Better semantics, i.e. `null` means there is no end date. The default value of `DateOnly?` is `null` as well, which results in expected behavior.
-   * **CON**: (LINQ) queries must check for both `null` and a concrete date, i.e. `query.Where(i => i.MyEndDate is null || i.MyEndDate > now)`. Using such query with a database usually results in worse performance because `||`/`OR` prevents the database from using an appropriate index.
+    * **PRO**: Better semantics, i.e. `null` means there is no end date. The default value of `DateOnly?` is `null` as well, which results in expected behavior.
+    * **CON**: (LINQ) queries must check for both `null` and a concrete date, i.e. `query.Where(i => i.MyEndDate is null || i.MyEndDate > now)`. Using such query with a database usually results in worse performance because `||`/`OR` prevents the database from using an appropriate index.
 
 2) Use `DateOnly.MaxValue` (or `DateTime`)
     * **PRO**: The condition in the (LINQ) query is straight-forward `query.Where(i => i.MyEndDate > now)`. If this query is executed on a database then the database is able to use an appropriate index which result in better performance.
     * **CON**: Using a *special value* like `DateOnly.MaxValue` to represent an open-ended date results in worse semantics.
-    * **CON**: The main culprit is the keyword `default` or the default value of a `DateOnly` (or `DateTime`), which is `DateOnly.MinValue`. If the property/field/variable is not assigned explicitly and stays `DateOnly.MinValue`, then this most likely will lead to an undesired behavior. In this situation I would like to have an open-ended end date instead of the date `0001-01-01`, which is an invalid end date in the most use cases.  
+    * **CON**: The main culprit is the keyword `default` or the default value of a `DateOnly` (or `DateTime`), which is `DateOnly.MinValue`. If the property/field/variable is not assigned explicitly and stays `DateOnly.MinValue`, then this most likely will lead to an undesired behavior. In this situation I would like to have an open-ended end date instead of the date `0001-01-01`, which is an invalid end date in the most use cases.
 
 The desired solution must:
+
 * not require `OR` in queries to improve performance
 * have a default value which represents open-ended end date
 
-An always-valid value object `EndDate` which is a `readonly struct`. 
+An always-valid value object `OpenEndDate` which is a `readonly struct`.
 
 ```csharp
-[ValueObject<DateOnly>(SkipKeyMember = true,                                                           // We implement the key member "Date" ourselves
-                       KeyMemberName = "Date",                                                         // Source Generator needs to know the name we've chosen
-                       DefaultInstancePropertyName = "Infinite",                                       // "EndDate.Infinite" represent an open-ended end date
-                       EqualityComparisonOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads)] // for comparison with DateOnly without implicit cast
-public readonly partial struct EndDate
+[ValueObject<DateOnly>(SkipKeyMember = true,                                                          // We implement the key member "Date" ourselves
+                       KeyMemberName = nameof(Date),                                                  // Source Generator needs to know the name we've chosen
+                       DefaultInstancePropertyName = "Infinite",                                      // "OpenEndDate.Infinite" represent an open-ended end date
+                       EqualityComparisonOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads, // for comparison with DateOnly without implicit cast
+                       ComparisonOperators = OperatorsGeneration.DefaultWithKeyTypeOverloads,
+                       AllowDefaultStructs = true,
+                       SkipToString = true)]
+public partial struct OpenEndDate
 {
    private readonly DateOnly? _date;
 
@@ -1446,47 +1465,87 @@ public readonly partial struct EndDate
       init => _date = value;
    }
 
-   // Further validation
-   // static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref DateOnly date)
-   // {
-   //    validationError = date.Year switch
-   //    {
-   //       < 2000 => new ValidationError("The end date lies too far in the past."),
-   //       >= 2050 => new ValidationError("The end date lies too far in the future."),
-   //       _ => validationError
-   //    };
-   // }
+   /// <summary>
+   /// Gets a value indicating whether the current date represents December 31st of any year.
+   /// </summary>
+   public bool IsEndOfYear => this != Infinite && Date is (_, 12, 31);
+
+   /// <summary>
+   /// Creates an open-ended date with the specified year, month and day.
+   /// </summary>
+   public static OpenEndDate Create(int year, int month, int day)
+   {
+      return Create(new DateOnly(year, month, day));
+   }
+   
+   /// <summary>
+   /// Creates an open-ended date from <see cref="DateTime"/>.
+   /// </summary>
+   public static OpenEndDate Create(DateTime dateTime)
+   {
+      return Create(dateTime.Year, dateTime.Month, dateTime.Day);
+   }
+
+   static partial void ValidateFactoryArguments(
+      ref ValidationError? validationError,
+      ref DateOnly date
+   )
+   {
+      if (date == DateOnly.MinValue)
+         validationError = new ValidationError("The end date cannot be DateOnly.MinValue.");
+   }
+
+   /// <summary>
+   /// Adjusts the current date to the last day of the month.
+   /// </summary>
+   public OpenEndDate MoveToEndOfMonth()
+   {
+      if (this == Infinite)
+         return this;
+
+      var days = DateTime.DaysInMonth(Date.Year, Date.Month);
+
+      return days == Date.Day
+                ? this
+                : Create(Date.Year, Date.Month, days);
+   }
+
+   /// <summary>
+   /// Converts a nullable DateOnly to an open-ended date.
+   /// </summary>
+   public static explicit operator OpenEndDate(DateOnly? date) =>
+      date is null ? Infinite : Create(date.Value);
+
+   public override string ToString() =>
+      this == Infinite ? "Infinite" : Date.ToString("O", CultureInfo.InvariantCulture);
 }
 ```
 
 Basic usage (see also [ValueObjectDemos.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.Samples/ValueObjects/ValueObjectDemos.cs)) is virtually the same as with `DateOnly` or `DateTime`.
 
 ```csharp
-// Create an EndDate
-DateOnly today = DateOnly.FromDateTime(DateTime.Now);
-EndDate endDate = (EndDate)today; 
-EndDate endDate = EndDate.Create(today); // alternative
+// Creating OpenEndDate
+var specificDate = OpenEndDate.Create(2023, 12, 31);
+var infiniteDate = OpenEndDate.Infinite;
+var defaultDate = default(OpenEndDate); // Same as Infinite
+
+// Conversion from nullable DateOnly
+DateOnly? nullableDate = null;
+var fromNullable = (OpenEndDate)nullableDate; // Infinite
+
+// Date manipulation
+var endOfMonth = new OpenEndDate(2023, 3, 15).MoveToEndOfMonth(); // 2023-03-31
 
 // Compare the dates
-var isTrue = EndDate.Infinite > endDate;
+var isLater = infiniteDate > specificDate; // true
+var isEqual = infiniteEndDate == defaultEndDate; // true
 
-// Default value is equal to infinite date and equal to "DateOnly.MaxValue"
-var defaultEndDate = default(EndDate);
-var infiniteEndDate = EndDate.Infinite;
-
-isTrue = infiniteEndDate == defaultEndDate;
-
-// Get the actual date if needed
-DateOnly dateOfDefaultDate = defaultEndDate;
-DateOnly dateOfInfiniteDate = infiniteEndDate;
-
-isTrue = dateOfDefaultDate == dateOfInfiniteDate;
-
-// Compare DateOnly with EndDate
-isTrue = EndDate.Infinite == dateOfDefaultDate
+// String representation
+Console.WriteLine(specificDate); // "2023-12-31"
+Console.WriteLine(infiniteDate); // "Infinite"
 ```
 
-Use `EndDate` with **Entity Framework Core** (see also [Product.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples/Product.cs), [EF-Demos](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples/Program.cs#L70) and [Support for Entity Framework Core](#support-for-entity-framework-core))
+Use `OpenEndDate` with **Entity Framework Core** (see also [Product.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples/Product.cs), [EF-Demos](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.EntityFrameworkCore.Samples/Program.cs#L70) and [Support for Entity Framework Core](#support-for-entity-framework-core))
 
 > Please note that `DateOnly` is not supported in EF Core 7 but will be in EF Core 8. I use the library [ErikEJ.EntityFrameworkCore.SqlServer.DateOnlyTimeOnly](https://github.com/ErikEJ/EFCore.SqlServer.DateOnlyTimeOnly) in my EF Core 7 demos.
 
@@ -1495,18 +1554,18 @@ Use `EndDate` with **Entity Framework Core** (see also [Product.cs](https://gith
 public class Product
 {
    ...
-   public EndDate EndDate { get; set; }
+   public OpenEndDate EndDate { get; set; }
 }
 
 // query
-var today = (EndDate)DateOnly.FromDateTime(DateTime.Today);
+var today = OpenEndDate.Create(DateTime.Today);
 
 var products = await ctx.Products
                         .Where(p => p.EndDate >= today)
                         .ToListAsync();
 ```
 
-Use `EndDate` with **ASP.NET Core** controllers (see also [DemoController.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Controllers/DemoController.cs)) and minimal api (see also [minimal api demo](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Program.cs#L181)).
+Use `OpenEndDate` with **ASP.NET Core** controllers (see also [DemoController.cs](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Controllers/DemoController.cs)) and minimal api (see also [minimal api demo](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/samples/Thinktecture.Runtime.Extensions.AspNetCore.Samples/Program.cs#L181)).
 
 Read the section "[Support for Minimal Api Parameter Binding and ASP.NET Core Model Binding](#support-for-minimal-api-parameter-binding-and-aspnet-core-model-binding)" to get more information.
 
@@ -1516,7 +1575,7 @@ Read the section "[Support for Minimal Api Parameter Binding and ASP.NET Core Mo
 public class DemoController : Controller
 {
    [HttpGet("enddate/{endDate}")]
-   public IActionResult RoundTripGet(EndDate endDate)
+   public IActionResult RoundTripGet(OpenEndDate endDate)
    {
       if (!ModelState.IsValid)
          return BadRequest(ModelState);
@@ -1525,7 +1584,7 @@ public class DemoController : Controller
    }
 
    [HttpPost("enddate")]
-   public IActionResult RoundTripPost([FromBody] EndDate endDate)
+   public IActionResult RoundTripPost([FromBody] OpenEndDate endDate)
    {
       if (!ModelState.IsValid)
          return BadRequest(ModelState);
@@ -1538,8 +1597,8 @@ public class DemoController : Controller
 var app = builder.Build();
 var routeGroup = app.MapGroup("/api");
 
-routeGroup.MapGet("enddate/{date}", (EndDate date) => date);
-routeGroup.MapPost("enddate", ([FromBody] EndDate date) => date);
+routeGroup.MapGet("enddate/{date}", (OpenEndDate date) => date);
+routeGroup.MapPost("enddate", ([FromBody] OpenEndDate date) => date);
 ```
 
 The response is the same in both cases.
@@ -1551,6 +1610,77 @@ POST api/enddate
  with body "2023-04-05"
 
 returns "2023-04-05"
+```
+
+### Period
+
+A time period with a definite start date and an open-ended end date.
+
+```csharp
+/// <summary>
+/// Represents a time period with a definite start date and an open-ended end date.
+/// </summary>
+[ComplexValueObject]
+public partial struct Period
+{
+   /// <summary>
+   /// The definite start date of the period.
+   /// </summary>
+   public DateOnly From { get; }
+
+   /// <summary>
+   /// The open-ended end date of the period.
+   /// </summary>
+   public OpenEndDate Until { get; }
+
+   static partial void ValidateFactoryArguments(
+      ref ValidationError? validationError,
+      ref DateOnly from,
+      ref OpenEndDate until
+   )
+   {
+      if (from >= until)
+         validationError = new ValidationError("From must be earlier than Until");
+   }
+
+   public bool IntersectsWith(Period other)
+   {
+      return From <= other.Until && other.From <= Until;
+   }
+}
+```
+
+Usage:
+
+```csharp
+// Creating Period instances
+var startDate = new DateOnly(2023, 1, 1);
+var endDate = OpenEndDate.Create(2023, 12, 31);
+var period = Period.Create(startDate, endDate);
+
+// Validation examples
+try
+{
+   var invalidPeriod = Period.Create(
+      new DateOnly(2023, 12, 31),
+      OpenEndDate.Create(2023, 1, 1)
+   ); // Throws ValidationException
+}
+catch (ValidationException ex)
+{
+   Console.WriteLine(ex.Message); // "From must be earlier than Until"
+}
+
+// Equality comparison
+var samePeriod = Period.Create(startDate, endDate);
+var areEqual = period == samePeriod; // True
+logger.Information("period == samePeriod: {AreEqual}", areEqual);
+
+// Checking if period intersects with another period
+var otherPeriod = Period.Create(new DateOnly(2023, 6, 1),
+                                OpenEndDate.Create(2024, 6, 1));
+var intersects = period.IntersectsWith(otherPeriod); // true
+logger.Information("period.IntersectsWith(otherPeriod): {Intersects}", intersects);
 ```
 
 ### (Always-positive) Amount
@@ -1592,4 +1722,93 @@ amount.CompareTo(otherAmount); // -1
 // arithmetic operations
 amount + otherAmount; // 3
 amount + 42m // 43
+```
+
+### Jurisdiction
+
+Combination of value objects and union types.
+Jurisdictions can be a country, a federal state or a district. The `Unknown` type is used to represent an unknown jurisdiction.
+
+```csharp
+[Union]
+public abstract partial class Jurisdiction
+{
+   [ValueObject<string>(KeyMemberName = "IsoCode")]
+   [ValueObjectKeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison
+   [ValueObjectKeyMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
+   public partial class Country : Jurisdiction
+   {
+      static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref string isoCode)
+      {
+         if (string.IsNullOrWhiteSpace(isoCode))
+         {
+            validationError = new ValidationError("ISO code is required.");
+            isoCode = string.Empty;
+            return;
+         }
+
+         isoCode = isoCode.Trim();
+
+         if (isoCode.Length != 2)
+            validationError = new ValidationError("ISO code must be exactly 2 characters long.");
+      }
+   }
+
+   /// <summary>
+   /// Let's assume that the federal state is represented by an number.
+   /// </summary>
+   [ValueObject<int>(KeyMemberName = "Number")]
+   public partial class FederalState : Jurisdiction;
+
+   [ValueObject<string>(KeyMemberName = "Name")]
+   [ValueObjectKeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison
+   [ValueObjectKeyMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
+   public partial class District : Jurisdiction;
+
+   /// <summary>
+   /// The complex type adds appropriate equality comparison(i.e. it checks for type only).
+   /// </summary>
+   [ComplexValueObject]
+   public partial class Unknown : Jurisdiction
+   {
+      public static readonly Unknown Instance = new();
+   }
+}
+```
+
+Usage:
+
+```csharp
+// Creating different jurisdictions
+var district = Jurisdiction.District.Create("District 42");
+var country = Jurisdiction.Country.Create("DE");
+var unknown = Jurisdiction.Unknown.Instance;
+
+// Comparing jurisdictions
+var district42 = Jurisdiction.District.Create("DISTRICT 42");
+logger.Information("district == district42: {IsEqual}", district == district42); // true
+
+var district43 = Jurisdiction.District.Create("District 43");
+logger.Information("district == district43: {IsEqual}", district == district43); // false
+
+logger.Information("unknown == Jurisdiction.Unknown.Instance: {IsEqual}", unknown == Jurisdiction.Unknown.Instance); // true
+      
+// Validation examples
+try
+{
+   var invalidJuristiction = Jurisdiction.Country.Create("DEU"); // Throws ValidationException
+}
+catch (ValidationException ex)
+{
+   logger.Information(ex.Message); // "ISO code must be exactly 2 characters long."
+}
+
+var description = district.Switch(
+   country: c => $"Country: {c}",
+   federalState: s => $"Federal state: {s}",
+   district: d => $"District: {d}",
+   unknown: _ => "Unknown"
+);
+
+logger.Information(description);
 ```
