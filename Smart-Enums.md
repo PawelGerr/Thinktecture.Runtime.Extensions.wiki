@@ -61,7 +61,7 @@ Smart Enums solve these problems by providing:
 
 This library provides an easy way to implement Smart Enums with Roslyn Analyzers and Code Fixes guiding you through the process. Additional packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
-> **Note**: Some types in the library start with `ValueObject...` instead of `SmartEnum...`. These types are shared between Smart Enums and [Value Objects](Value-Objects.md), as a Smart Enum can be thought of as a specialized [Value Object](Value-Objects.md) with limited set of valid instances.
+> **Note**: Some types in the library start with `ValueObject...` instead of `SmartEnum...`. These types are shared between Smart Enums and [Value Objects](./Value-Objects), as a Smart Enum can be thought of as a specialized [Value Object](./Value-Objects) with limited set of valid instances.
 
 ## Getting Started
 
@@ -1139,7 +1139,7 @@ public class ProductsDbContext : DbContext
 }
 ```
 
-You can provide a delegate to adjust the configuration of Smart Enums and [Value Objects](Value-objects.md).
+You can provide a delegate to adjust the configuration of Smart Enums and [Value Objects](./Value-objects).
 
 ```C#
 modelBuilder.AddValueObjectConverters(validateOnWrite: true,
@@ -1493,7 +1493,7 @@ while (csvReader.Read())
 
 ### Discriminator in a JSON Converter
 
-Discriminated union [Jurisdiction](./Discriminated-Unions.md#jurisdiction) requires a custom JSON converter for serialization of polymorphic types.
+Discriminated union [Jurisdiction](./Discriminated-Unions#jurisdiction) requires a custom JSON converter for serialization of polymorphic types.
 The converter needs to know the type of the concrete object to be deserialized. This can be achieved by using a Smart Enum as a discriminator.
 
 ```csharp
