@@ -1352,6 +1352,22 @@ modelBuilder.Entity<Order>(builder =>
 });
 ```
 
+Method overload for `ComplexPropertyBuilder`:
+
+```C#
+modelBuilder.Entity<Product>(builder =>
+{
+    builder.ComplexProperty(p => p.Boundary, boundaryBuilder =>
+    {
+        boundaryBuilder.Property(b => b.Lower).HasColumnName("Lower").HasPrecision(18, 2);
+        boundaryBuilder.Property(b => b.Upper).HasColumnName("Upper").HasPrecision(18, 2);
+        
+        // Apply value converters to any Smart Enums or Value Objects within this complex type
+        boundaryBuilder.AddValueObjectConverters();
+    });
+});
+```
+
 ### Option 4: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`
 
 The other options is to use the extension method `UseValueObjectValueConverter` for the `DbContextOptionsBuilder`.

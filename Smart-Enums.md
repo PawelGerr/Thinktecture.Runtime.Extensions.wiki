@@ -1198,9 +1198,24 @@ modelBuilder.Entity<Order>(builder =>
 });
 ```
 
+Method overload for `ComplexPropertyBuilder`:
+
+In EF Core 8+, you can also use the `AddValueObjectConverters` extension method with `ComplexPropertyBuilder` to apply value converters to complex types:
+
+```C#
+modelBuilder.Entity<Product>(builder =>
+{
+   builder.ComplexProperty(p => p.Details, detailsBuilder =>
+   {
+      // Apply value converters to all Smart Enums and Value Objects in this complex type
+      detailsBuilder.AddValueObjectConverters(validateOnWrite: true);
+   });
+});
+```
+
 ### Option 4: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`
 
-The other options is to use the extension method `UseValueObjectValueConverter` for the `DbContextOptionsBuilder`.
+The other option is to use the extension method `UseValueObjectValueConverter` for the `DbContextOptionsBuilder`.
 
 ```csharp
 services
