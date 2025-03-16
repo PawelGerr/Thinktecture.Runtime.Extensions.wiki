@@ -36,9 +36,13 @@
     * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
 * [Logging](#logging)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
+    * [ISBN](#isbn-international-standard-book-number)
     * [Open-ended End Date](#open-ended-end-date)
+    * [Recurring Dates](#recurring-dates-day-month)
     * [Period](#period)
     * [(Always-positive) Amount](#always-positive-amount)
+    * [Monetary Amount with Specific Rounding](#monetary-amount-with-specific-rounding)
+    * [FileUrn - Composite Identifier with String Serialization](#fileurn---composite-identifier-with-string-serialization)
     * [Jurisdiction](#jurisdiction)
 
 This library provides an easy way for implementation of simple and complex **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developers through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
@@ -1425,6 +1429,52 @@ If the logger throws an exception, for example due to insufficient file system a
 
 Here are some examples I used in the past to show the developers the benefits of value objects.
 
+### ISBN (International Standard Book Number)
+
+ISBN with strict validation rules.
+
+```csharp
+[ValueObject<string>]
+public partial class ISBN
+{
+    static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            validationError = new ValidationError("ISBN cannot be empty");
+            return;
+        }
+
+        // Remove any hyphens and whitespace
+        value = value.Replace("-", "").Replace(" ", "");
+        
+        if (!IsValidISBN(value))
+        {
+            validationError = new ValidationError("Invalid ISBN format or checksum");
+            return;
+        }
+    }
+
+    private static bool IsValidISBN(string isbn)
+    {
+        // ISBN-13 validation
+        if (isbn.Length != 13 || !isbn.All(char.IsDigit))
+            return false;
+
+        var sum = 0;
+
+        for (var i = 0; i < 12; i++)
+        {
+            var digit = isbn[i] - '0';
+            sum += (i % 2 == 0) ? digit : digit * 3;
+        }
+
+        var checksum = (10 - (sum % 10)) % 10;
+        return checksum == (isbn[12] - '0');
+    }
+}
+```
+
 ### Open-ended End Date
 
 There are multiple ways to implement an *end date* with open-end. All of them have their pros and cons.  
@@ -1612,6 +1662,122 @@ POST api/enddate
 returns "2023-04-05"
 ```
 
+### Recurring Dates (Day-Month)
+
+A date with a day and month but no year. This is useful for representing recurring events like birthdays or anniversaries.
+
+```csharp
+/// <summary>
+/// Represents a day and month without a year, useful for recurring dates like birthdays or anniversaries.
+/// </summary>
+/// <remarks>
+/// Use <see cref="DateOnly"/> as the underlying type
+/// * to ensure that the day and month are valid
+/// * for comparison purposes
+/// * for easier EF Core support
+/// </remarks>
+[ValueObject<DateOnly>(
+   ConversionFromKeyMemberType = ConversionOperatorsGeneration.Implicit, // Cast from DateOnly to DayMonth
+   ConversionToKeyMemberType = ConversionOperatorsGeneration.None,       // No cast from DayMonth to DateOnly
+   SkipToString = true)]
+public readonly partial struct DayMonth
+{
+   // Use year 2000 because it is a leap year and for correct comparisons
+   private const int _REFERENCE_YEAR = 2000;
+
+   public int Day => _value.Day;
+   public int Month => _value.Month;
+
+   public static DayMonth Create(int month, int day)
+   {
+      var date = CreateDate(month, day);
+      return new DayMonth(date);
+   }
+
+   static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref DateOnly value)
+   {
+      if (value.Year != _REFERENCE_YEAR)
+         value = new DateOnly(_REFERENCE_YEAR, value.Month, value.Day);
+   }
+
+   private static DateOnly CreateDate(int month, int day)
+   {
+      try
+      {
+         return new DateOnly(_REFERENCE_YEAR, month, day);
+      }
+      catch (Exception ex)
+      {
+         throw new ValidationException($"Invalid day '{day}' or month '{month}'.", ex);
+      }
+   }
+
+   public override string ToString()
+   {
+      return _value.ToString("M");
+   }
+}
+```
+
+Usage
+
+```csharp
+// Creating DayMonth instances
+var birthday = DayMonth.Create(5, 15); // May 15th
+var leapDay = DayMonth.Create(2, 29);  // February 29th (works because we use leap year 2000)
+
+// Accessing components
+var day = birthday.Day;     // 15
+var month = birthday.Month; // 5
+
+var date = new DateOnly(2020, 5, 15);
+DayMonth dayMonthFromDate = date;
+logger.Information("DayMonth from DateOnly: {DayMonth}", dayMonthFromDate); // May 15th
+
+// Comparing dates
+var sameDay = DayMonth.Create(5, 15);
+logger.Information("birthday == sameDay: {IsEqual}", birthday == sameDay);                            // true
+logger.Information("birthday < DayMonth.Create(6, 1): {IsBefore}", birthday < DayMonth.Create(6, 1)); // true
+```
+
+Usage with **Entity Framework Core**:
+
+```csharp
+public class Product
+{
+   public int Id { get; set; }
+   public DayMonth ScheduledDeliveryDate { get; set; }
+}
+```
+
+leads to the following Table (SQL Server):
+
+```sql
+CREATE TABLE [Products]
+(
+    [Id]                    uniqueidentifier NOT NULL,
+    [ScheduledDeliveryDate] date             NOT NULL,
+    -- other columns...
+);
+```
+
+Querying the database:
+
+```csharp
+var deliveryDate = DayMonth.Create(1, 15);
+var products = await ctx.Products
+                        .Where(p => p.ScheduledDeliveryDate == deliveryDate)
+                        .ToListAsync();
+```
+
+Generated SQL:
+
+```sql
+SELECT [p].[Id], [p].[ScheduledDeliveryDate], -- other columns
+FROM [Products] AS [p]
+WHERE [p].[ScheduledDeliveryDate] = @__deliveryDate_0
+```
+
 ### Period
 
 A time period with a definite start date and an open-ended end date.
@@ -1722,6 +1888,209 @@ amount.CompareTo(otherAmount); // -1
 // arithmetic operations
 amount + otherAmount; // 3
 amount + 42m // 43
+```
+
+### Monetary Amount with Specific Rounding
+
+In some cases we need to round the amount to a specific number of decimal places.
+The `Money` value object is a good candidate for this.
+It is always positive and rounded to 2 decimal places.
+The rounding strategy can be specified via a `MoneyRoundingStrategy` which is a `SmartEnum`.
+
+```csharp
+/// <summary>
+/// Represents a monetary amount that is always positive and rounded to 2 decimal places.
+/// </summary>
+/// <remarks>
+/// Multiplication and division need special handling because they can lead to more than 2 decimal places.
+/// In that case the developer has to decide the rounding strategy.
+/// </remarks>
+[ValueObject<decimal>(
+   AllowDefaultStructs = true,
+   DefaultInstancePropertyName = "Zero",
+   MultiplyOperators = OperatorsGeneration.None,
+   DivisionOperators = OperatorsGeneration.None)]
+public readonly partial struct Money
+   : IMultiplyOperators<Money, int, Money> // Multiplication with int don't lead to more than 2 decimal places
+{
+   static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref decimal value)
+   {
+      if (value < 0)
+      {
+         validationError = new ValidationError("Amount cannot be negative");
+         return;
+      }
+
+      value = MoneyRoundingStrategy.Default.Round(value);
+   }
+
+   public static Money? Create(decimal? amount, MoneyRoundingStrategy roundingStrategy)
+   {
+      return amount is null ? null : Create(amount.Value, roundingStrategy);
+   }
+
+   public static Money Create(decimal amount, MoneyRoundingStrategy roundingStrategy)
+   {
+      return Create(roundingStrategy.Round(amount));
+   }
+
+   public static Money operator *(Money left, int right)
+   {
+      return Create(left._value * right);
+   }
+
+   public static Money operator *(int right, Money left)
+   {
+      return Create(left._value * right);
+   }
+}
+
+[SmartEnum]
+public partial class MoneyRoundingStrategy
+{
+   public static readonly MoneyRoundingStrategy Default = new(d => decimal.Round(d, 2));
+   public static readonly MoneyRoundingStrategy Up = new(d => decimal.Round(d, 2, MidpointRounding.ToPositiveInfinity));
+   public static readonly MoneyRoundingStrategy Down = new(d => decimal.Round(d, 2, MidpointRounding.ToNegativeInfinity));
+
+   [UseDelegateFromConstructor]
+   public partial decimal Round(decimal value);
+}
+```
+
+Usage:
+
+```csharp
+// Creating monetary amounts
+var price = Money.Create(19.999m, MoneyRoundingStrategy.Down);   // 19.99 (rounds down)
+var roundedUp = Money.Create(19.991m, MoneyRoundingStrategy.Up); // 20.00 (rounds up)
+var zero = Money.Zero;                                           // 0.00
+
+// Arithmetic operations
+Money sum = price + roundedUp;        // 39.99
+Money difference = roundedUp - price; // 0.01
+Money doubled = price * 2;            // 39.98 (multiplication with int)
+Money tripled = 3 * price;            // 59.97 (multiplication with int)
+
+// Division or multiplication with decimal need special handling
+var multiplicationResult = Money.Create(price * 1.234m); // 24.66766 => 24.67
+logger.Information("[Decimal] price * 1.234m: {Result}", price * 1.234m);
+logger.Information("[Money] Money.Create(price * 1.234m, MoneyRoundingStrategy.Default): {Result}", multiplicationResult);
+
+// Comparison
+logger.Information("roundedUp > price: {IsGreater}", roundedUp > price); // true
+```
+
+### FileUrn - Composite Identifier with String Serialization
+
+The `FileUrn` value object represents a file location combining a file store identifier and a store-specific URN.
+It is designed to be used in scenarios where you need to uniquely identify files across different storage systems.
+The serialization to/from string allows easy storage and transmission of the file location.
+
+```csharp
+/// <summary>
+/// Represents a file location combining a file store identifier and a store-specific URN.
+/// </summary>
+[ComplexValueObject(
+   ConstructorAccessModifier = ValueObjectAccessModifier.Public,
+   DefaultStringComparison = StringComparison.OrdinalIgnoreCase)]
+[ValueObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)] // (de)serialization to/from string
+public partial class FileUrn
+{
+   public string FileStore { get; }
+   public string Urn { get; }
+
+   static partial void ValidateFactoryArguments(
+      ref ValidationError? validationError,
+      ref string fileStore,
+      ref string urn)
+   {
+      if (string.IsNullOrWhiteSpace(fileStore))
+      {
+         validationError = new ValidationError("FileStore cannot be empty");
+         fileStore = string.Empty;
+         urn = string.Empty;
+         return;
+      }
+
+      if (string.IsNullOrWhiteSpace(urn))
+      {
+         validationError = new ValidationError("Urn cannot be empty");
+         fileStore = string.Empty;
+         urn = string.Empty;
+         return;
+      }
+
+      fileStore = fileStore.Trim();
+      urn = urn.Trim();
+   }
+
+   /// <summary>
+   /// Construction of a <see cref="FileUrn"/> from <see cref="string"/>.
+   /// </summary>
+   public static ValidationError? Validate(
+      string? value,
+      IFormatProvider? provider,
+      out FileUrn? item)
+   {
+      if (string.IsNullOrWhiteSpace(value))
+      {
+         item = null;
+         return null;
+      }
+
+      // Format: "fileStore:urn"
+      var separatorIndex = value.IndexOf(':');
+
+      if (separatorIndex <= 0 || separatorIndex == value.Length - 1)
+      {
+         item = null;
+         return new ValidationError("Invalid FileUrn format. Expected 'fileStore:urn'");
+      }
+
+      var fileStore = value[..separatorIndex];
+      var urn = value[(separatorIndex + 1)..];
+
+      return Validate(fileStore, urn, out item);
+   }
+
+   /// <summary>
+   /// Conversion/serialization to <see cref="string"/>.
+   /// </summary>
+   public string ToValue()
+   {
+      return $"{FileStore}:{Urn}";
+   }
+}
+```
+
+Usage:
+
+```csharp
+// Creating a FileUrn from its components
+var documentLocation = FileUrn.Create("blob storage", "containers/documents/contract.pdf");
+var imageLocation = FileUrn.Create("local file system", "images/profile/user123.jpg");
+
+// Parsing from string
+var parsed = FileUrn.Parse("blob storage:containers/documents/contract.pdf", null);       // IParsable.Parse
+logger.Information("parsed file urn: {Parsed}", parsed);                                  // { FileStore = blob storage, Urn = containers/documents/contract.pdf }
+logger.Information("documentLocation == parsed: {AreEqual}", documentLocation == parsed); // true
+
+// Validation
+try
+{
+   var invalid = FileUrn.Parse("invalid-format", null);
+}
+catch (FormatException ex)
+{
+   logger.Information(ex.Message); // "Invalid FileUrn format. Expected 'fileStore:urn'"
+}
+
+// Serialization
+var json = JsonSerializer.Serialize(documentLocation);
+logger.Information("Serialized JSON: {Json}", json); // "blob storage:containers/documents/contract.pdf"
+
+var deserialized = JsonSerializer.Deserialize<FileUrn>(json);
+logger.Information("Deserialized FileUrn: {Deserialized}", deserialized); // blob storage:containers/documents/contract.pdf
 ```
 
 ### Jurisdiction

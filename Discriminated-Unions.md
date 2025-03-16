@@ -18,6 +18,7 @@
     * [Advanced scenarios](#advanced-scenarios)
     * [Integration with value objects](#integration-with-value-objects)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
+    * [Partially Known Date](#partially-known-date)
     * [Jurisdiction](#jurisdiction)
 
 ## Introduction
@@ -348,6 +349,80 @@ var dog = Animal.Dog.Create("Rover");
 ## Real-world use cases and ideas
 
 Here are some examples I used in the past to show the developers the benefits of discriminated unions.
+
+### Partially Known Date
+
+Some use-cases need to handle dates with varying levels of precision.
+For example, historical dates might only be known by year ("born in 1980") or by year and month ("occurred in June 1995").
+The `PartiallyKnownDate` discriminated union provides an elegant solution to this problem.
+
+```csharp
+[JsonDerivedType(typeof(YearOnly), "Year")]
+[JsonDerivedType(typeof(YearMonth), "YearMonth")]
+[JsonDerivedType(typeof(Date), "Date")]
+[Union]
+public abstract partial record PartiallyKnownDate
+{
+   public int Year { get; }
+
+   private PartiallyKnownDate(int year)
+   {
+      Year = year;
+   }
+
+   public sealed record YearOnly(int Year) : PartiallyKnownDate(Year);
+
+   public sealed record YearMonth(int Year, int Month) : PartiallyKnownDate(Year);
+
+   public sealed record Date(int Year, int Month, int Day) : PartiallyKnownDate(Year);
+
+   public static implicit operator PartiallyKnownDate(DateOnly dateOnly) =>
+      new Date(dateOnly.Year, dateOnly.Month, dateOnly.Day);
+
+   public static implicit operator PartiallyKnownDate?(DateOnly? dateOnly) =>
+      dateOnly is null ? null : dateOnly.Value;
+}
+```
+
+Usage:
+
+```csharp
+// Date with only year known
+var historicalEvent = new PartiallyKnownDate.YearOnly(2000);
+
+// Date with year and month known
+var approximateBirthdate = new PartiallyKnownDate.YearMonth(1980, 6);
+
+// Fully known date
+var preciseDate = new PartiallyKnownDate.Date(2024, 12, 31);
+
+// Implicit conversion from DateOnly to PartiallyKnownDate
+PartiallyKnownDate fullDate = new DateOnly(2024, 3, 15);  // Date(2024, 3, 15)
+
+static string FormatDate(PartiallyKnownDate date)
+{
+   return date.Switch(
+      yearOnly: y => y.Year.ToString(),
+      yearMonth: ym => $"{ym.Year}-{ym.Month:D2}",
+      date: ymd => $"{ymd.Year}-{ymd.Month:D2}-{ymd.Day:D2}"
+   );
+}
+
+logger.Information("Historical event: {Date}", FormatDate(historicalEvent));           // "2000"
+logger.Information("Approximate birthdate: {Date}", FormatDate(approximateBirthdate)); // "1980-06"
+logger.Information("Precise date: {Date}", FormatDate(preciseDate));                   // "2023-12-31"
+```
+
+Json serialization is supported out of the box with `JsonDerivedType` attributes.
+
+```csharp
+// Json serialization
+var json = JsonSerializer.Serialize<PartiallyKnownDate>(preciseDate);
+logger.Information(json); // {"$type":"Date","Month":12,"Day":31,"Year":2023}
+
+var deserializedDate = JsonSerializer.Deserialize<PartiallyKnownDate>(json);
+logger.Information("Deserialized date: {Date}", FormatDate(deserializedDate)); // "2023-12-31"
+```
 
 ### Jurisdiction
 
