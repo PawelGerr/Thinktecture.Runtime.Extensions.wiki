@@ -18,8 +18,7 @@
     * [Advanced scenarios](#advanced-scenarios)
     * [Integration with value objects](#integration-with-value-objects)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
-  * [Jurisdiction](#jurisdiction)
-
+    * [Jurisdiction](#jurisdiction)
 
 ## Introduction
 
@@ -31,6 +30,7 @@ Discriminated unions are a powerful feature that allows a type to hold a value t
 - Handle success/failure scenarios without exceptions
 
 The library provides two types of unions:
+
 - **Ad hoc unions**: Quick to implement, ideal for simple cases where you need to combine a few types
 - **Regular unions**: More flexible, support inheritance and complex scenarios, perfect for modeling domain concepts
 
@@ -46,6 +46,7 @@ Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.
 ## Ad hoc unions
 
 Ad hoc unions are the simplest way to combine multiple types into a single type. They're perfect for scenarios where you need to:
+
 - Represent a value that can be one of a few specific types
 - Avoid using object or dynamic types
 - Ensure type-safe access to the underlying value
@@ -199,7 +200,6 @@ Control constructor accessibility:
 public partial class TextOrNumber;
 ```
 
-
 #### Skip implementation of implicit casts
 
 Disable implicit conversions:
@@ -251,6 +251,7 @@ var result = union.MapPartially(
 ## Regular unions
 
 Regular unions provide more flexibility through inheritance. They're ideal for:
+
 - Domain modeling with distinct subtypes
 - Complex hierarchies with shared behavior
 - Integration with other features like value objects
@@ -439,3 +440,139 @@ logger.Information(description);
 
 If the `Jurisdiction` must be serialized as JSON then it requires a custom JSON converter.
 The converter needs to know the type of the object to be serialized. This can be achieved by using a [Smart Enum as a discriminator (JurisdictionJsonConverter)](./Smart-Enums#discriminator-in-a-json-converter).
+
+### Message Processing State Management
+
+This example demonstrates how to use discriminated unions to model a message processing pipeline with different states and transitions.
+It combines records with inheritance to create a rich state model that can be persisted using Entity Framework Core.
+
+**Entities**
+
+```csharp
+public class Message
+{
+   public required Guid Id { get; init; }
+   public required List<MessageState> States { get; set; }
+}
+
+[Union]
+public abstract partial record MessageState
+{
+   public int Order { get; } // auto-incremented PK
+
+   public record Initial : MessageState;
+   public record Parsed(DateTime CreatedAt) : MessageState;
+   public record Processed(DateTime CreatedAt) : MessageState;
+   public record Error(string Message) : MessageState;
+}
+```
+
+**Entity Framework Core configurations**
+
+```csharp
+public class MessageEntityTypeConfiguration : IEntityTypeConfiguration<Message>
+{
+   public void Configure(EntityTypeBuilder<Message> builder)
+   {
+      builder.ToTable("Messages");
+
+      builder.HasMany(m => m.States)
+             .WithOne()
+             .HasForeignKey("MessageId");
+
+      builder.Navigation(m => m.States).AutoInclude();
+   }
+}
+
+public class MessageStateEntityTypeConfiguration
+   : IEntityTypeConfiguration<MessageState>,
+     IEntityTypeConfiguration<MessageState.Parsed>,
+     IEntityTypeConfiguration<MessageState.Processed>
+{
+   public void Configure(EntityTypeBuilder<MessageState> builder)
+   {
+      builder.ToTable("MessageStates");
+
+      builder.HasKey(s => s.Order);
+
+      builder.Property(s => s.Order).ValueGeneratedOnAdd(); // auto-increment
+      builder.Property<Guid>("MessageId"); // FK to the message table (as a shadow property)
+
+      builder
+         .HasDiscriminator<string>("Type")
+         .HasValue<MessageState.Initial>("Initial")
+         .HasValue<MessageState.Parsed>("Parsed")
+         .HasValue<MessageState.Processed>("Processed")
+         .HasValue<MessageState.Error>("Error");
+   }
+
+   public void Configure(EntityTypeBuilder<MessageState.Parsed> builder)
+   {
+      builder.Property(s => s.CreatedAt).HasColumnName("CreatedAt");
+   }
+
+   public void Configure(EntityTypeBuilder<MessageState.Processed> builder)
+   {
+      builder.Property(s => s.CreatedAt).HasColumnName("CreatedAt");
+   }
+}
+```
+
+**Database schema (SQL Server)**
+
+```sql
+CREATE TABLE [Messages]
+(
+    [Id] uniqueidentifier NOT NULL,
+    CONSTRAINT [PK_Messages] PRIMARY KEY ([Id])
+);
+
+CREATE TABLE [MessageStates]
+(
+    [Order]     int              NOT NULL IDENTITY,
+    [MessageId] uniqueidentifier NOT NULL,
+    [Type]      nvarchar(13)     NOT NULL,
+    [Message]   nvarchar(max)    NULL,
+    [CreatedAt] datetime2        NULL,
+    CONSTRAINT [PK_MessageStates] PRIMARY KEY ([Order]),
+    CONSTRAINT [FK_MessageStates_Messages_MessageId] FOREIGN KEY ([MessageId]) REFERENCES [Messages] ([Id]) ON DELETE CASCADE
+);
+```
+
+**Usage**
+
+```csharp
+var message = new Message
+              {
+                 Id = Guid.NewGuid(),
+                 States = [new MessageState.Initial()]
+              };
+ctx.Messages.Add(message);
+await ctx.SaveChangesAsync();
+
+ctx.ChangeTracker.Clear(); // remove message from the EF context
+
+// Message states: [{"Order": 1, "$type": "Initial"}]
+message = await ctx.Messages.SingleAsync();
+logger.LogInformation("Message states: {@States}", message.States);
+
+// Trasition to "Parsed" state
+message.States.Add(new MessageState.Parsed(DateTime.Now));
+await ctx.SaveChangesAsync();
+
+ctx.ChangeTracker.Clear(); // remove message from the EF context
+
+// Message states: [{"Order": 1, "$type": "Initial"}, {"CreatedAt": "2025-03-16T10:53:35.7020302", "Order": 2, "$type": "Parsed"}]
+message = await ctx.Messages.SingleAsync();
+logger.LogInformation("Message states: {@States}", message.States);
+
+var currentState = message.States.OrderBy(s => s.Order).Last();
+
+// Parsed (at 03/16/2025 10:52:35)
+currentState.Switch(
+   initial: _ => logger.LogInformation("Initial state"),
+   parsed: s => logger.LogInformation("Parsed (at {ParsedAt})", s.CreatedAt),
+   processed: s => logger.LogInformation("Processed (at {ProcessedAt})", s.CreatedAt),
+   error: s => logger.LogInformation("Error: {Error}", s.Message)
+);
+```
