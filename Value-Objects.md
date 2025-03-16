@@ -38,7 +38,7 @@
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [ISBN](#isbn-international-standard-book-number)
     * [Open-ended End Date](#open-ended-end-date)
-    * [Recurring Dates](#recurring-dates-day-month)
+    * [Recurring Dates (Day-Month)](#recurring-dates-day-month)
     * [Period](#period)
     * [(Always-positive) Amount](#always-positive-amount)
     * [Monetary Amount with Specific Rounding](#monetary-amount-with-specific-rounding)
@@ -1665,6 +1665,8 @@ returns "2023-04-05"
 ### Recurring Dates (Day-Month)
 
 A date with a day and month but no year. This is useful for representing recurring events like birthdays or anniversaries.
+
+> In this use case the year is not relevant. For use cases where the year is unknown, use [Partially-Known Date](./Discriminated-Unions#partially-known-date).
 
 ```csharp
 /// <summary>

@@ -39,6 +39,7 @@
     * [Shipping Method](#shipping-method)
     * [CSV Import Processing](#csv-importer-type)
     * [Discriminator in a JSON Converter](#discriminator-in-a-json-converter)
+    * [Dispatcher in a Web API](#dispatcher-in-a-web-api)
 
 # Smart Enums
 
@@ -1599,4 +1600,121 @@ var deserializedJurisdiction = JsonSerializer.Deserialize<Jurisdiction>(json);
 logger.Information("Deserialized jurisdiction: {Jurisdiction} ({Type})",
                    deserializedJurisdiction,
                    deserializedJurisdiction?.GetType().Name);
+```
+
+### Dispatcher in a Web API
+
+In a web API, we can use Smart Enums to dispatch requests to different implementations or map the enum item to some internals.
+Similar behavior can be achieved with keyed-services for total flexibility, but ...
+* Flexibility is not always needed
+* Providing of all available options is not the responsibility of the dependency injection
+* Tunneling through the DI container is another indirection which raises the complexity
+* The keys of keyed-services should not be used inside DTOs or as route parameters directly (security, whitelisting)
+
+```csharp
+// Smart enum representing DTO for notification channel types.
+[SmartEnum<string>(KeyMemberName = "Name")]
+public abstract partial class NotificationChannelTypeDto
+{
+   public static readonly NotificationChannelTypeDto Email = new NotificationTypeDto<EmailNotificationSender>("email");
+   public static readonly NotificationChannelTypeDto Sms = new NotificationTypeDto<SmsNotificationSender>("sms");
+
+   // Add further properties and methods as needed.
+   
+   public abstract INotificationSender GetNotificationSender(IServiceProvider serviceProvider);
+
+   // Generic derived class that captures the implementation type.
+   // Having concrete (generic) type, we get a compile time type check (in comparison to "typeof(EmailNotificationSender)")
+   // and we could do advanced stuff inside the derived class if we want to.
+   private sealed class NotificationTypeDto<TImplementation> : NotificationChannelTypeDto
+      where TImplementation : class, INotificationSender
+   {
+      public NotificationTypeDto(string key)
+         : base(key)
+      {
+      }
+
+      public override INotificationSender GetNotificationSender(IServiceProvider serviceProvider)
+      {
+         return serviceProvider.GetRequiredService<TImplementation>();
+      }
+   }
+}
+
+// Supporting interface and classes
+
+public interface INotificationSender
+{
+   Task SendAsync(string message);
+}
+
+public class EmailNotificationSender(ILogger<EmailNotificationSender> logger) : INotificationSender
+{
+   public Task SendAsync(string message)
+   {
+      logger.LogInformation("Sending email: {Message}", message);
+      return Task.CompletedTask;
+   }
+}
+
+public class SmsNotificationSender(ILogger<SmsNotificationSender> logger) : INotificationSender
+{
+   public Task SendAsync(string message)
+   {
+      logger.LogInformation("Sending sms: {Message}", message);
+      return Task.CompletedTask;
+   }
+}
+```
+
+ASP.NET Core controller or minimal API provide 2 endpoints.
+One endpoint returns all available channels, the other one sends a notification using the selected channel.
+
+The first endpoint responds with `["email","sms"]`.
+
+```csharp
+// Web API Controller
+[HttpGet("notification/channels")]
+public IActionResult GetAvailableChannels()
+{
+   var channels = NotificationChannelTypeDto.Items.Select(c => c.Name);
+   return Ok(channels);
+}
+
+// Minimal API
+app.MapGet("notification/channels", () =>
+{
+   var channels = NotificationChannelTypeDto.Items.Select(c => c.Name);
+   return Results.Ok(channels);
+});
+```
+
+The `NotificationChannelTypeDto` is automatically validated and bound to the route parameter `{type}`.
+
+For request `POST notification/channels/email` and body `"Test email"` the second endpoints emits a log message `Sending email: Test email`.
+
+```csharp
+// Web API Controller
+[HttpPost("notification/channels/{type}")]
+public async Task<IActionResult> SendNotificationAsync(
+   NotificationChannelTypeDto type,
+   [FromBody] string message,
+   [FromServices] IServiceProvider serviceProvider)
+{
+   var notificationSender = type.GetNotificationSender(serviceProvider);
+   await notificationSender.SendAsync(message);
+
+   return Ok();
+}
+
+// Minimal API
+app.MapPost("notification/channels/{type}",
+            async (
+               NotificationChannelTypeDto type,
+               [FromBody] string message,
+               [FromServices] IServiceProvider serviceProvider) =>
+            {
+               var notificationSender = type.GetNotificationSender(serviceProvider);
+               await notificationSender.SendAsync(message);
+            });
 ```

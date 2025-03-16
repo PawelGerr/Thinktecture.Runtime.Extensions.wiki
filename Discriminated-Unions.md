@@ -20,6 +20,7 @@
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [Partially Known Date](#partially-known-date)
     * [Jurisdiction](#jurisdiction)
+    * [Message Processing State Management](#message-processing-state-management)
 
 ## Introduction
 
