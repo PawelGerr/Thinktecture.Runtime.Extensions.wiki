@@ -258,6 +258,9 @@ Regular unions provide more flexibility through inheritance. They're ideal for:
 - Complex hierarchies with shared behavior
 - Integration with other features like value objects
 
+Furthermore, the source generator implements an implicit conversion for every unique constructor parameter type.
+The generation of the conversion can be disabled the same way as with Ad hoc unions (see [Skip implementation of implicit casts](#skip-implementation-of-implicit-casts)).
+
 ### Basic implementation
 
 Simple union using inheritance:
@@ -314,10 +317,6 @@ public partial record Result<T>
 {
     public record Success(T Value) : Result<T>;
     public record Failure(string Error) : Result<T>;
-
-    // Implicit conversions
-    public static implicit operator Result<T>(T value) => new Success(value);
-    public static implicit operator Result<T>(string error) => new Failure(error);
 }
 
 // Usage
