@@ -228,6 +228,56 @@ decimal discount = productType.Map(
 );
 ```
 
+#### Partial Pattern Matching with SwitchPartially/MapPartially
+
+For scenarios where you only need to handle specific enum values and provide a default behavior for others, you can enable partial methods:
+
+```C#
+// Enable partial methods in your Smart Enum definition
+[SmartEnum<string>(
+    SwitchMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads,
+    MapMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads)]
+public partial class ProductType
+{
+    public static readonly ProductType Groceries = new("Groceries");
+    public static readonly ProductType Housewares = new("Housewares");
+}
+```
+
+These methods let you handle specific cases while providing a default for unspecified items:
+
+```C#
+// SwitchPartially with Action
+productType.SwitchPartially(
+    @default: item => Console.WriteLine($"Default handling for {item}"),
+    groceries: () => Console.WriteLine("Special handling for groceries")
+);
+
+// Omitting default handler is also possible
+productType.SwitchPartially(
+    groceries: () => Console.WriteLine("Only handle groceries specifically")
+);
+
+// MapPartially with values
+string result = productType.MapPartially(
+    @default: "Standard department",
+    groceries: "Food section"
+);
+```
+
+Like standard Switch/Map methods, partial versions also offer overloads for state passing to prevent closures:
+
+```C#
+ILogger logger = ...;
+
+// SwitchPartially with state
+productType.SwitchPartially(
+    logger,
+    @default: static (l, item) => l.LogInformation("Default: {Item}", item),
+    groceries: static l => l.LogInformation("Groceries specific logic")
+);
+```
+
 For optimal performance Smart Enums provide overloads that prevent closures.
 
 ```csharp
