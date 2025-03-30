@@ -315,8 +315,8 @@ Regular unions support complex scenarios:
 [Union]
 public partial record Result<T>
 {
-    public record Success(T Value) : Result<T>;
-    public record Failure(string Error) : Result<T>;
+    public sealed record Success(T Value) : Result<T>;
+    public sealed record Failure(string Error) : Result<T>;
 }
 
 // Usage
@@ -535,10 +535,10 @@ public abstract partial record MessageState
 {
    public int Order { get; } // auto-incremented PK
 
-   public record Initial : MessageState;
-   public record Parsed(DateTime CreatedAt) : MessageState;
-   public record Processed(DateTime CreatedAt) : MessageState;
-   public record Error(string Message) : MessageState;
+   public sealed record Initial : MessageState;
+   public sealed record Parsed(DateTime CreatedAt) : MessageState;
+   public sealed record Processed(DateTime CreatedAt) : MessageState;
+   public sealed record Error(string Message) : MessageState;
 }
 ```
 

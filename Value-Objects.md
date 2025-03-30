@@ -237,7 +237,7 @@ if (Percentage.TryCreate(150, out var invalidPercentage))
 
 // Using Validate (returns ValidationError if invalid)
 var error = Temperature.Validate(-300, null, out var invalidTemp);
-if (error != null)
+if (error is not null)
 {
     Console.WriteLine(error.ToString());  // "Temperature cannot be below absolute zero"
 }
@@ -368,7 +368,7 @@ if (Boundary.TryCreate(lower: 5, upper: 3, out var invalidBoundary))
 
 // Using Validate (returns ValidationError if invalid)
 var error = Boundary.Validate(lower: 5, upper: 3, out var boundaryWithError);
-if (error != null)
+if (error is not null)
 {
     Console.WriteLine(error.ToString());  // "Lower boundary '5' must be less than or equal to upper boundary '3'"
 }
