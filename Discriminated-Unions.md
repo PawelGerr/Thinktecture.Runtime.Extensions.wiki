@@ -13,6 +13,7 @@
         * [Constructor access modifier](#constructor-access-modifier)
         * [Skip implementation of implicit casts](#skip-implementation-of-implicit-casts)
         * [Pattern matching with partial coverage](#pattern-matching-with-partial-coverage)
+        * [Serialization and Model Binding](#serialization-and-model-binding)
 * [Regular unions](#regular-unions)
     * [Basic implementation](#basic-implementation)
     * [Advanced scenarios](#advanced-scenarios)
@@ -249,6 +250,124 @@ var result = union.MapPartially(
    @string: "Text"
 );
 ```
+
+#### Serialization and Model Binding
+
+While ad hoc unions don't have built-in support for serialization or ASP.NET Core model binding like regular unions with `[JsonDerivedType]` or custom converters, you can achieve this by implementing specific interfaces from the `Thinktecture.Runtime.Extensions` library. This approach treats the union like a simple value object that serializes to/from a single primitive type (e.g., `string`).
+
+**Implementation Steps:**
+
+1.  **Implement `IValueObjectConvertable<T>`:** Define how the union converts *to* a primitive type for serialization.
+2.  **Implement `IValueObjectFactory<TUnion, TValue, TValidationError>`:** Define how the union is created *from* the primitive type during deserialization, including validation.
+3.  **Implement `IParsable<TUnion>`:** Enable ASP.NET Core model binding by providing `Parse` and `TryParse` methods, typically reusing the logic from the `Validate` method of `IValueObjectFactory`.
+4.  **Add `[ValueObjectFactory<TValue>]` attribute:** Mark the union for the value object infrastructure, specifying `UseForSerialization = SerializationFrameworks.All` (or specific frameworks).
+5.  **Add `[JsonConverter]` (Optional but Recommended):** Use `[JsonConverter(typeof(ValueObjectJsonConverterFactory<TUnion, TValue, TValidationError>))]` for System.Text.Json integration. Alternatively, register `ValueObjectJsonConverterFactory` globally in `JsonSerializerOptions`. Similar converters exist for Newtonsoft.Json and MessagePack.
+
+**Example: `TextOrNumber`**
+
+This union can hold either a `string` or an `int` and serializes to/from a string format like `"Text|value"` or `"Number|value"`.
+
+```csharp
+[Union<string, int>(T1Name = "Text",
+                    T2Name = "Number")]
+[ValueObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)] // Mark for serialization as string
+[JsonConverter(typeof(ValueObjectJsonConverterFactory<TextOrNumberSerializable, string, ValidationError>))] // System.Text.Json converter
+public partial class TextOrNumberSerializable :
+   IValueObjectFactory<TextOrNumberSerializable, string, ValidationError>, // For deserialization/validation
+   IValueObjectConvertable<string>,                                        // For serialization
+   IParsable<TextOrNumberSerializable> // For Minimal API and ASP.NET Core model binding validation
+{
+   // For serialization (IValueObjectConvertable<string>)
+   public string ToValue()
+   {
+      // Custom logic to convert union to string
+      return Switch(text: t => $"Text|{t}",
+                    number: n => $"Number|{n}");
+   }
+
+   // For deserialization/validation (IValueObjectFactory<...>)
+   // Also used by IParsable<T>.TryParse
+   public static ValidationError? Validate(string? value, IFormatProvider? provider, out TextOrNumberSerializable? item)
+   {
+      
+      if (String.IsNullOrWhiteSpace(value))
+      {
+         item = null;
+         return null;
+      }
+
+      if (value.StartsWith("Text|", StringComparison.OrdinalIgnoreCase))
+      {
+         item = value.Substring(5); // Implicit conversion from string
+         return null;
+      }
+
+      if (value.StartsWith("Number|", StringComparison.OrdinalIgnoreCase))
+      {
+         if (Int32.TryParse(value.Substring(7), out var number))
+         {
+            item = number; // Implicit conversion from int
+            return null;
+         }
+
+         item = null;
+         return new ValidationError("Invalid number format");
+      }
+
+      return new ValidationError("Invalid format. Expected 'Text|...' or 'Number|...'.");
+   }
+
+   // For Minimal API and ASP.NET Core model binding (IParsable<T>)
+   public static TextOrNumberSerializable Parse(string s, IFormatProvider? provider)
+   {
+      var validationError = Validate(s, provider, out var result);
+
+      if (validationError is null)
+         return result!;
+
+      throw new FormatException(validationError.Message);
+   }
+
+   // For Minimal API and ASP.NET Core model binding (IParsable<T>)
+   public static bool TryParse(
+      [NotNullWhen(true)] string? s,
+      IFormatProvider? provider,
+      [MaybeNullWhen(false)] out TextOrNumberSerializable result)
+   {
+      if (s is null)
+      {
+         result = null;
+         return false;
+      }
+
+      var validationError = Validate(s, provider, out result!);
+      return validationError is null;
+   }
+}
+```
+
+**ASP.NET Core Usage:**
+
+With `IParsable<T>` implemented, the union can be used directly in controller actions:
+
+```csharp
+[Route("api")]
+public class DemoController : ControllerBase
+{
+    [HttpGet("textOrNumber/{value}")]
+    public IActionResult RoundTrip(TextOrNumberSerializable value)
+    {
+        string representation = value.Switch(
+            text => $"Received text: {text}",
+            number => $"Received number: {number}"
+        );
+
+        return Ok(value);
+    }
+}
+```
+
+This approach allows ad hoc unions to participate in serialization and model binding flows by leveraging the value object infrastructure.
 
 ## Regular unions
 
