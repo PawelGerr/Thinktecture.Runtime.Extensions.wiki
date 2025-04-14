@@ -1062,7 +1062,7 @@ public partial class Boundary
 }
 ```
 
-Two-way conversion is required if the type `T` must be used for serialization/deserialization. Setting `UseForSerialization = SerializationFrameworks.All` adds the interface `IValueObjectConvertable<string>` which requires implementing `ToValue()`. The serialization frameworks (like `System.Text.Json`) specified by `SerializationFrameworks` will then prefer these methods over the default object serialization.
+Two-way conversion is required if the type `T` must be used for serialization/deserialization. Setting `UseForSerialization = SerializationFrameworks.All` adds the interface `IValueObjectConvertible<string>` which requires implementing `ToValue()`. The serialization frameworks (like `System.Text.Json`) specified by `SerializationFrameworks` will then prefer these methods over the default object serialization.
 
 ```csharp
 // Two-way conversion with serialization support
@@ -1076,7 +1076,7 @@ public partial class Boundary
     // Required by IValueObjectFactory<Boundary, string>
     public static ValidationError? Validate(string? value, ...) { ... }
 
-    // Required by IValueObjectConvertable<string>
+    // Required by IValueObjectConvertible<string>
     public string ToValue() => $"{Lower}:{Upper}";  // e.g. "1.5:2.5"
 }
 ```

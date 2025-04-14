@@ -257,7 +257,7 @@ While ad hoc unions don't have built-in support for serialization or ASP.NET Cor
 
 **Implementation Steps:**
 
-1.  **Implement `IValueObjectConvertable<T>`:** Define how the union converts *to* a primitive type for serialization.
+1.  **Implement `IValueObjectConvertible<T>`:** Define how the union converts *to* a primitive type for serialization.
 2.  **Implement `IValueObjectFactory<TUnion, TValue, TValidationError>`:** Define how the union is created *from* the primitive type during deserialization, including validation.
 3.  **Implement `IParsable<TUnion>`:** Enable ASP.NET Core model binding by providing `Parse` and `TryParse` methods, typically reusing the logic from the `Validate` method of `IValueObjectFactory`.
 4.  **Add `[ValueObjectFactory<TValue>]` attribute:** Mark the union for the value object infrastructure, specifying `UseForSerialization = SerializationFrameworks.All` (or specific frameworks).
@@ -274,10 +274,10 @@ This union can hold either a `string` or an `int` and serializes to/from a strin
 [JsonConverter(typeof(ValueObjectJsonConverterFactory<TextOrNumberSerializable, string, ValidationError>))] // System.Text.Json converter
 public partial class TextOrNumberSerializable :
    IValueObjectFactory<TextOrNumberSerializable, string, ValidationError>, // For deserialization/validation
-   IValueObjectConvertable<string>,                                        // For serialization
+   IValueObjectConvertible<string>,                                        // For serialization
    IParsable<TextOrNumberSerializable> // For Minimal API and ASP.NET Core model binding validation
 {
-   // For serialization (IValueObjectConvertable<string>)
+   // For serialization (IValueObjectConvertible<string>)
    public string ToValue()
    {
       // Custom logic to convert union to string
