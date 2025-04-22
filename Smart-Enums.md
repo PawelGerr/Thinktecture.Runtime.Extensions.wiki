@@ -314,10 +314,10 @@ MyEnum myEnum = (MyEnum)42;
 bool isDefined = Enum.IsDefined(myEnum); // false
 ```
 
-Usually, having invalid enumeration items is not a requirement, that's why - by default - a Smart Enum provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using a Smart Enum, like our `ProductType`, would lead to a `UnknownEnumIdentifierException` when trying to convert a `string` to a `ProductType`.
+Usually, having invalid enumeration items is not a requirement, that's why - by default - a Smart Enum provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using a Smart Enum, like our `ProductType`, would lead to a `UnknownSmartEnumIdentifierException` when trying to convert a `string` to a `ProductType`.
 
 ```C#
-// Throws UnknownEnumIdentifierException
+// Throws UnknownSmartEnumIdentifierException
 ProductType productType = ProductType.Get("SomeValue");
 
 // Explicit cast will lead to identical outcome as the line above
@@ -391,14 +391,14 @@ public class MyClass
 
 ### Make use of abstract static members
 
-The property `Items` and methods `Get`, `TryGet`, `Validate`, `Parse` and `TryParse` are implementations of static abstract members of interfaces `IEnum<TKey, T, TValidationError>` and `IParsable<T>`. All interfaces are implemented by the Source Generator. Use generics to access aforementioned members without knowing the concrete type.
+The property `Items` and methods `Get`, `TryGet`, `Validate`, `Parse` and `TryParse` are implementations of static abstract members of interfaces `ISmartEnum<TKey, T, TValidationError>` and `IParsable<T>`. All interfaces are implemented by the Source Generator. Use generics to access aforementioned members without knowing the concrete type.
 
 ```C#
 // Use T.Items to get all items.
 PrintAllItems<ProductType, string>();
 
 private static void PrintAllItems<T, TKey>()
-   where T : IEnum<TKey, T, ValidationError>
+   where T : ISmartEnum<TKey, T, ValidationError>
    where TKey : notnull
 {
    Console.WriteLine($"Print all items of '{typeof(T).Name}':");
@@ -415,7 +415,7 @@ private static void PrintAllItems<T, TKey>()
 Get<ProductType, string>("Groceries");
 
 private static void Get<T, TKey>(TKey key)
-   where T : IEnum<TKey, T, ValidationError>
+   where T : ISmartEnum<TKey, T, ValidationError>
    where TKey : notnull
 {
    T item = T.Get(key);
@@ -657,8 +657,8 @@ Example: Let source generator generate field `private readonly string _name;` in
 
 ```csharp
 [SmartEnum<string>(KeyMemberName = "_name",
-                   KeyMemberAccessModifier = ValueObjectAccessModifier.Private,
-                   KeyMemberKind = ValueObjectMemberKind.Field)]
+                   KeyMemberAccessModifier = AccessModifier.Private,
+                   KeyMemberKind = MemberKind.Field)]
 public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
@@ -745,13 +745,13 @@ Additionally, the analyzer will warn you if you don't provide an equality compar
 
 > The reason strings are not using default implementation is, because I encountered very few use cases where the comparison must be performed case-sensitive. Most often, case-sensitive string comparisons are bugs because the developers have forgotten to pass appropriate (case-insensitive) comparer.
 
-Use `ValueObjectKeyMemberEqualityComparerAttribute<TComparerAccessor, TMember>` to define an equality comparer for comparison of key members and for computation of the hash code. Use one of the predefined `ComparerAccessors` or implement a new one (see below).
+Use `KeyMemberEqualityComparerAttribute<TComparerAccessor, TMember>` to define an equality comparer for comparison of key members and for computation of the hash code. Use one of the predefined `ComparerAccessors` or implement a new one (see below).
 
 The example below changes the comparer from `OrdinalIngoreCase` to `Ordinal`.
 
 ```C#
 [SmartEnum<string>]
-[ValueObjectKeyMemberEqualityComparer<ComparerAccessors.StringOrdinal, string>]
+[KeyMemberEqualityComparer<ComparerAccessors.StringOrdinal, string>]
 public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
@@ -792,13 +792,13 @@ ComparerAccessors.Default<T>; // e.g. ComparerAccessors.Default<string> or Compa
 
 ### Custom Comparer
 
-Use `ValueObjectKeyMemberComparerAttribute<TComparerAccessor, TMember>` to specify a comparer. Use one of the predefined `ComparerAccessors` or implement a new one (see below).
+Use `KeyMemberComparerAttribute<TComparerAccessor, TMember>` to specify a comparer. Use one of the predefined `ComparerAccessors` or implement a new one (see below).
 
 > Please note that this section is about implementation of `IComparable<T>` and `IComparer<T>`. Don't confuse the `IComparer<T>` with `IEqualityComparer<T>` which is being used for equality comparison and the computation of the hash code.
 
 ```C#
 [SmartEnum<string>]
-[ValueObjectKeyMemberComparer<ComparerAccessors.StringOrdinal, string>]
+[KeyMemberComparer<ComparerAccessors.StringOrdinal, string>]
 public partial class ProductType
 {
    public static readonly ProductType Groceries = new("Groceries");
@@ -890,7 +890,7 @@ public partial class ProductGroup
 
 ### Conversion from/to non-key type
 
-With `ValueObjectFactoryAttribute<T>` you can implement additional methods to be able to convert an item from/to type `T`.
+With `ObjectFactoryAttribute<T>` you can implement additional methods to be able to convert an item from/to type `T`.
 This conversion can be one-way (`T` -> Smart Enum) or two-way (`T` <-> Smart Enum).
 
 > Conversion from a `string` allows ASP.NET Model Binding to bind Smart Enums with any key-member type.
@@ -906,11 +906,11 @@ public partial class MyEnum
 ```
 
 The Smart Enum `MyEnum` must be convertible from specific strings, e.g. the value `=1=` should return `Item1`.
-By applying `ValueObjectFactoryAttribute<string>` the source generator adds the interface `IValueObjectFactory<MyEnum, string>` which forces you to implement new method `Validate(string, IFormatProvider, out MyEnum)`. With new `Validate` we have a one-way conversion, i.e. from `string` to `MyEnum`.
+By applying `ObjectFactoryAttribute<string>` the source generator adds the interface `IObjectFactory<MyEnum, string>` which forces you to implement new method `Validate(string, IFormatProvider, out MyEnum)`. With new `Validate` we have a one-way conversion, i.e. from `string` to `MyEnum`.
 
 ```csharp
 [SmartEnum<int>]
-[ValueObjectFactory<string>]
+[ObjectFactory<string>]
 public partial class MyEnum
 {
    public static readonly MyEnum Item1 = new(1);
@@ -929,11 +929,11 @@ public partial class MyEnum
 }
 ```
 
-Two-way conversion is required if the type `T` must be used for serialization/deserialization. This can be achieved by using the property `UseForSerialization = SerializationFrameworks.All`. This leads to implementation of the interface `IValueObjectConvertible<string>` which contains the method `T ToValue()`. The serialization frameworks (like `System.Text.Json`) specified by `SerializationFrameworks` are starting to prefer the newly implemented methods instead of using the key-member type, which is `int` in our example.
+Two-way conversion is required if the type `T` must be used for serialization/deserialization. This can be achieved by using the property `UseForSerialization = SerializationFrameworks.All`. This leads to implementation of the interface `IConvertible<string>` which contains the method `T ToValue()`. The serialization frameworks (like `System.Text.Json`) specified by `SerializationFrameworks` are starting to prefer the newly implemented methods instead of using the key-member type, which is `int` in our example.
 
 ```csharp
 [SmartEnum<int>]
-[ValueObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)]
+[ObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)]
 public partial class EnumWithFactory
 {
    public static readonly EnumWithFactory Item1 = new(1);
@@ -963,7 +963,7 @@ public partial class EnumWithFactory
 
 A Smart Enum must be immutable. Hiding a member from the Generator and Analyzer means that there is no validation of this member anymore.
 
-Use `ValueObjectMemberIgnoreAttribute` to hide a member.
+Use `IgnoreMemberAttribute` to hide a member.
 
 ```c#
 [SmartEnum<string>]
@@ -972,8 +972,8 @@ public partial class ProductType
    public static readonly ProductType Groceries = new("Groceries");
    public static readonly ProductType Housewares = new("Housewares");
 
-   // With ValueObjectMemberIgnoreAttribute the Analyzer doesn't emit a compiler error that the member is not read-only.
-   [ValueObjectMemberIgnore]
+   // With IgnoreMemberAttribute the Analyzer doesn't emit a compiler error that the member is not read-only.
+   [IgnoreMember]
    private string _someValue;
 }
 ```
@@ -1001,8 +1001,8 @@ Both Nuget packages activate generation of additional code that flags the Smart 
 
 If making previously mentioned Nuget package a dependency of project(s) with Smart Enums is not possible or desirable, then the other option is to register a JSON converter with *JSON serializer settings*. By using a JSON converter directly, the Nuget package can be installed in any project where the *JSON settings* are configured.
 
-* Use `ValueObjectJsonConverterFactory` with `System.Text.Json`
-* Use `ValueObjectNewtonsoftJsonConverter` with `Newtonsoft.Json`
+* Use `ThinktectureJsonConverterFactory` with `System.Text.Json`
+* Use `ThinktectureNewtonsoftJsonConverterFactory` with `Newtonsoft.Json`
 
 An example for ASP.NET Core application using `System.Text.Json`:
 
@@ -1013,7 +1013,7 @@ var webHost = new HostBuilder()
                   collection.AddMvc()
                             .AddJsonOptions(options => options.JsonSerializerOptions
                                                               .Converters
-                                                              .Add(new ValueObjectJsonConverterFactory()));
+                                                              .Add(new ThinktectureJsonConverterFactory()));
                })
 ```
 
@@ -1025,7 +1025,7 @@ var builder = WebApplication.CreateBuilder();
 builder.Services
        .ConfigureHttpJsonOptions(options => options.SerializerOptions
                                                    .Converters
-                                                   .Add(new ValueObjectJsonConverterFactory()));
+                                                   .Add(new ThinktectureJsonConverterFactory()));
 ```
 
 The code for `Newtonsoft.Json` is almost identical:
@@ -1037,7 +1037,7 @@ var webHost = new HostBuilder()
                    collection.AddMvc()
                              .AddNewtonsoftJson(options => options.SerializerSettings
                                                                   .Converters
-                                                                  .Add(new ValueObjectNewtonsoftJsonConverter()));
+                                                                  .Add(new ThinktectureNewtonsoftJsonConverterFactory()));
                })
 ```
 
@@ -1057,13 +1057,13 @@ The Nuget package activates generation of additional code that flags the Smart E
 
 ### Option 2: Register MessagePack FormatterResolver with MessagePack serializer options
 
-If making previously mentioned Nuget package a dependency of project(s) with Smart Enums is not possible or desirable, then the other option is to register the MessagePack formatter with *MessagePack serializer options*. By using the `ValueObjectMessageFormatterResolver` directly, the Nuget package can be installed in any project where the *MessagePack options* are configured.
+If making previously mentioned Nuget package a dependency of project(s) with Smart Enums is not possible or desirable, then the other option is to register the MessagePack formatter with *MessagePack serializer options*. By using the `ThinktectureMessageFormatterResolver` directly, the Nuget package can be installed in any project where the *MessagePack options* are configured.
 
 An example of a round-trip-serialization of the Smart Enum `ProductType.Groceries`:
 
 ```C#
-// Use "ValueObjectMessageFormatterResolver.Instance"
-var resolver = CompositeResolver.Create(ValueObjectMessageFormatterResolver.Instance, StandardResolver.Instance);
+// Use "ThinktectureMessageFormatterResolver"
+var resolver = CompositeResolver.Create(ThinktectureMessageFormatterResolver.Instance, StandardResolver.Instance);
 var options = MessagePackSerializerOptions.Standard.WithResolver(resolver);
 
 var productType = ProductType.Groceries;
@@ -1104,27 +1104,26 @@ By rejecting the request, the client gets the status code `BadRequest (400)` and
 }
 ```
 
-To help out the *Model Binding* we have to register the `ValueObjectModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
+To help out the *Model Binding* we have to register the `ThinktectureModelBinderProvider` with ASP.NET Core. By using the custom model binder, the Nuget package can be installed in any project where ASP.NET Core is configured.
 
-> Place the "ValueObjectModelBinderProvider" before default providers, so they don't try to bind value objects.
+> Place the "ThinktectureModelBinderProvider" before default providers, so they don't try to bind value objects.
 
 ```C#
 var webHost = new HostBuilder()
               .ConfigureServices(collection =>
               {
                    collection.AddMvc(options => options.ModelBinderProviders
-                                                       .Insert(0, new ValueObjectModelBinderProvider()));
+                                                       .Insert(0, new ThinktectureModelBinderProvider()));
               })
 ```
 
 #### Model Binding Configuration Options
 
-The `ValueObjectModelBinderProvider` supports several configuration options to customize how Smart Enums are handled during model binding:
+The `ThinktectureModelBinderProvider` supports several configuration options to customize how Smart Enums are handled during model binding:
 
 ```csharp
 // Configure with custom options
-var provider = new ValueObjectModelBinderProvider(
-    trimStringBasedEnums: true,  // Default: true
+var provider = new ThinktectureModelBinderProvider(
     skipBindingFromBody: true    // Default: true
 );
 ```
@@ -1176,7 +1175,7 @@ public class ProductsDbContext : DbContext
 
 ### Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`
 
-Alternatively, you can install the appropriate Nuget package for [EF Core 6](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/), [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) or [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) and use the extension method `AddValueObjectConverters` to register the value converters for you.
+Alternatively, you can install the appropriate Nuget package for [EF Core 6](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/), [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) or [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
 
 ```C#
 public class ProductsDbContext : DbContext
@@ -1185,7 +1184,7 @@ public class ProductsDbContext : DbContext
    {
       base.OnModelCreating(modelBuilder);
 
-      modelBuilder.AddValueObjectConverters(validateOnWrite: true);
+      modelBuilder.AddThinktectureValueConverters(validateOnWrite: true);
    }
 }
 ```
@@ -1193,7 +1192,7 @@ public class ProductsDbContext : DbContext
 You can provide a delegate to adjust the configuration of Smart Enums and [Value Objects](./Value-objects).
 
 ```C#
-modelBuilder.AddValueObjectConverters(validateOnWrite: true,
+modelBuilder.AddThinktectureValueConverters(validateOnWrite: true,
                configureEnumsAndKeyedValueObjects: property =>
                                                    {
                                                       if (property.ClrType == typeof(ProductType))
@@ -1203,7 +1202,7 @@ modelBuilder.AddValueObjectConverters(validateOnWrite: true,
 
 ### Option 3: Registration of the ValueConverter via extension method for `EntityTypeBuilder`
 
-You can also configure value converters at the entity level using the `AddValueObjectConverters` extension method on `EntityTypeBuilder`. This approach allows you to apply value converters only to specific entities.
+You can also configure value converters at the entity level using the `AddThinktectureValueConverters` extension method on `EntityTypeBuilder`. This approach allows you to apply value converters only to specific entities.
 
 ```C#
 public class ProductsDbContext : DbContext
@@ -1217,7 +1216,7 @@ public class ProductsDbContext : DbContext
          builder.HasKey(p => p.Id);
          
          // Apply value converters to all Smart Enums and Value Objects in this entity
-         builder.AddValueObjectConverters();
+         builder.AddThinktectureValueConverters();
       });
    }
 }
@@ -1226,7 +1225,7 @@ public class ProductsDbContext : DbContext
 You can customize the conversion behavior with additional parameters:
 
 ```C#
-builder.AddValueObjectConverters(
+builder.AddThinktectureValueConverters(
     validateOnWrite: true,                // Validate values before writing to database
     useConstructorForRead: true,          // Use constructor instead of factory method when reading
     addConvertersForOwnedTypes: true,     // Apply to owned entities recursively
@@ -1245,14 +1244,14 @@ modelBuilder.Entity<Order>(builder =>
     builder.OwnsOne(o => o.ShippingDetails, detailsBuilder =>
     {
         // Apply value converters to all Smart Enums and Value Objects in this owned entity
-        detailsBuilder.AddValueObjectConverters();
+        detailsBuilder.AddThinktectureValueConverters();
     });
 });
 ```
 
 Method overload for `ComplexPropertyBuilder`:
 
-In EF Core 8+, you can also use the `AddValueObjectConverters` extension method with `ComplexPropertyBuilder` to apply value converters to complex types:
+In EF Core 8+, you can also use the `AddThinktectureValueConverters` extension method with `ComplexPropertyBuilder` to apply value converters to complex types:
 
 ```C#
 modelBuilder.Entity<Product>(builder =>
@@ -1260,20 +1259,20 @@ modelBuilder.Entity<Product>(builder =>
    builder.ComplexProperty(p => p.Details, detailsBuilder =>
    {
       // Apply value converters to all Smart Enums and Value Objects in this complex type
-      detailsBuilder.AddValueObjectConverters(validateOnWrite: true);
+      detailsBuilder.AddThinktectureValueConverters(validateOnWrite: true);
    });
 });
 ```
 
 ### Option 4: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`
 
-The other option is to use the extension method `UseValueObjectValueConverter` for the `DbContextOptionsBuilder`.
+The other option is to use the extension method `UseThinktectureValueConverters` for the `DbContextOptionsBuilder`.
 
 ```csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
-                                           .UseValueObjectValueConverter(validateOnWrite: true,
-                                                                         configureEnumsAndKeyedValueObjects: property =>
+                                           .UseThinktectureValueConverters(validateOnWrite: true,
+                                                                           configureEnumsAndKeyedValueObjects: property =>
                                                                                {
                                                                                  if (property.ClrType == typeof(ProductType))
                                                                                     property.SetMaxLength(20);

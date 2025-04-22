@@ -257,11 +257,11 @@ While ad hoc unions don't have built-in support for serialization or ASP.NET Cor
 
 **Implementation Steps:**
 
-1.  **Implement `IValueObjectConvertible<T>`:** Define how the union converts *to* a primitive type for serialization.
-2.  **Implement `IValueObjectFactory<TUnion, TValue, TValidationError>`:** Define how the union is created *from* the primitive type during deserialization, including validation.
-3.  **Implement `IParsable<TUnion>`:** Enable ASP.NET Core model binding by providing `Parse` and `TryParse` methods, typically reusing the logic from the `Validate` method of `IValueObjectFactory`.
-4.  **Add `[ValueObjectFactory<TValue>]` attribute:** Mark the union for the value object infrastructure, specifying `UseForSerialization = SerializationFrameworks.All` (or specific frameworks).
-5.  **Add `[JsonConverter]` (Optional but Recommended):** Use `[JsonConverter(typeof(ValueObjectJsonConverterFactory<TUnion, TValue, TValidationError>))]` for System.Text.Json integration. Alternatively, register `ValueObjectJsonConverterFactory` globally in `JsonSerializerOptions`. Similar converters exist for Newtonsoft.Json and MessagePack.
+1. **Add `[ObjectFactory<TValue>]` attribute:** Mark the union with `ObjectFactoryAttribute` and specify `UseForSerialization = SerializationFrameworks.All` (or specific frameworks).  
+    Source Generator will add to 2 interfaces that have to be implemented. If the value is of type `string` then the Source Generator will implement `IParsable<TUnion>`.
+   * **Implement `IConvertible<TValue>`:** Define how the union converts *to* a primitive type for serialization.
+   * **Implement `IObjectFactory<TUnion, TValue, TValidationError>`:** Define how the union is created *from* the primitive type during deserialization, including validation.
+2. **Add `[JsonConverter]` (Optional):** Use `[JsonConverter(typeof(ThinktectureJsonConverterFactory))]` for `System.Text.Json` integration. Alternatively, register `ThinktectureJsonConverterFactory` globally in `JsonSerializerOptions`. Similar converters/resolvers exist for `Newtonsoft.Json` and `MessagePack`.
 
 **Example: `TextOrNumber`**
 
@@ -270,14 +270,11 @@ This union can hold either a `string` or an `int` and serializes to/from a strin
 ```csharp
 [Union<string, int>(T1Name = "Text",
                     T2Name = "Number")]
-[ValueObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)] // Mark for serialization as string
-[JsonConverter(typeof(ValueObjectJsonConverterFactory<TextOrNumberSerializable, string, ValidationError>))] // System.Text.Json converter
-public partial class TextOrNumberSerializable :
-   IValueObjectFactory<TextOrNumberSerializable, string, ValidationError>, // For deserialization/validation
-   IValueObjectConvertible<string>,                                        // For serialization
-   IParsable<TextOrNumberSerializable> // For Minimal API and ASP.NET Core model binding validation
+[ObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)] // Mark for serialization as string
+[JsonConverter(typeof(ThinktectureJsonConverterFactory))] // [Optional] Alternatively, register ThinktectureJsonConverterFactory with JsonSerializerOptions
+public partial class TextOrNumber
 {
-   // For serialization (IValueObjectConvertible<string>)
+   // For serialization (IConvertible<string>)
    public string ToValue()
    {
       // Custom logic to convert union to string
@@ -285,11 +282,10 @@ public partial class TextOrNumberSerializable :
                     number: n => $"Number|{n}");
    }
 
-   // For deserialization/validation (IValueObjectFactory<...>)
+   // For deserialization/validation (IObjectFactory<...>)
    // Also used by IParsable<T>.TryParse
-   public static ValidationError? Validate(string? value, IFormatProvider? provider, out TextOrNumberSerializable? item)
+   public static ValidationError? Validate(string? value, IFormatProvider? provider, out TextOrNumber? item)
    {
-      
       if (String.IsNullOrWhiteSpace(value))
       {
          item = null;
@@ -316,33 +312,6 @@ public partial class TextOrNumberSerializable :
 
       return new ValidationError("Invalid format. Expected 'Text|...' or 'Number|...'.");
    }
-
-   // For Minimal API and ASP.NET Core model binding (IParsable<T>)
-   public static TextOrNumberSerializable Parse(string s, IFormatProvider? provider)
-   {
-      var validationError = Validate(s, provider, out var result);
-
-      if (validationError is null)
-         return result!;
-
-      throw new FormatException(validationError.Message);
-   }
-
-   // For Minimal API and ASP.NET Core model binding (IParsable<T>)
-   public static bool TryParse(
-      [NotNullWhen(true)] string? s,
-      IFormatProvider? provider,
-      [MaybeNullWhen(false)] out TextOrNumberSerializable result)
-   {
-      if (s is null)
-      {
-         result = null;
-         return false;
-      }
-
-      var validationError = Validate(s, provider, out result!);
-      return validationError is null;
-   }
 }
 ```
 
@@ -355,7 +324,7 @@ With `IParsable<T>` implemented, the union can be used directly in controller ac
 public class DemoController : ControllerBase
 {
     [HttpGet("textOrNumber/{value}")]
-    public IActionResult RoundTrip(TextOrNumberSerializable value)
+    public IActionResult RoundTrip(TextOrNumber value)
     {
         string representation = value.Switch(
             text => $"Received text: {text}",
@@ -553,8 +522,8 @@ Jurisdictions can be a country, a federal state or a district. The `Unknown` typ
 public abstract partial class Jurisdiction
 {
    [ValueObject<string>(KeyMemberName = "IsoCode")]
-   [ValueObjectKeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison
-   [ValueObjectKeyMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
+   [KeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison
+   [KeyMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
    public partial class Country : Jurisdiction
    {
       static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref string isoCode)
@@ -580,8 +549,8 @@ public abstract partial class Jurisdiction
    public partial class FederalState : Jurisdiction;
 
    [ValueObject<string>(KeyMemberName = "Name")]
-   [ValueObjectKeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison
-   [ValueObjectKeyMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
+   [KeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison
+   [KeyMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
    public partial class District : Jurisdiction;
 
    /// <summary>
