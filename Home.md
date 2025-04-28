@@ -27,12 +27,8 @@ This library provides some interfaces, classes, [Roslyn Source Generators](https
 
 ## Requirements
 
-* Version 8:
-    * C# 11 (or higher) for generated code
-    * SDK 8.0.400 (or higher) for building projects
-* Version 7:
-    * C# 11 (or higher) for generated code
-    * SDK 7.0.401 (or higher) for building projects
+* C# 11 (or higher) for generated code
+* SDK 8.0.400 (or higher) for building projects
 
 # Migrations
 * [Migration from v7 to v8](Migration-from-v7-to-v8)

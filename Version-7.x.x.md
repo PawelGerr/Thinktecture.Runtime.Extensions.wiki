@@ -5,3 +5,7 @@
 * [ToReadOnlyCollection](Version-7.x.x---ToReadOnlyCollection)
 * [TrimOrNullify](Version-7.x.x---TrimOrNullify)
 
+## Requirements
+
+* C# 11 (or higher) for generated code
+* SDK 7.0.401 (or higher) for building projects
