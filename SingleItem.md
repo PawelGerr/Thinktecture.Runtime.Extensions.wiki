@@ -3,9 +3,9 @@
 Resource-saving alternative for creation of a collection with 1 item only.
 
 ```C#
-// We have to overloads of a method. One with 1 item only, and the the other using a collection.
+// We have 2 overloads of a method. One with 1 item only, and the the other using a collection.
 // The one should call the other to prevent implementing the method twice.
-public void Do(IReadOnlyCollection<string> names)
+public void Do(IReadOnlySet<string> names)
 {
     // implemention
 }
@@ -14,14 +14,12 @@ public void Do(string name)
 {
     // Delegates the call to other overload.
 
-    IReadOnlyList<string> names = SingleItem.Collection(name);
+    IReadOnlySet<string> names = SingleItem.Set(name);
     
     Do(names);
 }
 
 ------------
-
-IReadOnlyList<string> list = SingleItem.Collection("name");
 
 IReadOnlyDictionary<int, string> dictionary = SingleItem.Dictionary(42, "name");
 
