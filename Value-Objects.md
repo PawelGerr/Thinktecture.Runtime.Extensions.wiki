@@ -1388,7 +1388,6 @@ You can customize the conversion behavior with additional parameters:
 
 ```C#
 builder.AddThinktectureValueConverters(
-    validateOnWrite: true,                // Validate values before writing to database (validatable Smart Enum only)
     useConstructorForRead: true,          // Use constructor instead of factory method when reading
     addConvertersForOwnedTypes: true,     // Apply to owned entities recursively
     configureEnumsAndKeyedValueObjects: property =>
@@ -1434,8 +1433,7 @@ The other options is to use the extension method `UseThinktectureValueConverters
 ```csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
-                                           .UseThinktectureValueConverters(validateOnWrite: true,
-                                                                           configureEnumsAndKeyedValueObjects: property =>
+                                           .UseThinktectureValueConverters(configureEnumsAndKeyedValueObjects: property =>
                                                                                {
                                                                                  if (property.ClrType == typeof(ProductType))
                                                                                     property.SetMaxLength(20);
