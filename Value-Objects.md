@@ -30,6 +30,7 @@
 * [Support for Minimal Api Parameter Binding and ASP.NET Core Model Binding](#support-for-minimal-api-parameter-binding-and-aspnet-core-model-binding)
     * [Minimal Api](#minimal-api)
     * [ASP.NET Core MVC (Controllers)](#aspnet-core-mvc-controllers)
+* [OpenAPI/Swashbuckle Integration](#openapiswashbuckle-integration)
 * [Support for Entity Framework Core](#support-for-entity-framework-core)
     * [Option 1: Manual registration of the ValueConverter](#option-1-manual-registration-of-the-valueconverter)
     * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
@@ -1222,6 +1223,23 @@ var webHost = new HostBuilder()
                    collection.AddMvc(options => options.ModelBinderProviders
                                                        .Insert(0, new ThinktectureModelBinderProvider()));
               })
+```
+
+### OpenAPI/Swashbuckle Integration
+
+Value Objects can be integrated with Swashbuckle to provide OpenAPI documentation for Web APIs.
+
+**Required Package**
+[![Thinktecture.Runtime.Extensions.Swashbuckle](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Swashbuckle.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Swashbuckle)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Swashbuckle/)
+
+#### Configuration
+
+To enable OpenAPI support for Value Objects, register the Thinktecture OpenAPI filters with dependency injection:
+
+```csharp
+services.AddEndpointsApiExplorer()
+        .AddSwaggerGen(options => options.SwaggerDoc("v1", new OpenApiInfo { Title = "My API", Version = "v1" }))
+        .AddThinktectureOpenApiFilters();
 ```
 
 ## Support for Entity Framework Core

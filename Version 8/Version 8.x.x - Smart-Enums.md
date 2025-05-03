@@ -30,6 +30,7 @@
     * [JSON Serialization](#json-serialization)
     * [MessagePack Serialization](#messagepack-serialization)
     * [ASP.NET Core Integration](#aspnet-core-integration)
+    * [OpenAPI/Swashbuckle Integration](#openapiswashbuckle-integration)
     * [Entity Framework Core Integration](#entity-framework-core-integration)
 * [Performance Optimizations](#performance-optimizations)
    * [FrozenDictionary in .NET 8+](#frozendictionary-in-net-8)
@@ -977,6 +978,56 @@ public partial class ProductType
    private string _someValue;
 }
 ```
+
+### OpenAPI/Swashbuckle Integration
+
+Smart Enums can be integrated with Swashbuckle to provide OpenAPI documentation for Web APIs.
+
+**Required Package**
+[![Thinktecture.Runtime.Extensions.Swashbuckle](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Swashbuckle.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Swashbuckle)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Swashbuckle/)
+
+#### Configuration
+
+To enable OpenAPI support for Smart Enums, register the Thinktecture OpenAPI filters with dependency injection:
+
+```csharp
+services.AddEndpointsApiExplorer()
+        .AddSwaggerGen(options => options.SwaggerDoc("v1", new OpenApiInfo { Title = "My API", Version = "v1" }))
+        .AddThinktectureOpenApiFilters();
+```
+
+You can customize the OpenAPI schema generation with options:
+
+```csharp
+services.AddThinktectureOpenApiFilters(options => 
+{
+    // Configure the schema filter type
+    options.SmartEnumSchemaFilter = SmartEnumSchemaFilter.Default;
+
+    // Additional configure how Smart Enums are represented in the schema
+    options.SmartEnumSchemaExtension = SmartEnumSchemaExtension.VarNamesFromStringRepresentation;
+});
+```
+
+#### Available Options
+
+**Schema Filters**
+
+The `SmartEnumSchemaFilter` option determines how Smart Enums are represented in the OpenAPI schema:
+
+- `Default`: Uses `enum: [ key1, key2 ]`
+- `OneOf`: Uses `oneOf: [ { "title": "key1", "const": "key1" } ]`
+- `AnyOf`: Uses `anyOf: [ { "title": "key1", "const": "key1" } ]`
+- `AllOf`: Uses `allOf: [ { "title": "key1", "const": "key1" } ]`
+- `FromDependencyInjection`: Resolves implementation of `ISmartEnumSchemaFilter` from dependency injection
+
+**Schema Extensions**
+
+The `SmartEnumSchemaExtension` option controls what additional information is added to the schema:
+
+- `None` (default): No additional schema extensions
+- `VarNamesFromStringRepresentation`: Extends the schema with `x-enum-varnames` using the string representation of the items
+- `FromDependencyInjection`: Resolves implementation of `ISmartEnumSchemaExtension` from dependency injection
 
 ## Framework Integration
 
