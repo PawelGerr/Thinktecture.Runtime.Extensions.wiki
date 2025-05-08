@@ -1027,6 +1027,7 @@ The `SmartEnumSchemaExtension` option controls what additional information is ad
 
 - `None` (default): No additional schema extensions
 - `VarNamesFromStringRepresentation`: Extends the schema with `x-enum-varnames` using the string representation of the items
+- `VarNamesFromDotnetIdentifiers`:  Extends the schema with `x-enum-varnames` using the .NET identifiers of the items
 - `FromDependencyInjection`: Resolves implementation of `ISmartEnumSchemaExtension` from dependency injection
 
 ## Framework Integration
