@@ -1242,6 +1242,29 @@ services.AddEndpointsApiExplorer()
         .AddThinktectureOpenApiFilters();
 ```
 
+You can customize the OpenAPI schema generation with options:
+
+```csharp
+services.AddThinktectureOpenApiFilters(options => 
+{
+    // Configure the required member evaluator
+    options.RequiredMemberEvaluator = RequiredMemberEvaluator.All
+});
+```
+
+#### Available Options
+
+**Required member evaluator**
+
+The `RequiredMemberEvaluator` option determines what members are considered required in the OpenAPI schema. The available options are:
+
+- `Default`: The member is considered required, if:
+  - it is a struct value object with `AllowDefaultStructs` equals to `false` (which is the default)
+  - it is a non-nullable reference type.
+- `All`: All members are flagged as required.
+- `None`: Members are not flagged as required.
+- `FromDependencyInjection`: Resolves implementation of `IRequiredMemberEvaluator` from dependency injection
+
 ## Support for Entity Framework Core
 
 Optional nuget packages:  
