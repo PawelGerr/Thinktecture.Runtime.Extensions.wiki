@@ -1268,7 +1268,6 @@ The `RequiredMemberEvaluator` option determines what members are considered requ
 ## Support for Entity Framework Core
 
 Optional nuget packages:  
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore6](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore6.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore6)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)
@@ -1338,7 +1337,7 @@ public class ProductsDbContext : DbContext
 
 ### Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`
 
-Alternatively, you can install the appropriate Nuget package for [EF Core 6](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/), [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) or [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
+Alternatively, you can install the appropriate Nuget package for [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) or [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
 
 ```C#
 public class ProductsDbContext : DbContext
@@ -1389,7 +1388,6 @@ You can customize the conversion behavior with additional parameters:
 
 ```C#
 builder.AddThinktectureValueConverters(
-    validateOnWrite: true,                // Validate values before writing to database (validatable Smart Enum only)
     useConstructorForRead: true,          // Use constructor instead of factory method when reading
     addConvertersForOwnedTypes: true,     // Apply to owned entities recursively
     configureEnumsAndKeyedValueObjects: property =>
@@ -1435,8 +1433,7 @@ The other options is to use the extension method `UseThinktectureValueConverters
 ```csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
-                                           .UseThinktectureValueConverters(validateOnWrite: true,
-                                                                           configureEnumsAndKeyedValueObjects: property =>
+                                           .UseThinktectureValueConverters(configureEnumsAndKeyedValueObjects: property =>
                                                                                {
                                                                                  if (property.ClrType == typeof(ProductType))
                                                                                     property.SetMaxLength(20);

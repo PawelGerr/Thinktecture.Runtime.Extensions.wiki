@@ -90,7 +90,7 @@ Depending on your needs, you may want to install additional packages:
 | [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/) | JSON serialization support using Newtonsoft.Json |
 | [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/) | MessagePack serialization support |
 | [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/) | ASP.NET Core model binding support |
-| [![Thinktecture.Runtime.Extensions.EntityFrameworkCore6](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore6.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore6)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/)  [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) | Entity Framework Core support (versions 6-9) |
+| [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) | Entity Framework Core support (versions 6-9) |
 
 ### Basic Concepts
 
@@ -297,97 +297,6 @@ productType.Switch(context,
     groceries: static ctx => ctx.Logger.LogInformation("Processing groceries order {OrderId}", ctx.OrderId),
     housewares: static ctx => ctx.Logger.LogInformation("Processing housewares order {OrderId}", ctx.OrderId)
 );
-```
-
-### Always-valid vs maybe-valid Smart Enum
-
-When working with plain C# enums then we may cast virtually any number to the type of enum. By doing so, we can end up working with invalid items which may lead to bugs.
-
-```C#
-// plain C# enum
-public enum MyEnum
-{
-   Groceries = 1,
-   Housewares = 2
-}
-
-MyEnum myEnum = (MyEnum)42;
-bool isDefined = Enum.IsDefined(myEnum); // false
-```
-
-Usually, having invalid enumeration items is not a requirement, that's why - by default - a Smart Enum provides no means to create an invalid item. Still, there are use cases where you might want to create an invalid item for later analysis. One of such use cases could be parsing a CSV file, which may contain invalid data. Using a Smart Enum, like our `ProductType`, would lead to a `UnknownSmartEnumIdentifierException` when trying to convert a `string` to a `ProductType`.
-
-```C#
-// Throws UnknownSmartEnumIdentifierException
-ProductType productType = ProductType.Get("SomeValue");
-
-// Explicit cast will lead to identical outcome as the line above
-ProductType productType = (ProductType)"SomeValue";
-```
-
-The solution in such use cases is to use `[SmartEnum<T>(IsValidatable = true)]`.  
-A *validatable* Smart Enum provides:
-
-* additional property `bool IsValid` for checking the validity
-* additional (guard) method `void EnsureValid()` which throws an `InvalidOperationException` if item is not valid
-
-> A validatable Smart Enum can be either a `class` or a `readonly struct`. An always-valid Smart Enum can be a `class` only because the creation of a `struct` can bypass any validation by using the default constructor or the keyword `default`.
-
-Implementation of a *validatable* Smart Enum:
-
-```C#
-[SmartEnum<string>(IsValidatable = true)]
-public partial class OtherProductType
-{
-   public static readonly OtherProductType Groceries = new("Groceries");
-   public static readonly OtherProductType Housewares = new("Housewares");
-}
-```
-
-Creation of an invalid item is now possible.
-
-```C#
-OtherProductType productType = OtherProductType.Get("SomeValue");
-
-string key = productType.Key; // "SomeValue"
-bool isValid = productType.IsValid; // false
-productType.EnsureValid(); // throws InvalidOperationException
-```
-
-The creation of invalid items is done by the method `CreateInvalidItem` which is implemented by the source generator. For more control, it is possible to provide own implementation. There are 2 important conditions:
-
-* The provided `key` must not be changed, so it becomes equal to a valid item.
-* The second constructor argument `isValid` must always be `false`, i.e., don't try to make an invalid item to a valid one.
-
-```C#
-[SmartEnum<int>(IsValidatable = true)]
-public partial class ProductGroup
-{
-   public static readonly ProductGroup Apple = new(1, "Apple");
-   public static readonly ProductGroup Orange = new(2, "Orange");
-
-   public string DisplayName { get; }
-   
-   private static ProductGroup CreateInvalidItem(int key)
-   {
-      // Provide custom values for invalid items
-      return new(key, false, "Unknown product group");
-   }
-}
-```
-
-Use guard clause `EnsureValid()` to prevent invalid items from executing certain operations or `IsValid` to check whether the item is a valid one.
-
-```C#
-public class MyClass
-{
-   public void ProcessOrder(ProductGroup productGroup)
-   {
-      productGroup.EnsureValid(); // Throws InvalidOperationException if item is not valid
-
-      // Process the order...
-   }
-}
 ```
 
 ### Make use of abstract static members
@@ -713,28 +622,6 @@ public partial class ProductType
    static partial void ValidateConstructorArguments(ref string key, ref string displayName)
    {
       // validate
-   }
-}
-```
-
-A *validatable* enum gets an additional parameter `bool isValid` which is an indication what kind of item is being created.
-
-```C#
-[SmartEnum<string>(IsValidatable = true)]
-public partial class ProductType
-{
-   public static readonly ProductType Groceries = new("Groceries");
-   public static readonly ProductType Housewares = new("Housewares");
-
-   static partial void ValidateConstructorArguments(ref string key, bool isValid)
-   {
-      if (!isValid)
-         return;
-
-      if (String.IsNullOrWhiteSpace(key))
-         throw new Exception("Key cannot be empty.");
-
-      key = key.Trim();
    }
 }
 ```
@@ -1189,7 +1076,6 @@ Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion]
 
 Choose the package that matches your EF Core version:
 
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore6](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore6.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore6)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)
@@ -1227,7 +1113,7 @@ public class ProductsDbContext : DbContext
 
 ### Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`
 
-Alternatively, you can install the appropriate Nuget package for [EF Core 6](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore6/), [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) or [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
+Alternatively, you can install the appropriate Nuget package for [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) or [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
 
 ```C#
 public class ProductsDbContext : DbContext
@@ -1236,7 +1122,7 @@ public class ProductsDbContext : DbContext
    {
       base.OnModelCreating(modelBuilder);
 
-      modelBuilder.AddThinktectureValueConverters(validateOnWrite: true);
+      modelBuilder.AddThinktectureValueConverters();
    }
 }
 ```
@@ -1244,12 +1130,12 @@ public class ProductsDbContext : DbContext
 You can provide a delegate to adjust the configuration of Smart Enums and [Value Objects](./Value-objects).
 
 ```C#
-modelBuilder.AddThinktectureValueConverters(validateOnWrite: true,
-               configureEnumsAndKeyedValueObjects: property =>
-                                                   {
-                                                      if (property.ClrType == typeof(ProductType))
-                                                         property.SetMaxLength(20);
-                                                   });
+modelBuilder.AddThinktectureValueConverters(
+   configureEnumsAndKeyedValueObjects: property =>
+                                       {
+                                          if (property.ClrType == typeof(ProductType))
+                                             property.SetMaxLength(20);
+                                       });
 ```
 
 ### Option 3: Registration of the ValueConverter via extension method for `EntityTypeBuilder`
@@ -1278,7 +1164,6 @@ You can customize the conversion behavior with additional parameters:
 
 ```C#
 builder.AddThinktectureValueConverters(
-    validateOnWrite: true,                // Validate values before writing to database
     useConstructorForRead: true,          // Use constructor instead of factory method when reading
     addConvertersForOwnedTypes: true,     // Apply to owned entities recursively
     configureEnumsAndKeyedValueObjects: property =>
@@ -1311,7 +1196,7 @@ modelBuilder.Entity<Product>(builder =>
    builder.ComplexProperty(p => p.Details, detailsBuilder =>
    {
       // Apply value converters to all Smart Enums and Value Objects in this complex type
-      detailsBuilder.AddThinktectureValueConverters(validateOnWrite: true);
+      detailsBuilder.AddThinktectureValueConverters();
    });
 });
 ```
@@ -1323,8 +1208,7 @@ The other option is to use the extension method `UseThinktectureValueConverters`
 ```csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
-                                           .UseThinktectureValueConverters(validateOnWrite: true,
-                                                                           configureEnumsAndKeyedValueObjects: property =>
+                                           .UseThinktectureValueConverters(configureEnumsAndKeyedValueObjects: property =>
                                                                                {
                                                                                  if (property.ClrType == typeof(ProductType))
                                                                                     property.SetMaxLength(20);
