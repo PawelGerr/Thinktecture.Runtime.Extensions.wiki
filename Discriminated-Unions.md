@@ -253,25 +253,23 @@ var result = union.MapPartially(
 
 #### Serialization and Model Binding
 
-While ad hoc unions don't have built-in support for serialization or ASP.NET Core model binding like regular unions with `[JsonDerivedType]` or custom converters, you can achieve this by implementing specific interfaces from the `Thinktecture.Runtime.Extensions` library. This approach treats the union like a simple value object that serializes to/from a single primitive type (e.g., `string`).
+While ad hoc unions don't have built-in support for serialization or ASP.NET Core model binding like regular unions with `[JsonDerivedType]` or custom converters, you can achieve this by implementing 2 methods.
 
 **Implementation Steps:**
 
-1. **Add `[ObjectFactory<TValue>]` attribute:** Mark the union with `ObjectFactoryAttribute` and specify `UseForSerialization = SerializationFrameworks.All` (or specific frameworks).  
-    Source Generator will add to 2 interfaces that have to be implemented. If the value is of type `string` then the Source Generator will implement `IParsable<TUnion>`.
-   * **Implement `IConvertible<TValue>`:** Define how the union converts *to* a primitive type for serialization.
-   * **Implement `IObjectFactory<TUnion, TValue, TValidationError>`:** Define how the union is created *from* the primitive type during deserialization, including validation.
-2. **Add `[JsonConverter]` (Optional):** Use `[JsonConverter(typeof(ThinktectureJsonConverterFactory))]` for `System.Text.Json` integration. Alternatively, register `ThinktectureJsonConverterFactory` globally in `JsonSerializerOptions`. Similar converters/resolvers exist for `Newtonsoft.Json` and `MessagePack`.
+1. **Add `ObjectFactoryAttribute<TValue>`:** Mark the union with `ObjectFactoryAttribute` and specify `UseForSerialization = SerializationFrameworks.All` (or specific frameworks).  
+    Source Generator will add to 2 interfaces that have to be implemented. If the value is of type `string` then the Source Generator will implement `IParsable<TUnion>` automatically.
+   * **Implement `IConvertible<TValue>.ToValue()`:** Define how the union converts *to* a primitive type for serialization.
+   * **Implement `IObjectFactory<TUnion, TValue, TValidationError>.Validate()`:** Define how the union is created *from* the primitive type during deserialization, including validation.
+2. **Add Serialization Nuget Package:** Add serialization Nuget package, like `Thinktecture.Runtime.Extensions.Json` to the project with the union, the source generator will add corresponding attribute, like `JsonConverterAttribute` for `System.Text.Json`.
 
 **Example: `TextOrNumber`**
 
 This union can hold either a `string` or an `int` and serializes to/from a string format like `"Text|value"` or `"Number|value"`.
 
 ```csharp
-[Union<string, int>(T1Name = "Text",
-                    T2Name = "Number")]
-[ObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)] // Mark for serialization as string
-[JsonConverter(typeof(ThinktectureJsonConverterFactory))] // [Optional] Alternatively, register ThinktectureJsonConverterFactory with JsonSerializerOptions
+[Union<string, int>(T1Name = "Text", T2Name = "Number")]
+[ObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)]
 public partial class TextOrNumber
 {
    // For serialization (IConvertible<string>)
