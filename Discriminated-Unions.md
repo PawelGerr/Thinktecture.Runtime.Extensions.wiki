@@ -336,6 +336,21 @@ public class DemoController : ControllerBase
 
 This approach allows ad hoc unions to participate in serialization and model binding flows by leveraging the value object infrastructure.
 
+Starting with version `9.4.0`, two new options are available for `ObjectFactoryAttribute<T>`:
+* `UseForModelBinding = true`: This enables the unions to use the type `T` for ASP.NET Core Model Binding.
+* `UseWithEntityFramework = true`: This enables the unions to use the type `T` for persistence with Entity Framework Core.
+
+```csharp
+[ObjectFactory<string>(
+   UseForSerialization = SerializationFrameworks.All,
+   UseForModelBinding = true,
+   UseWithEntityFramework = true)]
+public partial class TextOrNumber
+{
+    ...
+}
+```
+
 ## Regular unions
 
 Regular unions provide more flexibility through inheritance. They're ideal for:

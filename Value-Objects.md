@@ -1091,6 +1091,21 @@ var boundary3 = Boundary.Parse("1.5:abc", null);   // Fails: Invalid numbers
 var str = boundary1.ToValue();                // "1.5:2.5"
 ```
 
+Starting with version `9.4.0`, two new options are available for `ObjectFactoryAttribute<T>`:
+* `UseForModelBinding = true`: This enables the Value Object to use the type `T` for ASP.NET Core Model Binding.
+* `UseWithEntityFramework = true`: This enables the Smart Enum to use the type `T` for persistence with Entity Framework Core.
+
+```csharp
+[ObjectFactory<string>(
+   UseForSerialization = SerializationFrameworks.All,
+   UseForModelBinding = true,
+   UseWithEntityFramework = true)]
+public partial class Boundary
+{
+    ...
+}
+```
+
 ## JSON serialization
 
 Depending on the concrete JSON library you use, you need a different Nuget package:

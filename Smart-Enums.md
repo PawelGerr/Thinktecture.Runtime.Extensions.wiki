@@ -845,6 +845,21 @@ public partial class EnumWithFactory
 }
 ```
 
+Starting with version `9.4.0`, two new options are available for `ObjectFactoryAttribute<T>`:
+* `UseForModelBinding = true`: This enables the Smart Enum to use the type `T` for ASP.NET Core Model Binding.
+* `UseWithEntityFramework = true`: This enables the Smart Enum to use the type `T` for persistence with Entity Framework Core.
+
+```csharp
+[ObjectFactory<string>(
+   UseForSerialization = SerializationFrameworks.All,
+   UseForModelBinding = true,
+   UseWithEntityFramework = true)]
+public partial class EnumWithFactory 
+{
+    ...
+}
+```
+
 ### Hide fields and properties from Source Generator and Analyzer
 
 **Use this feature with caution!**  
