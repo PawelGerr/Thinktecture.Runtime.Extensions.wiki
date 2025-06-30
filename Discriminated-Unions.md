@@ -253,46 +253,36 @@ var result = union.MapPartially(
 
 #### Serialization and Model Binding
 
-While ad hoc unions don't have built-in support for serialization or ASP.NET Core model binding like regular unions with `[JsonDerivedType]` or custom converters, you can achieve this by implementing 2 methods.
+While regular unions serialize to a polymorphic JSON object, ad hoc unions cannot be serialized due to missing type discriminator. However, there are scenarios where a union needs a custom serialization. For instance, you might want to represent a union as a single `string`.
 
-**Implementation Steps:**
+The library enables this custom conversion through the `[ObjectFactoryAttribute<T>]`. By applying this attribute, you can define how your union is converted to and from another type, most commonly a string. This custom representation can then be used for JSON serialization, ASP.NET Core model binding, and Entity Framework Core persistence.
 
-1. **Add `ObjectFactoryAttribute<TValue>`:** Mark the union with `ObjectFactoryAttribute` and specify `UseForSerialization = SerializationFrameworks.All` (or specific frameworks).  
-    Source Generator will add to 2 interfaces that have to be implemented. If the value is of type `string` then the Source Generator will implement `IParsable<TUnion>` automatically.
-   * **Implement `IConvertible<TValue>.ToValue()`:** Define how the union converts *to* a primitive type for serialization.
-   * **Implement `IObjectFactory<TUnion, TValue, TValidationError>.Validate()`:** Define how the union is created *from* the primitive type during deserialization, including validation.
-2. **Add Serialization Nuget Package:** Add serialization Nuget package, like `Thinktecture.Runtime.Extensions.Json` to the project with the union, the source generator will add corresponding attribute, like `JsonConverterAttribute` for `System.Text.Json`.
+To implement a custom conversion, you must decorate the union with the `[ObjectFactory<T>]`. The source generator will add one or two interfaces to your union that you need to implement. The method `Validate` is for parsing the custom format and creating an instance of the union. The method `ToValue` is for converting the union back into its custom representation. If the value is of type `string` then the Source Generator will implement `IParsable<TUnion>` automatically.
 
-**Example: `TextOrNumber`**
-
-This union can hold either a `string` or an `int` and serializes to/from a string format like `"Text|value"` or `"Number|value"`.
+The `TextOrNumber` example from previous sections illustrates this for an ad hoc union:
 
 ```csharp
 [Union<string, int>(T1Name = "Text", T2Name = "Number")]
-[ObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)]
+[ObjectFactory<string>(
+   UseForSerialization = SerializationFrameworks.All, // JSON, MessagePack
+   UseForModelBinding = true,                         // Model Binding, OpenAPI
+   UseWithEntityFramework = true)]                    // Entity Framework Core
 public partial class TextOrNumber
 {
-   // For serialization (IConvertible<string>)
+   // For serialization (implementation of IConvertible<string>)
    public string ToValue()
    {
-      // Custom logic to convert union to string
       return Switch(text: t => $"Text|{t}",
                     number: n => $"Number|{n}");
    }
 
-   // For deserialization/validation (IObjectFactory<...>)
-   // Also used by IParsable<T>.TryParse
-   public static ValidationError? Validate(string? value, IFormatProvider? provider, out TextOrNumber? item)
+   // For deserialization (implementation of IObjectFactory<TextOrNumber, string, ValidationError>)
+   public static ValidationError? Validate(
+      string? value, IFormatProvider? provider, out TextOrNumber? item)
    {
-      if (String.IsNullOrWhiteSpace(value))
-      {
-         item = null;
-         return null;
-      }
-
       if (value.StartsWith("Text|", StringComparison.OrdinalIgnoreCase))
       {
-         item = value.Substring(5); // Implicit conversion from string
+         item = value.Substring(5); // successful deserialization of the text
          return null;
       }
 
@@ -300,7 +290,7 @@ public partial class TextOrNumber
       {
          if (Int32.TryParse(value.Substring(7), out var number))
          {
-            item = number; // Implicit conversion from int
+            item = number; // successful deserialization of the number
             return null;
          }
 
@@ -308,7 +298,34 @@ public partial class TextOrNumber
          return new ValidationError("Invalid number format");
       }
 
-      return new ValidationError("Invalid format. Expected 'Text|...' or 'Number|...'.");
+      item = null;
+      return new ValidationError("Invalid format");
+   }
+}
+```
+With the `[ObjectFactory<T>]` attribute, you define the custom conversion logic for a union. However, this attribute alone is not sufficient for framework integration. You must still perform the framework-specific setup described in the other sections. For example, you need to register a `ThinktectureModelBinderProvider` for ASP.NET Core or use `UseThinktectureValueConverters` for Entity Framework Core. The `UseFor...` properties on the attribute simply instruct the library on how to handle the union once they are configured.
+
+**Entity Framework Core**
+
+Regular unions can be persisted using EF Core’s built-in inheritance. With Table-Per-Hierarchy (TPH) all cases are stored in a single table with a discriminator. With Table-Per-Type (TPT), every type gets a separate table.
+
+Ad hoc unions can be persisted in Entity Framework Core using the same `ObjectFactoryAttribute<T>` approach demonstrated earlier. By implementing the required interfaces, the union can be converted to and from a primitive type that EF Core can handle.
+
+EF Core’s ValueConverter is used to bridge between the union type and its primitive representation.
+
+```csharp
+// Entity containing the union
+public class Document
+{
+    public required TextOrNumber Content { get; set; }
+}
+
+public class DocumentDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      // Adds value converters
+      modelBuilder.AddThinktectureValueConverters();
    }
 }
 ```
