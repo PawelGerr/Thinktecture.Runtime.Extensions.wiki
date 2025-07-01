@@ -51,6 +51,7 @@ This library provides an easy way for implementation of simple and complex **Val
 
 ## Articles
 * [Value Objects: Solving Primitive Obsession in .NET](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/)
+* [Handling Complexity: Introducing Complex Value Objects in .NET](https://www.thinktecture.com/en/net/handling-complexity-introducing-complex-value-objects-in-dotnet/)
 
 ## Requirements
 
