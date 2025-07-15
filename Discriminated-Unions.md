@@ -37,6 +37,9 @@ The library provides two types of unions:
 - **Ad hoc unions**: Quick to implement, ideal for simple cases where you need to combine a few types
 - **Regular unions**: More flexible, support inheritance and complex scenarios, perfect for modeling domain concepts
 
+## Articles
+* [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/net/discriminated-unions-representation-of-alternative-types-in-dotnet/)
+
 ## Requirements
 
 * C# 11 (or higher) for generated code
