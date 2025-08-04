@@ -48,6 +48,7 @@ Smart Enums provide a powerful alternative to traditional C# enums, offering typ
 
 ## Articles
 * [Smart Enums: Beyond Traditional Enumerations in .NET](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/)
+* [Smart Enums: Adding Domain Logic to Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/)
 
 ## Why Smart Enums?
 

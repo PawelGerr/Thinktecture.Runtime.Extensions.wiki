@@ -1,5 +1,9 @@
 # Smart Enums: Beyond Traditional Enumerations in .NET
 
+**Article series**
+1. **Smart Enums: Beyond Traditional Enumerations in .NET ⬅**
+2. [Smart Enums: Adding Domain Logic to Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/)
+
 ## Introduction
 
 Representing a fixed set of related constants or options is a common requirement in software development. C# provides the `enum` keyword for this purpose, often used for things like status codes, categories, or types. While basic enums are useful for simple integer mappings, developers frequently encounter scenarios where more capability is needed – associating behavior with values, using non-numeric keys, or ensuring stronger type safety.
