@@ -17,6 +17,7 @@
 * [Regular unions](#regular-unions)
     * [Basic implementation](#basic-implementation)
     * [Advanced scenarios](#advanced-scenarios)
+    * [Generating non-exhaustive Switch/Map overloads](#generating-non-exhaustive-switchmap-overloads)
     * [Integration with value objects](#integration-with-value-objects)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [Partially Known Date](#partially-known-date)
@@ -447,6 +448,60 @@ var message = result.Switch(
     failure: f => $"Error: {f.Error}"
 );
 ```
+
+### Generating non-exhaustive Switch/Map overloads
+
+In some cases, you may want to handle a subset of union cases without providing handlers for all of them.
+This is especially useful in nested union scenarios where you want to delegate the handling of a group of cases to a separate method.
+The `[UnionSwitchMapOverload]` attribute allows you to generate non-exhaustive `Switch` and `Map` overloads that only handle a specific set of union cases.
+
+The attribute takes an array of types (`StopAt`) that defines the "boundary" for the generated overloads.
+The overloads will include the specified types and their siblings, but not any types that derive from them.
+
+Consider the following `ApiResponse` union, which has a nested `Failure` union:
+
+```csharp
+[Union]
+[UnionSwitchMapOverload(StopAt = [typeof(Failure)])]
+public partial class ApiResponse
+{
+   public sealed class Success : ApiResponse;
+
+   [Union]
+   public abstract partial class Failure : ApiResponse
+   {
+      private Failure()
+      {
+      }
+
+      public sealed class NotFound : Failure;
+
+      public sealed class Unauthorized : Failure;
+   }
+}
+```
+
+By applying `[UnionSwitchMapOverload(StopAt = [typeof(Failure)])]`, the source generator will create an additional `Switch`/`Map` overload that accepts handlers for `Success` and `Failure`, but not for `NotFound` or `Unauthorized`.
+
+This allows you to handle the `Failure` case in a dedicated method, like this:
+
+```csharp
+var apiResponse = new ApiResponse.Failure.Unauthorized();
+
+apiResponse.Switch(
+   success: success => logger.Information("[Switch] Success"),
+   failure: HandleFailure);
+
+void HandleFailure(ApiResponse.Failure failure)
+{
+   failure.Switch(
+      failureNotFound: notFound => logger.Information("[Switch] Not Found"),
+      failureUnauthorized: unauthorized => logger.Information("[Switch] Unauthorized")
+   );
+}
+```
+
+Without the `[UnionSwitchMapOverload]` attribute, you would have to handle all leaf-level cases (`Success`, `NotFound`, `Unauthorized`) in a single `Switch` statement, which can become cumbersome in more complex scenarios.
 
 ### Integration with value objects
 
