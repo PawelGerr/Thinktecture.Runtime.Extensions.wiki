@@ -1,5 +1,9 @@
 # Discriminated Unions: Representation of Alternative Types in .NET
 
+**Article series**
+1. **Discriminated Unions: Representation of Alternative Types in .NET  ⬅**
+2. [Pattern Matching with Discriminated Unions in .NET](https://www.thinktecture.com/net/pattern-matching-with-discriminated-unions-in-net/)
+
 ## Introduction
 
 In software development, a common challenge is representing a value that could logically be one of several distinct types or states. For instance, an operation might succeed, returning data, or fail, returning an error message. How can we model such alternatives in C# without sacrificing type safety or clarity?
