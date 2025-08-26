@@ -40,6 +40,7 @@ The library provides two types of unions:
 
 ## Articles
 * [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/net/discriminated-unions-representation-of-alternative-types-in-dotnet/)
+* [Pattern Matching with Discriminated Unions in .NET](https://www.thinktecture.com/net/pattern-matching-with-discriminated-unions-in-net/)
 
 ## Requirements
 
