@@ -18,6 +18,7 @@
     * [Basic implementation](#basic-implementation)
     * [Advanced scenarios](#advanced-scenarios)
     * [Generating non-exhaustive Switch/Map overloads](#generating-non-exhaustive-switchmap-overloads)
+    * [Nesting unions](#nesting-unions)
     * [Integration with value objects](#integration-with-value-objects)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [Partially Known Date](#partially-known-date)
@@ -503,6 +504,94 @@ void HandleFailure(ApiResponse.Failure failure)
 ```
 
 Without the `[UnionSwitchMapOverload]` attribute, you would have to handle all leaf-level cases (`Success`, `NotFound`, `Unauthorized`) in a single `Switch` statement, which can become cumbersome in more complex scenarios.
+
+### Nesting unions
+
+Regular unions support nesting (unions within unions) but have specific rules that differ between classes and records:
+
+#### Nesting rules for classes
+
+When using classes for nested unions, derived types must follow these rules:
+
+```csharp
+[Union]
+public partial class ApiResponse
+{
+    public sealed class Success : ApiResponse
+    {
+        public string Data { get; }
+        public Success(string data) => Data = data;
+    }
+
+    // ✅ Classes can be used for intermediate nesting
+    // Note: This class can optionally have [Union] attribute or be abstract
+    public class Error : ApiResponse
+    {
+        private Error() { } // Private constructor required for non-sealed classes
+
+        public sealed class ValidationError : Error
+        {
+            public string Message { get; }
+            public ValidationError(string message) => Message = message;
+        }
+
+        public sealed class ServerError : Error
+        {
+            public int StatusCode { get; }
+            public ServerError(int statusCode) => StatusCode = statusCode;
+        }
+    }
+}
+```
+
+**Alternative with explicit union attribute:**
+```csharp
+[Union]
+public partial class ApiResponse
+{
+    public sealed class Success : ApiResponse { /* ... */ }
+
+    // ✅ When [Union] attribute is applied, the source generator makes the class abstract
+    [Union]
+    public partial class Error : ApiResponse  // Will be generated as abstract
+    {
+        // Private constructor will be generated automatically
+        
+        public sealed class ValidationError : Error { /* ... */ }
+        public sealed class ServerError : Error { /* ... */ }
+    }
+}
+```
+
+**Key rules for class-based nested unions:**
+- Non-sealed derived classes must have **all constructors private**
+- Classes can contain further nested unions (both with and without `[Union]` attribute)
+- All derived types must be **non-generic**
+- Non-abstract derived types cannot have **lower accessibility** than the base union
+
+#### Nesting rules for records
+
+Records have stricter nesting rules due to C# language limitations:
+
+```csharp
+[Union]
+public partial record ApiResponse
+{
+    public sealed record Success(string Data) : ApiResponse;
+    
+    // ❌ This will cause a compile error - records must be sealed
+    public abstract record Error : ApiResponse; // Error: UnionRecordMustBeSealed
+    
+    // ✅ Correct approach - use sealed records only (no nesting possible)
+    public sealed record ValidationError(string Message) : ApiResponse;
+    public sealed record ServerError(int StatusCode) : ApiResponse;
+}
+```
+
+**Key rules for record-based nested unions:**
+- **All derived records must be sealed**
+- Records **cannot contain nested unions** because they must be sealed
+- Use classes if you need nested unions
 
 ### Integration with value objects
 
