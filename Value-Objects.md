@@ -36,6 +36,7 @@
     * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
     * [Option 3: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
 * [Logging](#logging)
+* [Annotations](#annotations)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [ISBN](#isbn-international-standard-book-number)
     * [Open-ended End Date](#open-ended-end-date)
@@ -1484,6 +1485,21 @@ With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify on
 ```
 
 If the logger throws an exception, for example due to insufficient file system access permissions, then the logger will try to write the exception into a temp file. You can find the file `ThinktectureRuntimeExtensionsSourceGenerator.log` in the temp folder of the user the IDE/CLI is running with.
+
+## Annotations
+
+By default, the source generator will generate a JetBrains attribute `InstantHandleAttribute` to be used in `Switch` methods of Smart Enums and Discriminated Unions.
+The generation of the attribute can be disabled by setting the property `ThinktectureRuntimeExtensions_SourceGenerator_GenerateJetBrainsAnnotations` to `false`.
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+   <PropertyGroup>
+      ...
+
+      <ThinktectureRuntimeExtensions_SourceGenerator_GenerateJetBrainsAnnotations>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique> 
+      
+   </PropertyGroup>
+```
 
 ## Real-world use cases and ideas
 

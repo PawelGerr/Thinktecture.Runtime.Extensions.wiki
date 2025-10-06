@@ -36,6 +36,7 @@
    * [FrozenDictionary in .NET 8+](#frozendictionary-in-net-8)
    * [ReadOnlySpan Support in .NET 9+](#readonlyspan-support-in-net-9)
 * [Logging Configuration](#logging)
+* [Annotations](#annotations)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [Shipping Method](#shipping-method)
     * [CSV Import Processing](#csv-importer-type)
@@ -1281,6 +1282,21 @@ With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify on
 ```
 
 If the logger throws an exception, for example due to insufficient file system access permissions, then the logger will try to write the exception into a temp file. You can find the file `ThinktectureRuntimeExtensionsSourceGenerator.log` in the temp folder of the user the IDE/CLI is running with.
+
+## Annotations
+
+By default, the source generator will generate a JetBrains attribute `InstantHandleAttribute` to be used in `Switch` methods.
+The generation of the attribute can be disabled by setting the property `ThinktectureRuntimeExtensions_SourceGenerator_GenerateJetBrainsAnnotations` to `false`.
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+   <PropertyGroup>
+      ...
+
+      <ThinktectureRuntimeExtensions_SourceGenerator_GenerateJetBrainsAnnotations>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique> 
+      
+   </PropertyGroup>
+```
 
 ## Real-world use cases and ideas
 

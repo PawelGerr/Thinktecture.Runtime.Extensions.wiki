@@ -20,6 +20,7 @@
     * [Generating non-exhaustive Switch/Map overloads](#generating-non-exhaustive-switchmap-overloads)
     * [Nesting unions](#nesting-unions)
     * [Integration with value objects](#integration-with-value-objects)
+* [Annotations](#annotations) 
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [Partially Known Date](#partially-known-date)
     * [Jurisdiction](#jurisdiction)
@@ -611,6 +612,20 @@ public partial class Animal
 
 // Both Dog and Cat get value object features
 var dog = Animal.Dog.Create("Rover");
+```
+## Annotations
+
+By default, the source generator will generate a JetBrains attribute `InstantHandleAttribute` to be used in `Switch` methods.
+The generation of the attribute can be disabled by setting the property `ThinktectureRuntimeExtensions_SourceGenerator_GenerateJetBrainsAnnotations` to `false`.
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+   <PropertyGroup>
+      ...
+
+      <ThinktectureRuntimeExtensions_SourceGenerator_GenerateJetBrainsAnnotations>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique> 
+      
+   </PropertyGroup>
 ```
 
 ## Real-world use cases and ideas
