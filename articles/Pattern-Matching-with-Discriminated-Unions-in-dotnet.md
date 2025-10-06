@@ -5,8 +5,7 @@ Traditional C# pattern matching with switch statements and if/else chains is err
 **Article series**
 1. [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/net/discriminated-unions-representation-of-alternative-types-in-dotnet/)
 2. **Pattern Matching with Discriminated Unions in .NET ⬅**
-
-*Estimated reading time: 12 min.*
+3. [Discriminated Unions in .NET: Modeling States and Variants](https://www.thinktecture.com/net/discriminated-unions-in-net-modeling-states-and-variants/)
 
 ## Introduction
 

@@ -5,7 +5,7 @@
 1. [Smart Enums: Beyond Traditional Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-beyond-traditional-enumerations-in-dotnet/)
 2. [Smart Enums: Adding Domain Logic to Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/)
 3. **Smart Enums in .NET: Integration with Frameworks and Libraries ⬅**
-
+ 
 ## Introduction
 
 In the [first article](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/) of this series, we introduced Smart Enums as a robust alternative to traditional C# enums, offering type safety and the ability to encapsulate data. The [second article](https://www.thinktecture.com/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/) explored how Smart Enums can directly embed domain logic, leading to more cohesive and maintainable code.

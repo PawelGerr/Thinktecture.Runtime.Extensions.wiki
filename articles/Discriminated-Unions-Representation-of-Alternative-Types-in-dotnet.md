@@ -3,6 +3,7 @@
 **Article series**
 1. **Discriminated Unions: Representation of Alternative Types in .NET  ⬅**
 2. [Pattern Matching with Discriminated Unions in .NET](https://www.thinktecture.com/net/pattern-matching-with-discriminated-unions-in-net/)
+3. [Discriminated Unions in .NET: Modeling States and Variants](https://www.thinktecture.com/net/discriminated-unions-in-net-modeling-states-and-variants/)
 
 ## Introduction
 

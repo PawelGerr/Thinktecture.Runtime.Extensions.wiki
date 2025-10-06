@@ -7,6 +7,7 @@
 1.  [Value Objects: Solving Primitive Obsession in .NET](https://www.thinktecture.com/net/value-objects-solving-primitive-obsession-in-net/)
 2.  [Handling Complexity: Introducing Complex Value Objects in .NET](https://www.thinktecture.com/net/handling-complexity-introducing-complex-value-objects-in-dotnet/)
 3.  **Value Objects in .NET: Integration with Frameworks and Libraries ⬅**
+4. [Value Objects in .NET: Enhancing Business Semantics](https://www.thinktecture.com/net/value-objects-in-dotnet-enhancing-business-semantics/)
 
 ## Introduction
 

@@ -3,6 +3,7 @@
 **Article series**
 1. **Smart Enums: Beyond Traditional Enumerations in .NET ⬅**
 2. [Smart Enums: Adding Domain Logic to Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/)
+3. [Smart Enums in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/net/smart-enums-in-net-integration-with-frameworks-and-libraries/)
 
 ## Introduction
 
