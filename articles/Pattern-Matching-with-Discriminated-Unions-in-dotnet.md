@@ -2,14 +2,15 @@
 
 Traditional C# pattern matching with switch statements and if/else chains is error-prone and doesn't guarantee exhaustive handling of all cases. When you add new types or states, it's easy to miss updating conditional logic, leading to runtime bugs. The library Thinktecture.Runtime.Extensions solves this with built-in Switch and Map methods for discriminated unions that enforce compile-time exhaustiveness checking.
 
-**Article series**
-1. [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/net/discriminated-unions-representation-of-alternative-types-in-dotnet/)
+**Article series:**
+
+1. [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/en/net/discriminated-unions-representation-of-alternative-types-in-dotnet/)
 2. **Pattern Matching with Discriminated Unions in .NET ⬅**
-3. [Discriminated Unions in .NET: Modeling States and Variants](https://www.thinktecture.com/net/discriminated-unions-in-net-modeling-states-and-variants/)
+3. [Discriminated Unions in .NET: Modeling States and Variants](https://www.thinktecture.com/en/net/discriminated-unions-in-net-modeling-states-and-variants/)
 
 ## Introduction
 
-In the [previous article](https://www.thinktecture.com/net/discriminated-unions-representation-of-alternative-types-in-dotnet/) we introduced discriminated unions as a type-safe way to represent values that can be one of several distinct types, contrasting them with less safe alternatives like tuples or flag-based classes. A key benefit highlighted was the ability to perform **exhaustive pattern matching**, ensuring all possible cases of the union are handled.
+In the [previous article](https://www.thinktecture.com/en/net/discriminated-unions-representation-of-alternative-types-in-dotnet/) we introduced discriminated unions as a type-safe way to represent values that can be one of several distinct types, contrasting them with less safe alternatives like tuples or flag-based classes. A key benefit highlighted was the ability to perform **exhaustive pattern matching**, ensuring all possible cases of the union are handled.
 
 This article dives deeper into the pattern matching capabilities provided by the library [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions) for discriminated unions. We'll explore the `Switch` and `Map` methods, understand their advantages over traditional C# pattern matching, examine advanced techniques, and see practical examples.
 
@@ -116,7 +117,7 @@ bool wasSuccessful = opResult.Map(
 - **Type Safety**: The parameter passed to each callback is strongly typed to the specific case it handles (e.g., `text` is `string`, `num` is `int`, `s` is `Result<T>.Success`). No casting is needed.
 - **Readability**: Clearly expresses the handling for each alternative.
 
-**Performance Optimizations:** Like [Smart Enums](https://www.thinktecture.com/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/), the methods `Switch` and `Map` have overloads that accept an additional state/context parameter to avoid closures and associated allocations, which can be beneficial in performance-sensitive code.
+**Performance Optimizations:** Like [Smart Enums](https://www.thinktecture.com/en/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/), the methods `Switch` and `Map` have overloads that accept an additional state/context parameter to avoid closures and associated allocations, which can be beneficial in performance-sensitive code.
 
 ```csharp
 ILogger logger = /* ILogger instance */;

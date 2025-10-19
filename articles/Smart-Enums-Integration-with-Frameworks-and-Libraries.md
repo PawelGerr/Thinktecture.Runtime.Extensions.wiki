@@ -1,14 +1,16 @@
 # Smart Enums in .NET: Integration with Frameworks and Libraries
 
-**Article series**
+Learn how to seamlessly integrate Smart Enums with essential .NET frameworks and libraries. This article covers practical solutions for JSON serialization, ASP.NET Core model binding for both Minimal APIs and MVC controllers, and Entity Framework Core persistence using value converters. Discover how Thinktecture.Runtime.Extensions provides dedicated packages to eliminate integration friction and maintain type safety across your application stack.
 
-1. [Smart Enums: Beyond Traditional Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-beyond-traditional-enumerations-in-dotnet/)
-2. [Smart Enums: Adding Domain Logic to Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/)
+**Article series:**
+
+1. [Smart Enums: Beyond Traditional Enumerations in .NET](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/)
+2. [Smart Enums: Adding Domain Logic to Enumerations in .NET](https://www.thinktecture.com/en/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/)
 3. **Smart Enums in .NET: Integration with Frameworks and Libraries ⬅**
  
 ## Introduction
 
-In the [first article](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/) of this series, we introduced Smart Enums as a robust alternative to traditional C# enums, offering type safety and the ability to encapsulate data. The [second article](https://www.thinktecture.com/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/) explored how Smart Enums can directly embed domain logic, leading to more cohesive and maintainable code.
+In the [first article](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/) of this series, we introduced Smart Enums as a robust alternative to traditional C# enums, offering type safety and the ability to encapsulate data. The [second article](https://www.thinktecture.com/en/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/) explored how Smart Enums can directly embed domain logic, leading to more cohesive and maintainable code.
 
 However, defining rich domain objects is only part of the story. For these objects to be truly useful, they need to integrate smoothly with the surrounding application infrastructure – serialization libraries, web frameworks, and data access layers. A common hurdle teams face when adopting richer domain models is ensuring they work seamlessly with these essential components. How do we serialize Smart Enums to JSON? How do we bind them in ASP.NET Core? How do we persist them using Entity Framework Core?
 
@@ -128,7 +130,7 @@ app.MapGet("/api/products/{type}", (ProductType type) => {
 });
 ```
 
-⚠️ Minimal API binding has limited support for returning detailed validation errors from `TryParse`. If binding fails, it typically results in a generic response `400 Bad Request`. One approach is to use maybe-pattern proposed in another [article about integration of value objects](https://www.thinktecture.com/net/value-objects-in-net-integration-with-frameworks-and-libraries/).
+⚠️ Minimal API binding has limited support for returning detailed validation errors from `TryParse`. If binding fails, it typically results in a generic response `400 Bad Request`. One approach is to use maybe-pattern proposed in another [article about integration of value objects](https://www.thinktecture.com/en/net/value-objects-in-net-integration-with-frameworks-and-libraries/).
 
 ## OpenAPI/Swagger
 

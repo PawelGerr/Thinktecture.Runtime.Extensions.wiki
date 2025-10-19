@@ -1,10 +1,14 @@
 # Handling Complexity: Introducing Complex Value Objects in .NET
 
-**Article series**
-1. [Value Objects: Solving Primitive Obsession in .NET](https://www.thinktecture.com/net/value-objects-solving-primitive-obsession-in-net/)
+While simple value objects wrap single primitives, many domain concepts involve multiple related properties (e.g., a date range's start and end). This article introduces Complex Value Objects in .NET, which group these properties into a cohesive unit. This ensures internal consistency, centralizes validation, and encapsulates behavior. Discover how to implement these for clearer, safer code using the library Thinktecture.Runtime.Extensions, which minimizes boilerplate when handling such related data.
+
+**Article series:**
+
+1. [Value Objects: Solving Primitive Obsession in .NET](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/)
 2. **Handling Complexity: Introducing Complex Value Objects in .NET ⬅**
-3. [Value Objects in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/net/value-objects-in-net-integration-with-frameworks-and-libraries/)
+3. [Value Objects in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/en/net/value-objects-in-net-integration-with-frameworks-and-libraries/)
 4. [Value Objects in .NET: Enhancing Business Semantics](https://www.thinktecture.com/net/value-objects-in-dotnet-enhancing-business-semantics/)
+5. [Advanced Value Object Patterns in .NET](https://www.thinktecture.com/en/net/advanced-value-object-patterns-in-net/)
 
 ## Introduction
 

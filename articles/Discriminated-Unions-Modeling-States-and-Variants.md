@@ -1,15 +1,18 @@
 # Discriminated Unions in .NET: Modeling States and Variants
 
+Domain models often involve concepts that exist in multiple distinct states or variations. Traditional approaches using enums and nullable properties can lead to invalid states and scattered logic. This article explores how discriminated unions provide a structured, type-safe way to model domain variants in .NET, aligning perfectly with Domain-Driven Design principles while enforcing invariants at the type level.
+
 **Article series:**
-1. [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/net/discriminated-unions-representation-of-alternative-types-in-dotnet/)
-2. [Pattern Matching with Discriminated Unions in .NET](https://www.thinktecture.com/net/pattern-matching-with-discriminated-unions-in-net/)
+
+1. [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/en/net/discriminated-unions-representation-of-alternative-types-in-dotnet/)
+2. [Pattern Matching with Discriminated Unions in .NET](https://www.thinktecture.com/en/net/pattern-matching-with-discriminated-unions-in-net/)
 3. **Discriminated Unions in .NET: Modeling States and Variants ⬅**
 
 ## Introduction
 
 Domain models often involve concepts that exist in multiple distinct states or variations. Traditional approaches using enums and nullable properties can lead to invalid states and scattered logic. This article explores how discriminated unions provide a structured, type-safe way to model domain variants in .NET, aligning perfectly with Domain-Driven Design principles while enforcing invariants at the type level.
 
-In the [first article](https://www.thinktecture.com/net/discriminated-unions-representation-of-alternative-types-in-dotnet/) of this series, we introduced discriminated unions as a type-safe way to represent values that could be one of several distinct types. The [second article](https://www.thinktecture.com/net/pattern-matching-with-discriminated-unions-in-net/) explored the powerful pattern matching capabilities provided by the library [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions), emphasizing compile-time exhaustiveness checking.
+In the [first article](https://www.thinktecture.com/en/net/discriminated-unions-representation-of-alternative-types-in-dotnet/) of this series, we introduced discriminated unions as a type-safe way to represent values that could be one of several distinct types. The [second article](https://www.thinktecture.com/en/net/pattern-matching-with-discriminated-unions-in-net/) explored the powerful pattern matching capabilities provided by the library [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions), emphasizing compile-time exhaustiveness checking.
 
 This article shifts focus to the application of discriminated unions within the context of Domain-Driven Design (DDD). We'll explore how they serve as a valuable tool for modeling complex domain states and variants, enhancing clarity, enforcing invariants, and bridging the gap between business concepts and code implementation.
 
@@ -20,11 +23,11 @@ In DDD, the goal is to create software models that closely reflect the domain of
 - **Modeling Alternatives**: They explicitly represent the "one-of" nature of many domain concepts (e.g., a `Result` is either `Success` or `Failure`; a `ContactMethod` is either `Email` or `Phone`).
 - **Enforcing Invariants**: By design, a discriminated union instance can only be one of its defined cases, preventing invalid states at the type level. Each case can enforce its own specific invariants (e.g., a `Shipped` order state *must* have a tracking number).
 - **Clarity and Intent**: The definition of a discriminated union clearly communicates the possible variations of a concept, making the domain logic easier to understand.
-- **Integration with Other Patterns**: They combine well with other DDD patterns like [value objects](https://www.thinktecture.com/net/value-objects-solving-primitive-obsession-in-net/) (where a union case itself can be a value object), Entities (where an entity's state can be represented by a discriminated union), and [Smart Enums](https://www.thinktecture.com/net/smart-enums-beyond-traditional-enumerations-in-dotnet/).
+- **Integration with Other Patterns**: They combine well with other DDD patterns like [value objects](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/) (where a union case itself can be a value object), Entities (where an entity's state can be represented by a discriminated union), and [Smart Enums](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/).
 
 ## Domain-Specific Behavior and State Transitions
 
-Discriminated unions aren't just data containers; they can encapsulate state-specific behavior. Using the exhaustive `Switch` and `Map` methods (covered in the [previous article](https://www.thinktecture.com/net/pattern-matching-with-discriminated-unions-in-net/)), you can implement logic that varies depending on the current case of the union.
+Discriminated unions aren't just data containers; they can encapsulate state-specific behavior. Using the exhaustive `Switch` and `Map` methods (covered in the [previous article](https://www.thinktecture.com/en/net/pattern-matching-with-discriminated-unions-in-net/)), you can implement logic that varies depending on the current case of the union.
 
 ```csharp
 // Example: OrderState from previous articles
@@ -143,7 +146,7 @@ The "regular" union is ideal here because the cases represent related variations
 
 ## Example: Jurisdiction - Modeling with Value Objects and Unions
 
-This example combines discriminated unions with [value objects](https://www.thinktecture.com/net/value-objects-solving-primitive-obsession-in-net/) to model geographical jurisdictions, which could be a country, a federal state, a district, or unknown.
+This example combines discriminated unions with [value objects](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/) to model geographical jurisdictions, which could be a country, a federal state, a district, or unknown.
 
 ```csharp
 [Union]
@@ -196,7 +199,7 @@ DDD Principles in Action:
 - **Modeling Related Concepts:** Groups distinct but related concepts (country, state, district) under a single `Jurisdiction` abstraction.
 - **Special Cases:** Models the "Unknown" state explicitly within the union.
 
-Besides [value objects](https://www.thinktecture.com/net/value-objects-solving-primitive-obsession-in-net/), we can also use [Smart Enums](https://www.thinktecture.com/net/smart-enums-beyond-traditional-enumerations-in-dotnet/) with discriminated unions. While a continent as jurisdiction doesn't make much practical sense, we'll use it here to illustrate the concept.
+Besides [value objects](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/), we can also use [Smart Enums](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/) with discriminated unions. While a continent as jurisdiction doesn't make much practical sense, we'll use it here to illustrate the concept.
 
 ```csharp
 // ...

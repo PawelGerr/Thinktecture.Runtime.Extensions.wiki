@@ -48,9 +48,9 @@
 Smart Enums provide a powerful alternative to traditional C# enums, offering type-safety, extensibility, and rich behavior. This library implements Smart Enums through source generation, combining the simplicity of enums with the flexibility of classes.
 
 ## Articles
-* [Smart Enums: Beyond Traditional Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-beyond-traditional-enumerations-in-dotnet/)
-* [Smart Enums: Adding Domain Logic to Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/)
-* [Smart Enums in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/net/smart-enums-in-net-integration-with-frameworks-and-libraries/)
+* [Smart Enums: Beyond Traditional Enumerations in .NET](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/)
+* [Smart Enums: Adding Domain Logic to Enumerations in .NET](https://www.thinktecture.com/en/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/)
+* [Smart Enums in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/en/net/smart-enums-in-net-integration-with-frameworks-and-libraries/)
 
 ## Why Smart Enums?
 

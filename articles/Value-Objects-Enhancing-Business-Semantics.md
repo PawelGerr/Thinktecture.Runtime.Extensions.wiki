@@ -1,19 +1,18 @@
 # Value Objects in .NET: Enhancing Business Semantics
 
-> Value objects are fundamental building blocks in Domain-Driven Design, serving far more than simple data wrappers. This article explores their strategic importance in bridging technical code and business concepts, enforcing domain rules, and fostering clearer communication with domain experts. Learn how to build robust aggregates, cultivate ubiquitous language, and encapsulate domain-specific behavior using Thinktecture.Runtime.Extensions in .NET applications.
+Value objects are fundamental building blocks in Domain-Driven Design, serving far more than simple data wrappers. This article explores their strategic importance in bridging technical code and business concepts, enforcing domain rules, and fostering clearer communication with domain experts. Learn how to build robust aggregates, cultivate ubiquitous language, and encapsulate domain-specific behavior using Thinktecture.Runtime.Extensions in .NET applications.
 
-## Article Series
+**Article series:**
 
-1. [Value Objects: Solving Primitive Obsession in .NET](https://www.thinktecture.com/net/value-objects-solving-primitive-obsession-in-net/)
-2. [Handling Complexity: Introducing Complex Value Objects in .NET](https://www.thinktecture.com/net/handling-complexity-introducing-complex-value-objects-in-dotnet/)
-3. [Value Objects in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/net/value-objects-in-net-integration-with-frameworks-and-libraries/)
+1. [Value Objects: Solving Primitive Obsession in .NET](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/)
+2. [Handling Complexity: Introducing Complex Value Objects in .NET](https://www.thinktecture.com/en/net/handling-complexity-introducing-complex-value-objects-in-dotnet/)
+3. [Value Objects in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/en/net/value-objects-in-net-integration-with-frameworks-and-libraries/)
 4. **Value Objects in .NET: Enhancing Business Semantics ⬅**
-
----
+5. [Advanced Value Object Patterns in .NET](https://www.thinktecture.com/en/net/advanced-value-object-patterns-in-net/)
 
 ## Introduction
 
-In the [first article](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/), we explored how simple value objects help overcome primitive obsession by wrapping single values like amounts or email addresses, adding type safety and validation. Following that, [2nd article](https://www.thinktecture.com/net/handling-complexity-introducing-complex-value-objects-in-dotnet/) introduced complex value objects, demonstrating how concepts defined by multiple related pieces of data, such as a time period or a postal address, can be modeled as cohesive, self-validating units.
+In the [first article](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/), we explored how simple value objects help overcome primitive obsession by wrapping single values like amounts or email addresses, adding type safety and validation. Following that, [2nd article](https://www.thinktecture.com/en/net/handling-complexity-introducing-complex-value-objects-in-dotnet/) introduced complex value objects, demonstrating how concepts defined by multiple related pieces of data, such as a time period or a postal address, can be modeled as cohesive, self-validating units.
 
 While these articles focused on the technical benefits and implementation using [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions), value objects play a much deeper role. They are fundamental building blocks in Domain-Driven Design (DDD), a software development approach that emphasizes collaboration between technical and domain experts to create software that accurately models the core business domain.
 
@@ -52,7 +51,7 @@ Encapsulating behavior within value objects leads to:
 
 Let's explore this concept through a comprehensive example using the complex value object `Money`.
 
-📝Following example mentions [Smart Enums](https://www.thinktecture.com/net/smart-enums-beyond-traditional-enumerations-in-dotnet/) which provide a type-safe way to represent fixed sets of related constants with associated data and behavior.
+📝Following example mentions [Smart Enums](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/) which provide a type-safe way to represent fixed sets of related constants with associated data and behavior.
 
 First, we need to define a prerequisite value object `CurrencyCode` that `Money` will depend on:
 
@@ -279,7 +278,7 @@ Value objects are far more than just simple data wrappers; they are essential to
 
 Using value objects helps build aggregates with clear consistency boundaries and fosters a Ubiquitous Language that aligns the codebase directly with business terminology. This leads to software that not only functions correctly but is also easier to understand, evolve, and discuss with domain experts.
 
-While the previous articles focused on _how_ to implement value objects, this article highlighted _why_ they are strategically important for building effective, domain-centric applications. In the next article, we'll explore advanced value object patterns and techniques for handling complex domain scenarios, including open-ended dates, composite identifiers, recurring dates, and hierarchical structures using [discriminated unions](https://www.thinktecture.com/net/discriminated-unions-representation-of-alternative-types-in-dotnet/).
+While the previous articles focused on _how_ to implement value objects, this article highlighted _why_ they are strategically important for building effective, domain-centric applications. In the next article, we'll explore advanced value object patterns and techniques for handling complex domain scenarios, including open-ended dates, composite identifiers, recurring dates, and hierarchical structures using [discriminated unions](https://www.thinktecture.com/en/net/discriminated-unions-representation-of-alternative-types-in-dotnet/).
 
 ---
 

@@ -1,14 +1,16 @@
 # Smart Enums: Adding Domain Logic to Enumerations in .NET
 
-**Article series**
+This article builds upon the introduction of Smart Enums by exploring their powerful capability to encapsulate behavior, a significant limitation of traditional C# enums. We delve into how Thinktecture.Runtime.Extensions enables embedding domain-specific logic directly within Smart Enum definitions. This co-location of data and behavior promotes more cohesive, object-oriented, and maintainable code, moving beyond scattered switch statements and extension methods. Discover techniques to make your enumerations truly "smart" by integrating behavior directly where it belongs.
 
-1.  [Smart Enums: Beyond Traditional Enumerations in .NET](https://www.thinktecture.com/net/smart-enums-beyond-traditional-enumerations-in-dotnet/)
-2.  **Smart Enums: Adding Domain Logic to Enumerations in .NET ⬅**
-3. [Smart Enums in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/net/smart-enums-in-net-integration-with-frameworks-and-libraries/)
+**Article series:**
+
+1. [Smart Enums: Beyond Traditional Enumerations in .NET](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/)
+2. **Smart Enums: Adding Domain Logic to Enumerations in .NET ⬅**
+3. [Smart Enums in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/en/net/smart-enums-in-net-integration-with-frameworks-and-libraries/)
 
 ## Introduction
 
-In the [first article](https://www.thinktecture.com/net/smart-enums-beyond-traditional-enumerations-in-dotnet/), we established Smart Enums as a type-safe, flexible alternative to traditional C# enums, capable of using various key types and encapsulating basic data. Additionally, one of the most significant limitations of standard enums is their inability to directly hold behavior. Logic related to enum values often gets scattered across the codebase in `switch` statements or extension methods, leading to maintenance challenges.
+In the [first article](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/), we established Smart Enums as a type-safe, flexible alternative to traditional C# enums, capable of using various key types and encapsulating basic data. Additionally, one of the most significant limitations of standard enums is their inability to directly hold behavior. Logic related to enum values often gets scattered across the codebase in `switch` statements or extension methods, leading to maintenance challenges.
 
 This article explores how Smart Enums overcome this limitation by allowing you to embed domain-specific logic directly within the enumeration definition. We’ll examine different techniques for implementing behavior-rich Smart Enums using the library [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions), making the code more cohesive, object-oriented, and easier to maintain.
 
@@ -42,7 +44,7 @@ Smart Enums, being classes, can naturally contain methods and properties, allowi
 
 Let’s briefly recap the basics from the first article and then expand on these approaches with more advanced examples.
 
-In the [first article](https://www.thinktecture.com/net/smart-enums-beyond-traditional-enumerations-in-dotnet/), we introduced how Smart Enums can encapsulate data. Now, let’s see how they can also encapsulate behavior with a practical example. Imagine a logistics system that manages different shipping methods, each with different pricing rules.
+In the [first article](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/), we introduced how Smart Enums can encapsulate data. Now, let’s see how they can also encapsulate behavior with a practical example. Imagine a logistics system that manages different shipping methods, each with different pricing rules.
 
 ### Traditional Approach
 
@@ -128,9 +130,9 @@ public record PaymentRequest(decimal Amount, string Currency);
 public record PaymentResult(bool Success, string TransactionId);
 ```
 
-> 📝 The combination of properties `Amount` and `Currency` in the `PaymentRequest` is an excellent candidate for being modeled as Complex Value Object to encapsulate its specific rules and constraints. This concept is covered in the article [Handling Complexity: Introducing Complex Value Objects in .NET](https://www.thinktecture.com/net/handling-complexity-introducing-complex-value-objects-in-dotnet/).
+> 📝 The combination of properties `Amount` and `Currency` in the `PaymentRequest` is an excellent candidate for being modeled as Complex Value Object to encapsulate its specific rules and constraints. This concept is covered in the article [Handling Complexity: Introducing Complex Value Objects in .NET](https://www.thinktecture.com/en/net/handling-complexity-introducing-complex-value-objects-in-dotnet/).
 
-> ⚠️ The `PaymentResult` class shown here uses a simple boolean flag for success/failure status for simplicity. In production code, a better approach would be to model this as a discriminated union with distinct success and failure cases, each containing appropriate data. This pattern is covered in detail in [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/net/discriminated-unions-representation-of-alternative-types-in-dotnet/).
+> ⚠️ The `PaymentResult` class shown here uses a simple boolean flag for success/failure status for simplicity. In production code, a better approach would be to model this as a discriminated union with distinct success and failure cases, each containing appropriate data. This pattern is covered in detail in [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/en/net/discriminated-unions-representation-of-alternative-types-in-dotnet/).
 
 We’ll focus on two key implementation approaches here. The manual “Delegate Fields” approach (storing delegates as fields within the Smart Enum) won’t be covered in detail as it follows the same pattern as the `UseDelegateFromConstructorAttribute` approach but requires more boilerplate code. Instead, we’ll start with the more streamlined approach:
 

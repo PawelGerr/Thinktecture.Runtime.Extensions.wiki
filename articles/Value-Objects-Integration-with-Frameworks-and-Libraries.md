@@ -1,17 +1,18 @@
 # Value Objects in .NET: Integration with Frameworks and Libraries
 
-> Value Objects in .NET provide a structured way to improve consistency and maintainability in domain modeling. This article examines their integration with popular frameworks and libraries, highlighting best practices for seamless implementation. From working with Entity Framework to leveraging their advantages in ASP.NET, we explore how Value Objects can be effectively incorporated into various architectures. By understanding their role in framework integration, developers can optimize data handling and enhance code clarity without unnecessary complexity.
+Value Objects in .NET provide a structured way to improve consistency and maintainability in domain modeling. This article examines their integration with popular frameworks and libraries, highlighting best practices for seamless implementation. From working with Entity Framework to leveraging their advantages in ASP.NET, we explore how Value Objects can be effectively incorporated into various architectures. By understanding their role in framework integration, developers can optimize data handling and enhance code clarity without unnecessary complexity.
 
-**Article series**
+**Article series:**
 
-1.  [Value Objects: Solving Primitive Obsession in .NET](https://www.thinktecture.com/net/value-objects-solving-primitive-obsession-in-net/)
-2.  [Handling Complexity: Introducing Complex Value Objects in .NET](https://www.thinktecture.com/net/handling-complexity-introducing-complex-value-objects-in-dotnet/)
+1.  [Value Objects: Solving Primitive Obsession in .NET](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/)
+2.  [Handling Complexity: Introducing Complex Value Objects in .NET](https://www.thinktecture.com/en/net/handling-complexity-introducing-complex-value-objects-in-dotnet/)
 3.  **Value Objects in .NET: Integration with Frameworks and Libraries ⬅**
 4. [Value Objects in .NET: Enhancing Business Semantics](https://www.thinktecture.com/net/value-objects-in-dotnet-enhancing-business-semantics/)
+5. [Advanced Value Object Patterns in .NET](https://www.thinktecture.com/en/net/advanced-value-object-patterns-in-net/)
 
 ## Introduction
 
-In the [first article](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/), we established the foundation of value objects for solving primitive obsession. [Article 2](https://www.thinktecture.com/net/handling-complexity-introducing-complex-value-objects-in-dotnet/) expanded on this by introducing complex value objects for modeling concepts with multiple related properties.
+In the [first article](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/), we established the foundation of value objects for solving primitive obsession. [Article 2](https://www.thinktecture.com/en/net/handling-complexity-introducing-complex-value-objects-in-dotnet/) expanded on this by introducing complex value objects for modeling concepts with multiple related properties.
 
 While a well-designed domain model with value objects is beneficial, its practical utility depends on seamless integration with the application’s infrastructure. How do we serialize these objects to JSON? How does ASP.NET Core bind incoming request data to them? How do we persist them in a database using Entity Framework Core?
 
@@ -36,7 +37,7 @@ Serialization Behavior:
 
 *   **“Simple” Value Objects** (e.g., `Amount`): Serialize as their underlying key value (e.g., `"10.50"`).
 *   **Complex Value Objects** (e.g., `Boundary`): Serialize as standard JSON objects (e.g., `{"Lower": 1.0, "Upper": 10.0}`).
-*   **Custom Serialization**: You can override default behavior using `[ObjectFactory<T>(UseForSerialization = ...)]` to define custom conversion from/to `T` (as shown in the section below and in the `FileUrn` example in the [documentation](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/blob/master/docs/Value-Objects.md#fileurn---composite-identifier-with-string-serialization)).
+*   **Custom Serialization**: You can override default behavior using `[ObjectFactory<T>(UseForSerialization = ...)]` to define custom conversion from/to `T` (as shown in the section below and in the `FileUrn` example in the [documentation](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/wiki/Value-Objects#fileurn---composite-identifier-with-string-serialization)).
 
 There are 2 integration options:
 
