@@ -7,6 +7,7 @@ Domain models often involve concepts that exist in multiple distinct states or v
 1. [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/en/net/discriminated-unions-representation-of-alternative-types-in-dotnet/)
 2. [Pattern Matching with Discriminated Unions in .NET](https://www.thinktecture.com/en/net/pattern-matching-with-discriminated-unions-in-net/)
 3. **Discriminated Unions in .NET: Modeling States and Variants ⬅**
+4. [Discriminated Unions in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/en/net/discriminated-unions-in-net-integration-with-frameworks-and-libraries/)
 
 ## Introduction
 
