@@ -13,6 +13,7 @@
         * [Constructor access modifier](#constructor-access-modifier)
         * [Skip implementation of implicit casts](#skip-implementation-of-implicit-casts)
         * [Pattern matching with partial coverage](#pattern-matching-with-partial-coverage)
+        * [Skipping equality comparison](#skipping-equality-comparison)
         * [Serialization and Model Binding](#serialization-and-model-binding)
 * [Regular unions](#regular-unions)
     * [Basic implementation](#basic-implementation)
@@ -65,7 +66,9 @@ Ad hoc unions are the simplest way to combine multiple types into a single type.
 
 ### What you implement
 
-Create a `partial` `class`, `struct` or `ref struct` and annotate it with `UnionAttribute<T1, T2>`.
+Create a `partial` `class`, `struct` or `ref struct` and annotate it with either the generic `UnionAttribute<T1, T2>` or the non-generic `AdHocUnionAttribute`.
+
+#### Generic approach (recommended for most cases)
 
 ```csharp
 // class
@@ -81,12 +84,32 @@ public partial struct TextOrNumber;
 public ref partial struct TextOrNumber;
 ```
 
-The `UnionAttribute` allows up to 5 types:
+The generic `UnionAttribute` allows up to 5 types:
 
 ```csharp
 [Union<string, int, bool, Guid, char>]
 public partial class MyUnion;
 ```
+
+#### Non-generic approach (for complex type scenarios)
+
+The non-generic `AdHocUnionAttribute` is useful when you need to specify types that cannot be expressed as generic type parameters, such as nullable reference types (`List<string?>`), or other edge cases where C# generic attribute constraints become limiting.
+
+```csharp
+// Using AdHocUnion with typeof()
+[AdHocUnion(typeof(string), typeof(int))]
+public partial class TextOrNumber;
+
+// Up to 5 types supported
+[AdHocUnion(typeof(string), typeof(int), typeof(bool), typeof(Guid), typeof(char))]
+public partial class MyUnion;
+
+// Complex scenarios: nullable reference types in generic collections
+[AdHocUnion(typeof(List<string?>), typeof(int))]
+public partial class ListOrNumber;
+```
+
+Both approaches generate identical functionality. Use the generic approach for simplicity, and the non-generic approach when you hit generic attribute limitations.
 
 ### What is implemented for you
 
@@ -154,13 +177,19 @@ var mapResponse = union.Map(@string: "[Map] Mapped string",
 
 ### Customizing
 
+Both the generic `UnionAttribute<T1, T2>` and non-generic `AdHocUnionAttribute` support the same customization options.
+
 #### Renaming of properties
 
 Use `T1Name`/`T2Name` to create more meaningful property names:
 
 ```csharp
-[Union<string, int>(T1Name = "Text",
-                    T2Name = "Number")]
+// Generic approach
+[Union<string, int>(T1Name = "Text", T2Name = "Number")]
+public partial class TextOrNumber;
+
+// Non-generic approach
+[AdHocUnion(typeof(string), typeof(int), T1Name = "Text", T2Name = "Number")]
 public partial class TextOrNumber;
 
 // Properties use the custom names
@@ -175,7 +204,12 @@ int number = union.AsNumber;
 Enable nullable reference types with `T1IsNullableReferenceType`:
 
 ```csharp
+// Generic approach
 [Union<string, int>(T1IsNullableReferenceType = true)]
+public partial class TextOrNumber;
+
+// Non-generic approach
+[AdHocUnion(typeof(string), typeof(int), T1IsNullableReferenceType = true)]
 public partial class TextOrNumber;
 
 // Now string is treated as nullable
@@ -259,6 +293,36 @@ var result = union.MapPartially(
    @string: "Text"
 );
 ```
+
+#### Skipping equality comparison
+
+You can completely disable generation of equality comparison members using `SkipEqualityComparison`:
+
+```csharp
+// Generic approach
+[Union<string, int>(SkipEqualityComparison = true)]
+public partial class TextOrNumber;
+
+// Non-generic approach
+[AdHocUnion(typeof(string), typeof(int), SkipEqualityComparison = true)]
+public partial class TextOrNumber;
+```
+
+When `SkipEqualityComparison` is set to `true`, the source generator **will not generate**:
+- `Equals` method overrides (both `Equals(object?)` and `Equals(T)`)
+- `GetHashCode` method override
+- Equality operators (`==` and `!=`)
+- `IEquatable<T>` interface implementation
+- `IEqualityOperators<T, T, bool>` interface implementation
+
+> ⚠️ **Use with caution**: After setting `SkipEqualityComparison = true`, you are responsible for implementing custom equality members if needed.
+
+**Use cases**:
+- When you need custom equality logic that differs from structural equality
+- When integrating with systems that require reference equality
+- When implementing wrapper types with specific equality semantics
+
+> **Note**: `SkipEqualityComparison` only applies to ad-hoc unions. Regular (inheritance-based) unions do not support this option as their equality behavior is controlled by standard C# inheritance rules.
 
 #### Serialization and Model Binding
 

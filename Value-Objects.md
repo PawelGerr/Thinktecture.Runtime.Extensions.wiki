@@ -16,6 +16,7 @@
     * [Null value handling](#null-value-handling)
     * [Empty-String handling](#empty-string-handling)
     * [Comparison interfaces and operators](#comparison-interfaces-and-operators)
+    * [Skipping equality comparison](#skipping-equality-comparison)
     * [Arithmetic operators](#arithmetic-operators)
     * [Parsing and formatting](#parsing-and-formatting)
     * [Default struct handling](#default-struct-handling)
@@ -904,6 +905,42 @@ public readonly partial struct Amount
 ```
 
 > ⚠️ Setting `ComparisonOperators` affects `EqualityComparisonOperators` to ensure consistent behavior between comparison and equality operations.
+
+#### Skipping Equality Comparison
+
+You can completely disable generation of equality comparison members using `SkipEqualityComparison`:
+
+```csharp
+// For simple (keyed) value objects
+[ValueObject<int>(SkipEqualityComparison = true)]
+public readonly partial struct Amount
+{
+}
+
+// For complex value objects
+[ComplexValueObject(SkipEqualityComparison = true)]
+public readonly partial struct DateRange
+{
+    public DateOnly Start { get; }
+    public DateOnly End { get; }
+}
+```
+
+When `SkipEqualityComparison` is set to `true`, the source generator **will not generate**:
+- `Equals` method overrides (both `Equals(object?)` and `Equals(T)`)
+- `GetHashCode` method override
+- Equality operators (`==` and `!=`)
+- `IEquatable<T>` interface implementation
+- `IEqualityOperators<T, T, bool>` interface implementation
+
+> ⚠️ **Use with caution**: Setting `SkipEqualityComparison` to `true` also sets `ComparisonOperators` and `EqualityComparisonOperators` to `None`, effectively disabling all comparison and equality operators.
+
+**Use cases**:
+- When you need custom equality logic that differs from structural equality
+- When integrating with systems that require reference equality
+- When implementing custom equality comparers that cannot be expressed with the library's attributes
+
+**Important**: After setting `SkipEqualityComparison = true`, you are responsible for implementing custom equality members if needed.
 
 #### Arithmetic Operators
 
