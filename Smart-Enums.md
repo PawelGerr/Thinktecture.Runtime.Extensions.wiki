@@ -33,8 +33,8 @@
     * [OpenAPI/Swashbuckle Integration](#openapiswashbuckle-integration)
     * [Entity Framework Core Integration](#entity-framework-core-integration)
 * [Performance Optimizations](#performance-optimizations)
-   * [FrozenDictionary in .NET 8+](#frozendictionary-in-net-8)
-   * [ReadOnlySpan Support in .NET 9+](#readonlyspan-support-in-net-9)
+    * [FrozenDictionary in .NET 8+](#frozendictionary-in-net-8)
+    * [ReadOnlySpan Support in .NET 9+](#readonlyspan-support-in-net-9)
 * [Logging Configuration](#logging)
 * [Annotations](#annotations)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
@@ -48,6 +48,7 @@
 Smart Enums provide a powerful alternative to traditional C# enums, offering type-safety, extensibility, and rich behavior. This library implements Smart Enums through source generation, combining the simplicity of enums with the flexibility of classes.
 
 ## Articles
+
 * [Smart Enums: Beyond Traditional Enumerations in .NET](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/)
 * [Smart Enums: Adding Domain Logic to Enumerations in .NET](https://www.thinktecture.com/en/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/)
 * [Smart Enums in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/en/net/smart-enums-in-net-integration-with-frameworks-and-libraries/)
@@ -55,12 +56,14 @@ Smart Enums provide a powerful alternative to traditional C# enums, offering typ
 ## Why Smart Enums?
 
 Traditional C# enums have several limitations:
+
 - They allow only numbers as underlying values
 - They can't include additional data or behavior
 - They allow invalid values through direct casting of a number
 - They require (non-exhaustive) `switch` and `if` statements for different behaviors
 
 Smart Enums solve these problems by providing:
+
 - ✨ Support for any type as the underlying value (e.g. `string`)
 - 🛡️ Type-safety with compile-time validation
 - 🧩 Ability to include additional data and behavior
@@ -84,23 +87,24 @@ This library provides an easy way to implement Smart Enums with Roslyn Analyzers
 
 Install core NuGet package:
 
-   [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
+[![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
 #### Optional Packages
 
 Depending on your needs, you may want to install additional packages:
 
-| Package | Purpose |
-|---------|---------|
-| [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/) | JSON serialization support using System.Text.Json |
-| [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/) | JSON serialization support using Newtonsoft.Json |
-| [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/) | MessagePack serialization support |
-| [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/) | ASP.NET Core model binding support |
-| [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) | Entity Framework Core support (versions 6-9) |
+| Package                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Purpose                                           |
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|
+| [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | JSON serialization support using System.Text.Json |
+| [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | JSON serialization support using Newtonsoft.Json  |
+| [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | MessagePack serialization support                 |
+| [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ASP.NET Core model binding support                |
+| [![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) | Entity Framework Core support (versions 6-9)      |
 
 ### Basic Concepts
 
 Key concepts:
+
 1. **Key Member Type**: Each Smart Enum can have an underlying type (called key-member type) which can be of any type, not just numbers
 2. **Type Safety**: Unlike regular enums, Smart Enums (by default) prevent creation of invalid enum items
 3. **Rich Behavior**: Add properties and methods to your enum items
@@ -113,6 +117,7 @@ Key concepts:
 Smart Enums are easy to implement. Here are three different examples to start with:
 
 #### 1. String-based Smart Enum
+
 ```C#
 // Use string as the key type - perfect for human-readable identifiers
 [SmartEnum<string>]
@@ -126,6 +131,7 @@ public partial class ProductType
 ```
 
 #### 2. Integer-based Smart Enum
+
 ```C#
 // Use int as the key type - great for persistence in a database
 [SmartEnum<int>]
@@ -137,6 +143,7 @@ public partial class ProductGroup
 ```
 
 #### 3. Keyless Smart Enum (New in v7)
+
 ```C#
 // No key type needed - useful for cases that don't require serialization
 [SmartEnum] 
@@ -149,6 +156,7 @@ public partial class SalesCsvImporterType
 ```
 
 Key Points:
+
 - Mark your class with `[SmartEnum]` or `[SmartEnum<T>]` where `T` is your key type
 - Make the class `partial`
 - Define enum items as `public static readonly` fields
@@ -413,6 +421,7 @@ public partial class ProductType
 ```
 
 The source generator will automatically:
+
 1. Create a private delegate field
 2. Assign the field with method/delegate passed to the constructor
 3. Implement the partial method to call the delegate
@@ -852,6 +861,7 @@ public partial class EnumWithFactory
 ```
 
 Starting with version `9.4.0`, two new options are available for `ObjectFactoryAttribute<T>`:
+
 * `UseForModelBinding = true`: This enables the Smart Enum to use the type `T` for ASP.NET Core Model Binding.
 * `UseWithEntityFramework = true`: This enables the Smart Enum to use the type `T` for persistence with Entity Framework Core.
 
@@ -868,7 +878,7 @@ public partial class EnumWithFactory
 
 ### Hide fields and properties from Source Generator and Analyzer
 
-**Use this feature with caution!**  
+**Use this feature with caution!**
 
 A Smart Enum must be immutable. Hiding a member from the Generator and Analyzer means that there is no validation of this member anymore.
 
@@ -896,6 +906,7 @@ Smart Enums seamlessly integrate with popular .NET frameworks and libraries. Thi
 Smart Enums support both major JSON serialization libraries in .NET:
 
 #### Required Packages
+
 * System.Text.Json: [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)
 * Newtonsoft.Json: [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)
 
@@ -955,6 +966,7 @@ var webHost = new HostBuilder()
 MessagePack is a fast and compact binary serialization format. Smart Enums provide full support for MessagePack serialization.
 
 #### Required Package
+
 [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)
 
 You have two options for enabling MessagePack serialization:
@@ -992,7 +1004,7 @@ For seamless integration with ASP.NET Core we need both, JSON serialization and 
 
 ### Minimal Api
 
-The parameter binding of Minimal APIs is not as capable as the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A Smart Enum implements `TryParse` (interface `IParsable<T>`) if the key implements `IParsable<T>`, so it can be used with Minimal Apis without any changes.  
+The parameter binding of Minimal APIs is not as capable as the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A Smart Enum implements `TryParse` (interface `IParsable<T>`) if the key implements `IParsable<T>`, so it can be used with Minimal Apis without any changes.
 
 At the moment, all means (i.e. `TryParse` and `BindAsync`) doesn't allow to pass custom validation errors to be returned to the client. The only information we can pass is an indication (i.e. a `bool`) whether the parameter could be bound or not.
 
@@ -1134,7 +1146,7 @@ public class ProductsDbContext : DbContext
 
 ### Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`
 
-Alternatively, you can install the appropriate Nuget package for [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) or [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
+Alternatively, you can install the appropriate Nuget package for [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/), [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) or [EF Core 10](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
 
 ```C#
 public class ProductsDbContext : DbContext
@@ -1268,7 +1280,6 @@ Logging can be activated in the csproj-file. Define the property `ThinktectureRu
 
 With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify one of the following log levels: `Trace`, `Debug`, `Information` (DEFAULT), `Warning`, `Error`.
 
-
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
    <PropertyGroup>
@@ -1350,6 +1361,7 @@ public partial class ShippingMethod
 ```
 
 Usage example:
+
 ```csharp
 public class OrderProcessor
 {
@@ -1374,7 +1386,6 @@ This example demonstrates how Smart Enums can eliminate conditional logic by pro
 1. Each shipping method encapsulates its pricing rules through properties
 2. Business logic is simplified by using declarative properties instead of switch statements
 3. Adding new shipping methods only requires defining their properties
-
 
 ### CSV-Importer-Type
 
@@ -1601,6 +1612,7 @@ public partial class JurisdictionJsonConverter : JsonConverter<Jurisdiction>
 ```
 
 Usage
+
 ```csharp
 // Use JsonConverterAttribute or add the converter to JsonSerializerOptions
 [Union]
@@ -1627,6 +1639,7 @@ logger.Information("Deserialized jurisdiction: {Jurisdiction} ({Type})",
 
 In a web API, we can use Smart Enums to dispatch requests to different implementations or map the enum item to some internals.
 Similar behavior can be achieved with keyed-services for total flexibility, but ...
+
 * Flexibility is not always needed
 * Providing of all available options is not the responsibility of the dependency injection
 * Tunneling through the DI container is another indirection which raises the complexity

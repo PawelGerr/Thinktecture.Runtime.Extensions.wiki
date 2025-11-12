@@ -50,8 +50,8 @@
 
 This library provides an easy way for implementation of simple and complex **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developers through the implementation. Furthermore, additional Nuget packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
-
 ## Articles
+
 * [Value Objects: Solving Primitive Obsession in .NET](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/)
 * [Handling Complexity: Introducing Complex Value Objects in .NET](https://www.thinktecture.com/en/net/handling-complexity-introducing-complex-value-objects-in-dotnet/)
 * [Value Objects in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/en/net/value-objects-in-net-integration-with-frameworks-and-libraries/)
@@ -927,6 +927,7 @@ public readonly partial struct DateRange
 ```
 
 When `SkipEqualityComparison` is set to `true`, the source generator **will not generate**:
+
 - `Equals` method overrides (both `Equals(object?)` and `Equals(T)`)
 - `GetHashCode` method override
 - Equality operators (`==` and `!=`)
@@ -936,6 +937,7 @@ When `SkipEqualityComparison` is set to `true`, the source generator **will not 
 > ⚠️ **Use with caution**: Setting `SkipEqualityComparison` to `true` also sets `ComparisonOperators` and `EqualityComparisonOperators` to `None`, effectively disabling all comparison and equality operators.
 
 **Use cases**:
+
 - When you need custom equality logic that differs from structural equality
 - When integrating with systems that require reference equality
 - When implementing custom equality comparers that cannot be expressed with the library's attributes
@@ -1138,6 +1140,7 @@ var str = boundary1.ToValue();                // "1.5:2.5"
 ```
 
 Starting with version `9.4.0`, two new options are available for `ObjectFactoryAttribute<T>`:
+
 * `UseForModelBinding = true`: This enables the Value Object to use the type `T` for ASP.NET Core Model Binding.
 * `UseWithEntityFramework = true`: This enables the Smart Enum to use the type `T` for persistence with Entity Framework Core.
 
@@ -1398,7 +1401,7 @@ public class ProductsDbContext : DbContext
 
 ### Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`
 
-Alternatively, you can install the appropriate Nuget package for [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/) or [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
+Alternatively, you can install the appropriate Nuget package for [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/), [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) or [EF Core 10](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
 
 ```C#
 public class ProductsDbContext : DbContext
