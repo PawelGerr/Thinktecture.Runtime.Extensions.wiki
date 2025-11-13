@@ -80,7 +80,7 @@ This library provides an easy way to implement Smart Enums with Roslyn Analyzers
 
 #### Prerequisites
 
-* **.NET SDK**: Version 8.0.400 or higher (for building projects)
+* **.NET SDK**: Version 8.0.416 or higher (for building projects)
 * **C# Version**: C# 11 or higher (for generated code)
 
 #### Core Package
