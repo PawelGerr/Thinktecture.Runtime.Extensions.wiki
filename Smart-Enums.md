@@ -106,11 +106,11 @@ Depending on your needs, you may want to install additional packages:
 Key concepts:
 
 1. **Key Member Type**: Each Smart Enum can have an underlying type (called key-member type) which can be of any type, not just numbers
-2. **Type Safety**: Unlike regular enums, Smart Enums (by default) prevent creation of invalid enum items
-3. **Rich Behavior**: Add properties and methods to your enum items
-4. **Pattern Matching**: Built-in `Switch`/`Map` methods are exhaustive, i.e. no more forgetting to handle an item
-
-> **New in v7**: You can now create *keyless* Smart Enums without an underlying type. These are perfect for use cases where you just need a set of valid instances without associated values for serialization and deserialization.
+2. ***Keyless* Smart Enums**: A Smart Enum without an underlying type for scenarios where no serialization is needed
+3. **Type Safety**: Unlike regular enums, Smart Enums (by default) prevent creation of invalid enum items
+4. **Rich Behavior**: Add properties and methods to your enum items
+5. **Pattern Matching**: Built-in `Switch`/`Map` methods are exhaustive, i.e. no more forgetting to handle an item
+6. **Generic Smart Enums**: Smart Enums themselves can be generic types (for example `SmartEnum_Generic_IntBased<T> where T : IEquatable<T>`). Generic Smart Enums support the same generated members (factory methods, `Items`, `Get`/`TryGet`, `Parse`/`TryParse`, `Switch`/`Map`, converters) as non-generic Smart Enums, and respect the generic constraints you define.
 
 ### What You Implement
 
@@ -142,7 +142,7 @@ public partial class ProductGroup
 }
 ```
 
-#### 3. Keyless Smart Enum (New in v7)
+#### 3. Keyless Smart Enum
 
 ```C#
 // No key type needed - useful for cases that don't require serialization
@@ -664,7 +664,7 @@ public partial class ProductType
 
 Implement the interface `IEqualityComparerAccessor<T>` to create a new custom accessor. The accessor has 1 static property that returns an instance of `IEqualityComparer<T>`. The generic type `T` is the type of the member to compare.
 
-```C#
+```csharp
 public interface IEqualityComparerAccessor<in T>
 {
    static abstract IEqualityComparer<T> EqualityComparer { get; }
@@ -1290,6 +1290,7 @@ With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify on
       <ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique> 
       
    </PropertyGroup>
+</Project>
 ```
 
 If the logger throws an exception, for example due to insufficient file system access permissions, then the logger will try to write the exception into a temp file. You can find the file `ThinktectureRuntimeExtensionsSourceGenerator.log` in the temp folder of the user the IDE/CLI is running with.
@@ -1307,6 +1308,7 @@ The generation of the attribute can be disabled by setting the property `Thinkte
       <ThinktectureRuntimeExtensions_SourceGenerator_GenerateJetBrainsAnnotations>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique> 
       
    </PropertyGroup>
+</Project>
 ```
 
 ## Real-world use cases and ideas

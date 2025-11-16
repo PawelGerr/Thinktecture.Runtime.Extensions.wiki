@@ -149,6 +149,8 @@ A value object can be an immutable `class` or a `readonly struct` flagged with `
 
 > The property or field of type T of a simple value object will be called the **key member** from now on.
 
+**Generic Keyed Value Objects**: Keyed value objects can be declared as generic types with constraints (for example `ValueObject_Generic<T> where T : IEquatable<T>`). Generic keyed value objects support the same generated members (factory methods, validation, operators, converters) as non-generic keyed value objects, and respect the generic constraints you define.
+
 Here are examples of simple value objects with different validation rules:
 
 ```csharp
