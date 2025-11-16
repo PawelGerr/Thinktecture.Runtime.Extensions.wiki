@@ -21,7 +21,8 @@
     * [Generating non-exhaustive Switch/Map overloads](#generating-non-exhaustive-switchmap-overloads)
     * [Nesting unions](#nesting-unions)
     * [Integration with value objects](#integration-with-value-objects)
-* [Annotations](#annotations) 
+* [Logging](#logging)
+* [Annotations](#annotations)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [Partially Known Date](#partially-known-date)
     * [Jurisdiction](#jurisdiction)
@@ -42,6 +43,7 @@ The library provides two types of unions:
 - **Regular unions**: More flexible, support inheritance and complex scenarios, perfect for modeling domain concepts
 
 ## Articles
+
 * [Discriminated Unions: Representation of Alternative Types in .NET](https://www.thinktecture.com/en/net/discriminated-unions-representation-of-alternative-types-in-dotnet/)
 * [Pattern Matching with Discriminated Unions in .NET](https://www.thinktecture.com/en/net/pattern-matching-with-discriminated-unions-in-net/)
 * [Discriminated Unions in .NET: Modeling States and Variants](https://www.thinktecture.com/en/net/discriminated-unions-in-net-modeling-states-and-variants/)
@@ -309,6 +311,7 @@ public partial class TextOrNumber;
 ```
 
 When `SkipEqualityComparison` is set to `true`, the source generator **will not generate**:
+
 - `Equals` method overrides (both `Equals(object?)` and `Equals(T)`)
 - `GetHashCode` method override
 - Equality operators (`==` and `!=`)
@@ -318,6 +321,7 @@ When `SkipEqualityComparison` is set to `true`, the source generator **will not 
 > ⚠️ **Use with caution**: After setting `SkipEqualityComparison = true`, you are responsible for implementing custom equality members if needed.
 
 **Use cases**:
+
 - When you need custom equality logic that differs from structural equality
 - When integrating with systems that require reference equality
 - When implementing wrapper types with specific equality semantics
@@ -376,6 +380,7 @@ public partial class TextOrNumber
    }
 }
 ```
+
 With the `[ObjectFactory<T>]` attribute, you define the custom conversion logic for a union. However, this attribute alone is not sufficient for framework integration. You must still perform the framework-specific setup described in the other sections. For example, you need to register a `ThinktectureModelBinderProvider` for ASP.NET Core or use `UseThinktectureValueConverters` for Entity Framework Core. The `UseFor...` properties on the attribute simply instruct the library on how to handle the union once they are configured.
 
 **Entity Framework Core**
@@ -427,6 +432,7 @@ public class DemoController : ControllerBase
 This approach allows ad hoc unions to participate in serialization and model binding flows by leveraging the value object infrastructure.
 
 Starting with version `9.4.0`, two new options are available for `ObjectFactoryAttribute<T>`:
+
 * `UseForModelBinding = true`: This enables the unions to use the type `T` for ASP.NET Core Model Binding.
 * `UseWithEntityFramework = true`: This enables the unions to use the type `T` for persistence with Entity Framework Core.
 
@@ -612,6 +618,7 @@ public partial class ApiResponse
 ```
 
 **Alternative with explicit union attribute:**
+
 ```csharp
 [Union]
 public partial class ApiResponse
@@ -631,6 +638,7 @@ public partial class ApiResponse
 ```
 
 **Key rules for class-based nested unions:**
+
 - Non-sealed derived classes must have **all constructors private**
 - Classes can contain further nested unions (both with and without `[Union]` attribute)
 - All derived types must be **non-generic**
@@ -656,6 +664,7 @@ public partial record ApiResponse
 ```
 
 **Key rules for record-based nested unions:**
+
 - **All derived records must be sealed**
 - Records **cannot contain nested unions** because they must be sealed
 - Use classes if you need nested unions
@@ -678,6 +687,30 @@ public partial class Animal
 // Both Dog and Cat get value object features
 var dog = Animal.Dog.Create("Rover");
 ```
+
+## Logging
+
+Logging can be activated in the csproj-file. Define the property `ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath` pointing to an existing(!) folder (like `C:\temp\`). You can provide a file name (like `samples_logs.txt`) which is being used as a template for creation of a unique log file name like `samples_logs_20230322_220653_19c0d6c18ec14512a1acf97621912abb.txt`.
+
+> Please note, that there will be more than 1 log file (per project) because IDEs (Rider/VS) usually create 1 Source Generator for constant running in the background, and 1 for each build/rebuild of a project. Unless, `ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique` is set to `false`.
+
+With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify one of the following log levels: `Trace`, `Debug`, `Information` (DEFAULT), `Warning`, `Error`.
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        ...
+
+        <ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath>C:\temp\samples_logs.txt</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath>
+        <ThinktectureRuntimeExtensions_SourceGenerator_LogLevel>information</ThinktectureRuntimeExtensions_SourceGenerator_LogLevel>
+        <ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique>
+
+    </PropertyGroup>
+</Project>
+```
+
+If the logger throws an exception, for example due to insufficient file system access permissions, then the logger will try to write the exception into a temp file. You can find the file `ThinktectureRuntimeExtensionsSourceGenerator.log` in the temp folder of the user the IDE/CLI is running with (e.g., on Windows it is `%USERPROFILE%\AppData\Local\Temp`).
+
 ## Annotations
 
 By default, the source generator will generate a JetBrains attribute `InstantHandleAttribute` to be used in `Switch` methods.
