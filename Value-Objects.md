@@ -981,8 +981,56 @@ Available operator modes:
 
 Value objects implement several interfaces for string handling that can be customized:
 
+#### IParsable<T> and ISpanParsable<T>
+
+Keyed value objects automatically implement parsing interfaces based on their key type:
+
+**IParsable<T>**: Implemented when the key type implements `IParsable<TKey>` or is `string`. Provides `Parse` and `TryParse` methods for string-based parsing.
+
+**ISpanParsable<T>**: Implemented when the key type implements `ISpanParsable<TKey>`. Provides zero-allocation parsing using `ReadOnlySpan<char>` for high-performance scenarios:
+
 ```csharp
-// Disable IParsable<T> implementation (affects string parsing)
+[ValueObject<int>]
+public readonly partial struct CustomerId
+{
+}
+
+// ISpanParsable<T> implementation
+// Zero-allocation parsing for high-performance scenarios
+ReadOnlySpan<char> span = "12345".AsSpan();
+bool success = CustomerId.TryParse(span, null, out CustomerId? id);
+
+// Works with numeric types (int, long, decimal, etc.)
+[ValueObject<decimal>]
+public readonly partial struct Amount
+{
+}
+
+ReadOnlySpan<char> amountSpan = "99.99".AsSpan();
+Amount? amount = Amount.Parse(amountSpan, null);
+
+// Works with DateTime, Guid, and other ISpanParsable types
+[ValueObject<DateTime>]
+public readonly partial struct OrderDate
+{
+}
+
+[ValueObject<Guid>]
+public readonly partial struct ProductId
+{
+}
+```
+
+**Supported key types for ISpanParsable**: All built-in .NET types that implement `ISpanParsable<T>`, including:
+
+- Numeric types: `int`, `long`, `short`, `byte`, `sbyte`, `uint`, `ulong`, `ushort`, `float`, `double`, `decimal`
+- Date/Time types: `DateTime`, `DateTimeOffset`, `TimeSpan`, `DateOnly`, `TimeOnly`
+- Other types: `Guid`, `Version`, `IPAddress`, and more
+
+#### Disabling parsing and formatting
+
+```csharp
+// Disable IParsable<T> and ISpanParsable<T> implementations (affects string parsing)
 [ValueObject<int>(SkipIParsable = true)]
 public readonly partial struct Amount
 {
@@ -1260,7 +1308,7 @@ Having *JSON convertible* value objects is just half of the equation. If a value
 
 ### Minimal Api
 
-The parameter binding of Minimal Apis in .NET 7 is still quite primitive in comparison to the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A simple Value Object implements `TryParse` (interface `IParsable<T>`) by default, so it can be used with Minimal Apis without any changes.
+The parameter binding of Minimal Apis in .NET 8 is still quite primitive in comparison to the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A simple Value Object implements `TryParse` (interface `IParsable<T>`) by default, so it can be used with Minimal Apis without any changes.
 
 At the moment, the parameter binding (with `TryParse` and `BindAsync`) doesn't allow to pass custom validation errors to be returned to the client. The only information we can pass is an indication whether the parameter could be bound or not.
 
@@ -1333,10 +1381,11 @@ The `RequiredMemberEvaluator` option determines what members are considered requ
 
 ## Support for Entity Framework Core
 
-Optional nuget packages:  
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)  
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)  
+Optional nuget packages:
+[![Thinktecture.Runtime.Extensions.EntityFrameworkCore7](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore7.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore7)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/)
+[![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)
+[![Thinktecture.Runtime.Extensions.EntityFrameworkCore10](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore10.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore10)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/)
 
 Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, EF Core can convert a simple value object (like `ProductName`) to and from a primitive type (like `string`) when persisting the data and when reading the value from database.
 
@@ -1405,6 +1454,8 @@ public class ProductsDbContext : DbContext
 
 Alternatively, you can install the appropriate Nuget package for [EF Core 7](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore7/), [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/), [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/) or [EF Core 10](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
 
+**Basic usage** (automatic configuration):
+
 ```C#
 public class ProductsDbContext : DbContext
 {
@@ -1417,13 +1468,15 @@ public class ProductsDbContext : DbContext
 }
 ```
 
+**Custom configuration with callback** (deprecated in v10, but still supported):
+
 You can provide a delegate to adjust the configuration of [Smart Enums](Smart-Enums) and Value Objects.
 
 ```C#
 modelBuilder.AddThinktectureValueConverters(
              configureEnumsAndKeyedValueObjects: property =>
                                                  {
-                                                    if (property.ClrType == typeof(ProductType))
+                                                    if (property.ClrType == typeof(ProductName))
                                                        property.SetMaxLength(20);
                                                  });
 ```
@@ -1494,17 +1547,81 @@ modelBuilder.Entity<Product>(builder =>
 
 ### Option 4: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`
 
-The other options is to use the extension method `UseThinktectureValueConverters` for the `DbContextOptionsBuilder`.
+The recommended approach in v10+ is to use the extension method `UseThinktectureValueConverters` for the `DbContextOptionsBuilder` with the new `Configuration` API.
+
+**Default configuration** (recommended - enables automatic max length calculation for string-based smart enums):
 
 ```csharp
 services
    .AddDbContext<DemoDbContext>(builder => builder
+                                           .UseSqlServer(connectionString)
+                                           .UseThinktectureValueConverters())
+```
+
+This uses `Configuration.Default`, which automatically:
+
+- Calculates max length for string-based smart enums from their items
+- Rounds up to the next multiple of 10
+- Does not overwrite existing max length configurations
+- Does NOT set max length for keyed value objects by default
+
+**Custom configuration with the new Configuration API** (v10+):
+
+```csharp
+services
+   .AddDbContext<DemoDbContext>(builder => builder
+                                           .UseSqlServer(connectionString)
+                                           .UseThinktectureValueConverters(new Configuration
+                                           {
+                                              SmartEnums = new SmartEnumConfiguration
+                                              {
+                                                 MaxLengthStrategy = DefaultSmartEnumMaxLengthStrategy.Instance
+                                              },
+                                              KeyedValueObjects = new KeyedValueObjectConfiguration
+                                              {
+                                                 // Set a custom max length strategy for value objects
+                                                 MaxLengthStrategy = new CustomKeyedValueObjectMaxLengthStrategy((type, keyType) =>
+                                                 {
+                                                    if (type == typeof(ProductName))
+                                                       return 200;
+                                                    if (type == typeof(EmailAddress))
+                                                       return 320; // Max email length per RFC 5321
+
+                                                    return MaxLengthChange.None;
+                                                 })
+                                              }
+                                           }))
+```
+
+**Available max length strategies:**
+
+For Smart Enums:
+
+- `DefaultSmartEnumMaxLengthStrategy.Instance` - Automatically calculates max length from string-based enum items, rounds to next 10
+- `FixedSmartEnumMaxLengthStrategy` - Sets a fixed max length for all smart enums
+- `CustomSmartEnumMaxLengthStrategy` - Custom logic via delegate
+- `NoOpSmartEnumMaxLengthStrategy.Instance` - No automatic max length configuration
+
+For Keyed Value Objects:
+
+- `FixedKeyedValueObjectMaxLengthStrategy` - Sets a fixed max length for all keyed value objects
+- `CustomKeyedValueObjectMaxLengthStrategy` - Custom logic via delegate
+- `NoOpKeyedValueObjectMaxLengthStrategy.Instance` - No automatic max length configuration (default)
+
+**Legacy callback-based API** (deprecated in v10, but still supported):
+
+```csharp
+services
+   .AddDbContext<DemoDbContext>(builder => builder
+                                           .UseSqlServer(connectionString)
                                            .UseThinktectureValueConverters(configureEnumsAndKeyedValueObjects: property =>
                                                                                {
-                                                                                 if (property.ClrType == typeof(ProductType))
+                                                                                 if (property.ClrType == typeof(ProductName))
                                                                                     property.SetMaxLength(20);
-                                                                               })
+                                                                               }))
 ```
+
+> **Note**: The callback-based API is deprecated in v10. Please migrate to the new `Configuration` API. See the [Migration Guide](Migration-from-v9-to-v10#entity-framework-core-configuration-breaking-change) for details.
 
 ## Logging
 

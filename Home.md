@@ -31,6 +31,7 @@ This library provides some interfaces, classes, [Roslyn Source Generators](https
 
 # Migrations
 
+* [Migration from v9 to v10 (preview)](Migration-from-v9-to-v10)
 * [Migration from v8 to v9](Migration-from-v8-to-v9)
 * [Migration from v7 to v8](Migration-from-v7-to-v8)
 * [Migration from v6 to v7](Migration-from-v6-to-v7)
