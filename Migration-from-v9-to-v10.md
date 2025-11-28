@@ -2,6 +2,40 @@
 
 This guide covers breaking changes and new features when migrating from v9 to v10.
 
+## Breaking Changes Summary
+
+### Framework Support
+- **Dropped support for .NET 7** - Minimum version is now .NET 8.0
+- **Dropped support for Entity Framework Core 7** - Minimum version is now EF Core 8.0
+- **Minimum .NET SDK increased to 8.0.416**
+
+### Obsolete Types and Members Removed
+
+All types and members previously marked with `[Obsolete]` have been deleted. This includes:
+
+**Entity Framework Core:**
+- `UseValueObjectValueConverter` → Use `UseThinktectureValueConverters` instead
+- `AddValueObjectConverters` → Use `AddThinktectureValueConverters` instead
+
+**Interfaces:**
+- `IEnum<TKey>` → Use `ISmartEnum<TKey>` instead
+- `IEnum<TKey, T, TValidationError>` → Use `ISmartEnum<TKey, T, TValidationError>` instead
+- `IValueObjectFactory<TValue>` → Use `IObjectFactory<TValue>` instead
+- `IValueObjectFactory<T, TValue, TValidationError>` → Use `IObjectFactory<T, TValue, TValidationError>` instead
+- `IComplexValueObject` interface deleted (implementation was already generated automatically)
+
+**Enums:**
+- `ValueObjectAccessModifier` enum → Use `AccessModifier` enum instead
+
+**ASP.NET Core:**
+- `TrimmingSmartEnumModelBinder` class deleted
+
+**Attributes:**
+- Several obsolete attribute constructor overloads removed
+
+### Swashbuckle Update
+- **Updated Swashbuckle.AspNetCore.SwaggerGen to 10.0.1** - If you use the Swashbuckle integration package, ensure compatibility with Swashbuckle 10.x
+
 ## Entity Framework Core Configuration (BREAKING CHANGE)
 
 v10 introduces a new, more structured configuration API for Entity Framework Core integration. The old callback-based approach is deprecated but still supported for backward compatibility.
