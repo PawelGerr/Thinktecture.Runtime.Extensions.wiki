@@ -19,6 +19,7 @@
     * [Basic implementation](#basic-implementation)
     * [Advanced scenarios](#advanced-scenarios)
     * [Generating non-exhaustive Switch/Map overloads](#generating-non-exhaustive-switchmap-overloads)
+    * [Configuring nested union parameter names](#configuring-nested-union-parameter-names)
     * [Nesting unions](#nesting-unions)
     * [Integration with value objects](#integration-with-value-objects)
 * [Logging](#logging)
@@ -577,6 +578,140 @@ void HandleFailure(ApiResponse.Failure failure)
 ```
 
 Without the `[UnionSwitchMapOverload]` attribute, you would have to handle all leaf-level cases (`Success`, `NotFound`, `Unauthorized`) in a single `Switch` statement, which can become cumbersome in more complex scenarios.
+
+### Configuring nested union parameter names
+
+> Requires Version 10.
+
+When you have nested Regular Unions, the generated Switch and Map methods include parameters for each possible type. By default, parameter names include intermediate type names to avoid conflicts, but you can configure this behavior using the `NestedUnionParameterNames` property.
+
+#### Default Mode
+
+By default, nested types include their parent union names in parameter names to ensure uniqueness:
+
+```csharp
+[Union]
+public partial class ApiResponse
+{
+   public sealed class Success : ApiResponse;
+
+   public abstract partial class Failure : ApiResponse
+   {
+      private Failure() { }
+
+      public sealed class NotFound : Failure;
+      public sealed class Unauthorized : Failure;
+   }
+}
+
+// Usage - note the parameter names include "failure" prefix
+response.Switch(
+   success: () => Console.WriteLine("Success!"),
+   failureNotFound: () => Console.WriteLine("Not found"),      // Includes "failure" prefix
+   failureUnauthorized: () => Console.WriteLine("Unauthorized")  // Includes "failure" prefix
+);
+```
+
+This naming strategy ensures that even if you have multiple nested unions with types of the same name, the generated parameter names won't conflict.
+
+#### Simple Mode
+
+For shorter, more concise parameter names, use `NestedUnionParameterNameGeneration.Simple`:
+
+```csharp
+[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
+public partial class ApiResponse
+{
+   public sealed class Success : ApiResponse;
+
+   public abstract partial class Failure : ApiResponse
+   {
+      private Failure() { }
+
+      public sealed class NotFound : Failure;
+      public sealed class Unauthorized : Failure;
+   }
+}
+
+// Usage - note the simpler parameter names
+response.Switch(
+   success: () => Console.WriteLine("Success!"),
+   notFound: () => Console.WriteLine("Not found"),      // Simple type name only
+   unauthorized: () => Console.WriteLine("Unauthorized")  // Simple type name only
+);
+```
+
+#### When to Use Each Mode
+
+- **Default**: Best for complex union hierarchies with many nested unions where name conflicts are likely. This is the safer choice and maintains backward compatibility.
+- **Simple**: Best for simpler hierarchies where type names are unique and you prefer shorter, more readable parameter names.
+
+#### ⚠️ Warning: Potential Name Conflicts
+
+**Simple mode can cause compilation errors if multiple nested unions contain types with the same name.**
+
+This example will fail to compile:
+
+```csharp
+[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
+public partial class Response
+{
+   public abstract partial class ErrorA : Response
+   {
+      private ErrorA() { }
+      public sealed class NotFound : ErrorA;  // Parameter: notFound
+   }
+
+   public abstract partial class ErrorB : Response
+   {
+      private ErrorB() { }
+      public sealed class NotFound : ErrorB;  // Parameter: notFound (CONFLICT!)
+   }
+}
+```
+
+**Error**: C# compiler will report duplicate parameter name `notFound` in the generated Switch/Map methods.
+
+If you encounter this error, either:
+
+1. Switch back to `Default` mode (or remove the property entirely)
+2. Rename one of the conflicting types
+3. Use `UnionSwitchMapOverload` to create separate Switch/Map overloads that don't include both types
+
+#### Working with UnionSwitchMapOverload
+
+The `NestedUnionParameterNames` property works correctly with `UnionSwitchMapOverload`:
+
+```csharp
+[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
+[UnionSwitchMapOverload(StopAt = [typeof(Failure)])]
+public partial class ApiResponse
+{
+   public sealed class Success : ApiResponse;
+
+   [Union]
+   public abstract partial class Failure : ApiResponse
+   {
+      private Failure() { }
+      public sealed class NotFound : Failure;
+      public sealed class Unauthorized : Failure;
+   }
+}
+
+// Two overloads are generated:
+// 1. Stopped at Failure level (default parameter names)
+response.Switch(
+   success: () => Console.WriteLine("Success!"),
+   failure: HandleFailure  // Accepts any Failure type
+);
+
+// 2. Full expansion (uses simple parameter names)
+response.Switch(
+   success: () => Console.WriteLine("Success!"),
+   notFound: () => Console.WriteLine("Not found"),      // Simple name
+   unauthorized: () => Console.WriteLine("Unauthorized")  // Simple name
+);
+```
 
 ### Nesting unions
 
