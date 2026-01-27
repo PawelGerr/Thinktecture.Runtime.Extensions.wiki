@@ -97,3 +97,28 @@ The `UseThinktectureValueConverters` method now accepts a `Configuration` object
    }
 })
 ```
+
+## Discriminated Unions: Parameter Names in Switch/Map (BREAKING CHANGE)
+
+The parameter names in `Switch` and `Map` methods for Discriminated Unions have been simplified.
+Previously, if a Union was nested in another type, the parameter names included the Union name.
+Now, the Union name is omitted from the parameter name.
+
+**Old (v9):**
+
+```csharp
+failure.Switch(
+   failureNotFound: notFound => ...,
+   failureUnauthorized: unauthorized => ...
+);
+```
+
+**New (v10):**
+
+```csharp
+failure.Switch(
+   notFound: notFound => ...,
+   unauthorized: unauthorized => ...
+);
+```
+
