@@ -8,6 +8,7 @@
     * [Customizing](#customizing)
         * [Renaming of properties](#renaming-of-properties)
         * [Definition of nullable reference types](#definition-of-nullable-reference-types)
+        * [Stateless types for memory optimization](#stateless-types-for-memory-optimization)
         * [Default string comparison](#default-string-comparison)
         * [Skip implementation of ToString](#skip-implementation-of-tostring)
         * [Constructor access modifier](#constructor-access-modifier)
@@ -219,6 +220,86 @@ public partial class TextOrNumber;
 TextOrNumber union = (string?)null;
 string? text = union.AsString; // Type is string?
 ```
+
+#### Stateless types for memory optimization
+
+Stateless types are union member types that represent states or sentinels without carrying meaningful instance data. When a type is marked as stateless, the union stores only the discriminator index rather than allocating storage for the instance itself.
+
+**Memory benefits:**
+
+- No backing field allocated for stateless type members
+- Reduced memory footprint, especially beneficial for unions with multiple "state" types
+- Lower GC pressure due to fewer heap allocations
+
+**Usage:**
+
+```csharp
+// Generic approach
+[Union<EmptyState, string, int>(T1IsStateless = true)]
+public partial struct DataOrEmpty;
+
+public readonly record struct EmptyState;  // Carries no data, just represents "empty" state
+
+// Non-generic approach
+[AdHocUnion(typeof(EmptyState), typeof(string), T1IsStateless = true)]
+public partial struct DataOrEmpty;
+
+// Usage
+DataOrEmpty empty = new EmptyState();  // Memory efficient: only stores index
+DataOrEmpty withData = "hello";
+
+// Accessors return default(T) for stateless types
+EmptyState emptyInstance = empty.AsEmptyState;  // Returns default(EmptyState)
+```
+
+**Real-world example: API Response with stateless states**
+
+```csharp
+[Union<SuccessResponse, NotFoundError, UnauthorizedError>(
+    T1Name = "Success",
+    T2Name = "NotFound", T2IsStateless = true,
+    T3Name = "Unauthorized", T3IsStateless = true)]
+public partial class ApiResponse
+{
+    public class SuccessResponse
+    {
+        public required string Data { get; init; }
+    }
+
+    public readonly record struct NotFoundError;  // Stateless: presence of this type IS the information
+    public readonly record struct UnauthorizedError;  // Stateless: presence of this type IS the information
+}
+
+// Memory efficient: NotFound and Unauthorized don't allocate backing fields
+ApiResponse response = new ApiResponse.NotFoundError();
+
+response.Switch(
+    success: s => Console.WriteLine($"Data: {s.Data}"),
+    notFound: _ => Console.WriteLine("Resource not found"),
+    unauthorized: _ => Console.WriteLine("Not authorized")
+);
+```
+
+**When to use stateless types:**
+
+- Empty state structs or classes that represent "none," "empty," "unknown," etc.
+- Error types that need no additional information beyond their presence
+- State machine states that carry no payload
+- Sentinel types in unions where the type discriminator itself conveys all necessary information
+
+**Why prefer structs for stateless types:**
+
+While reference types can also be marked as stateless, **using `readonly struct` types is strongly recommended** for stateless members. The key advantage is **usability**, not memory:
+
+- **Avoid null-handling complexity**: `default(MyStruct)` is a valid value, whereas `default(MyClass)` is `null`, requiring null checks
+- Simpler code: No need to handle nullable reference types or worry about null dereference
+
+**Important notes:**
+
+- Stateless types automatically set `TXIsNullableReferenceType = true` for reference types (since `default(T)` for reference types is `null`)
+- Accessors like `AsT1` and `Value` return `default(T)` for stateless types
+- Equality comparison for stateless types is based solely on discriminator matching
+- Structs used as stateless types are typically empty `readonly struct` types
 
 #### Default string comparison
 
