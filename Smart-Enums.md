@@ -1011,6 +1011,23 @@ var webHost = new HostBuilder()
                })
 ```
 
+### Zero-Allocation JSON Deserialization (.NET 9+)
+
+On .NET 9+, string-based Smart Enums automatically benefit from zero-allocation JSON deserialization when using `System.Text.Json`. The library transcodes the raw UTF-8 JSON bytes directly to a `ReadOnlySpan<char>` and performs the enum lookup without allocating a `string` on the heap.
+
+This happens transparently -- no code changes required. Both the source-generated `[JsonConverterAttribute]` and the `ThinktectureJsonConverterFactory` automatically select the span-based converter when available.
+
+To disable this optimization per Smart Enum, use `DisableSpanBasedJsonConversion = true` on the `SmartEnumAttribute`:
+
+```csharp
+[SmartEnum<string>(DisableSpanBasedJsonConversion = true)]
+public partial class ProductType
+{
+    public static readonly ProductType Groceries = new("Groceries");
+    public static readonly ProductType Housewares = new("Housewares");
+}
+```
+
 ### MessagePack Serialization
 
 MessagePack is a fast and compact binary serialization format. Smart Enums provide full support for MessagePack serialization.
@@ -1379,13 +1396,37 @@ String-based Smart Enums in .NET 9+ support `ReadOnlySpan<char>` operations for 
 public partial class ProductType
 {
     public static readonly ProductType Groceries = new("Groceries");
-    
-    // In .NET 9+, you can use ReadOnlySpan<char> for lookups
+
+    // In .NET 9+, you can use ReadOnlySpan<char> for lookups - no string allocation needed
     public static bool TryGet(ReadOnlySpan<char> key, out ProductType? item)
     {
         ...
     }
 }
+```
+
+#### Zero-Allocation JSON Deserialization
+
+On .NET 9+, string-based Smart Enums automatically use zero-allocation JSON deserialization with `System.Text.Json`. Instead of allocating a `string` from the raw UTF-8 JSON bytes, the JSON converter transcodes directly to a `ReadOnlySpan<char>` buffer and looks up the enum item without any heap allocation.
+
+This optimization is **enabled by default** for all string-based Smart Enums and requires no configuration changes. To opt out (e.g. for compatibility testing), set `DisableSpanBasedJsonConversion`:
+
+```csharp
+[SmartEnum<string>(DisableSpanBasedJsonConversion = true)]
+public partial class ProductType
+{
+    public static readonly ProductType Groceries = new("Groceries");
+    public static readonly ProductType Housewares = new("Housewares");
+}
+```
+
+When using `ThinktectureJsonConverterFactory` directly, you can also control span-based deserialization at runtime:
+
+```csharp
+// Opt out of span-based deserialization for specific types at runtime
+var factory = new ThinktectureJsonConverterFactory(
+    skipObjectsWithJsonConverterAttribute: true,
+    skipSpanBasedDeserialization: type => type == typeof(SomeSpecificType));
 ```
 
 ## Logging

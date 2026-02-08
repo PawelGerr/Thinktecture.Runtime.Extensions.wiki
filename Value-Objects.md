@@ -1205,6 +1205,91 @@ public partial class Boundary
 }
 ```
 
+#### Zero-Allocation JSON Deserialization with ObjectFactory&lt;ReadOnlySpan&lt;char&gt;&gt; (.NET 9+)
+
+On .NET 9+, you can use `ObjectFactory<ReadOnlySpan<char>>` to enable zero-allocation JSON deserialization for Value Objects. Instead of allocating a `string` from the raw UTF-8 JSON bytes, the JSON converter transcodes directly to a `ReadOnlySpan<char>` and calls your `Validate` method with the span.
+
+This is especially useful for Value Objects whose values are known in advance. C# supports pattern matching `ReadOnlySpan<char>` against string constants, so for known values no string allocation happens at all:
+
+```csharp
+[ValueObject<string>]
+[ObjectFactory<ReadOnlySpan<char>>(UseForSerialization = SerializationFrameworks.SystemTextJson)]
+[KeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
+[KeyMemberComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>]
+public partial struct Name
+{
+   static partial void ValidateFactoryArguments(ref ValidationError? validationError, ref string value)
+   {
+      if (String.IsNullOrWhiteSpace(value))
+      {
+         validationError = new ValidationError("Name cannot be empty.");
+         return;
+      }
+
+      value = value.Trim();
+
+      if (value.Length < 2)
+         validationError = new ValidationError("Name cannot be less than 2 characters.");
+   }
+
+   // Match known values directly on the span -- no string allocation for these cases
+   public static ValidationError? Validate(ReadOnlySpan<char> value, IFormatProvider? provider, out Name item)
+   {
+      return value switch
+      {
+         "Alice" => Validate("Alice", provider, out item),
+         "Bob" => Validate("Bob", provider, out item),
+         _ => Validate(value.ToString(), provider, out item) // fallback: allocate only for unknown values
+      };
+   }
+
+   // Required by IConvertible<ReadOnlySpan<char>>
+   public ReadOnlySpan<char> ToValue()
+   {
+      return _value;
+   }
+}
+```
+
+When deserializing JSON, the converter calls `Validate(ReadOnlySpan<char>, ...)` instead of first allocating a `string`. For known values like `"Alice"` or `"Bob"`, the span is matched against string literals and the existing string constant is reused -- zero allocation. Only truly unknown values fall back to `value.ToString()`.
+
+The same approach works for Complex Value Objects that parse structured strings. Here, span slicing replaces `string.Split` without any allocation:
+
+```csharp
+[ComplexValueObject(DefaultStringComparison = StringComparison.OrdinalIgnoreCase)]
+[ObjectFactory<ReadOnlySpan<char>>(UseForSerialization = SerializationFrameworks.SystemTextJson)]
+public partial class Boundary
+{
+    public decimal Lower { get; }
+    public decimal Upper { get; }
+
+    // Parse directly from ReadOnlySpan<char> -- no string allocation needed
+    public static ValidationError? Validate(
+        ReadOnlySpan<char> value,
+        IFormatProvider? provider,
+        out Boundary? item)
+    {
+        item = null;
+        var separatorIndex = value.IndexOf(':');
+
+        if (separatorIndex < 0)
+            return new ValidationError("Invalid format. Expected 'lower:upper'");
+
+        if (!decimal.TryParse(value[..separatorIndex], provider, out var lower) ||
+            !decimal.TryParse(value[(separatorIndex + 1)..], provider, out var upper))
+            return new ValidationError("Invalid numbers");
+
+        item = new(lower, upper);
+        return null;
+    }
+
+    // Required by IConvertible<ReadOnlySpan<char>>
+    public ReadOnlySpan<char> ToValue() => $"{Lower}:{Upper}";
+}
+```
+
+> **Note**: Use `UseForSerialization = SerializationFrameworks.SystemTextJson` (not `All`) since only System.Text.Json supports span-based deserialization. Other frameworks will continue using the regular string-based or key-based conversion.
+
 ## JSON serialization
 
 Depending on the concrete JSON library you use, you need a different Nuget package:
@@ -1264,6 +1349,10 @@ var webHost = new HostBuilder()
                                                                   .Add(new ThinktectureNewtonsoftJsonConverterFactory()));
                })
 ```
+
+### Zero-Allocation JSON Deserialization (.NET 9+)
+
+Value Objects with `[ObjectFactory<ReadOnlySpan<char>>(UseForSerialization = SerializationFrameworks.SystemTextJson)]` automatically use zero-allocation JSON deserialization on .NET 9+. See [Custom Type Conversion - Zero-Allocation JSON](#zero-allocation-json-deserialization-with-objectfactoryreadonlyspanchar-net-9) for details and examples.
 
 ## MessagePack serialization
 
