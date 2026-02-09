@@ -18,12 +18,12 @@ public void Do(string name)
     
     Do(names);
 }
+```
 
-------------
-
+```C#
 IReadOnlyDictionary<int, string> dictionary = SingleItem.Dictionary(42, "name");
 
 ILookup<int, string> lookup = SingleItem.Lookup(42, new[] { "name", "other name" });
 
-IReadOnlySet<int> set = SingleItem.Set("name");
+IReadOnlySet<string> set = SingleItem.Set("name");
 ```

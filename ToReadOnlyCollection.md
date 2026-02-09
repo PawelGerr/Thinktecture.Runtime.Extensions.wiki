@@ -8,9 +8,9 @@ public void SomeMethod(IReadOnlyCollection<string> userNames)
 {
     ...
 }
+```
 
-----------
-
+```C#
 List<User> users = ...;
 
 // Option 1: create a copy with user names, which requires a lot of memory with huge collections.

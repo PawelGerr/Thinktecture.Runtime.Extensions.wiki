@@ -141,7 +141,7 @@ public sealed partial class ProductName
 ```
 
 * Use `ValidationError` instead of `ValidationResult`
-  * Alternatively, implement your own class to be used for validations (see [custom type for validation errors](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/wiki/Value-Objects#custom-type-for-validation-errors) for more information)
+  * Alternatively, implement your own class to be used for validations (see [custom type for validation errors](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions/wiki/Value-Objects-Customization#custom-type-for-validation-errors) for more information)
 
 ```csharp
 // OLD

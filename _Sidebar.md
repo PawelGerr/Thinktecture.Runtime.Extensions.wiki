@@ -1,7 +1,17 @@
 * [Home](Home)
 * [Smart Enums](Smart-Enums)
+  * [Customization](Smart-Enums-Customization)
+  * [Framework Integration](Smart-Enums-Framework-Integration)
+  * [Performance](Smart-Enums-Performance)
 * [Value Objects](Value-Objects)
+  * [Customization](Value-Objects-Customization)
+  * [Framework Integration](Value-Objects-Framework-Integration)
 * [Discriminated Unions](Discriminated-Unions)
+  * [Customization](Discriminated-Unions-Customization)
+  * [Framework Integration](Discriminated-Unions-Framework-Integration)
+* [Object Factories](Object-Factories)
+* [Analyzer Diagnostics](Analyzer-Diagnostics)
+* [Source Generator Configuration](Source-Generator-Configuration)
 * Convenience methods and classes
   * [Empty (collections/actions/disposables)](Empty-...)
   * [ToReadOnlyCollection](ToReadOnlyCollection)
@@ -14,4 +24,3 @@
   * [Migration from v6 to v7](Migration-from-v6-to-v7)
 * [Version 7](Version-7.x.x)
 * [Version 8](Version-8.x.x)
-

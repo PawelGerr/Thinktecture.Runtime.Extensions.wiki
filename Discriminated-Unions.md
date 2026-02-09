@@ -1,48 +1,31 @@
-* [Introduction](#introduction)
-* [Requirements](#requirements)
-* [Getting started](#getting-started)
+Discriminated unions are a powerful feature that allows a type to hold a value that could be one of several different types. They bring type safety and exhaustive pattern matching to these scenarios — the compiler ensures every case is handled, eliminating an entire class of runtime errors.
+
+* [Why Discriminated Unions?](#why-discriminated-unions)
+* [Getting Started](#getting-started)
+    * [Installation](#installation)
+    * [Choosing between Ad hoc and Regular Unions](#choosing-between-ad-hoc-and-regular-unions)
 * [Ad hoc unions](#ad-hoc-unions)
     * [What you implement](#what-you-implement)
     * [What is implemented for you](#what-is-implemented-for-you)
-    * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
-    * [Customizing](#customizing)
-        * [Renaming of properties](#renaming-of-properties)
-        * [Definition of nullable reference types](#definition-of-nullable-reference-types)
-        * [Stateless types for memory optimization](#stateless-types-for-memory-optimization)
-        * [Default string comparison](#default-string-comparison)
-        * [Skip implementation of ToString](#skip-implementation-of-tostring)
-        * [Constructor access modifier](#constructor-access-modifier)
-        * [Skip implementation of implicit casts](#skip-implementation-of-implicit-casts)
-        * [Pattern matching with partial coverage](#pattern-matching-with-partial-coverage)
-        * [Skipping equality comparison](#skipping-equality-comparison)
-        * [Serialization and Model Binding](#serialization-and-model-binding)
 * [Regular unions](#regular-unions)
     * [Basic implementation](#basic-implementation)
-    * [Advanced scenarios](#advanced-scenarios)
-    * [Generating non-exhaustive Switch/Map overloads](#generating-non-exhaustive-switchmap-overloads)
-    * [Configuring nested union parameter names](#configuring-nested-union-parameter-names)
-    * [Nesting unions](#nesting-unions)
-    * [Integration with value objects](#integration-with-value-objects)
-* [Logging](#logging)
-* [Annotations](#annotations)
+    * [Domain-specific behavior with abstract methods](#domain-specific-behavior-with-abstract-methods)
+* [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
+    * [Performance: Avoiding Closures with Static Lambdas](#performance-avoiding-closures-with-static-lambdas)
+    * [Troubleshooting: Return Type Inference in Switch](#troubleshooting-return-type-inference-in-switch)
+* [Further Topics](#further-topics)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
+    * [API Response Handling in Controllers](#api-response-handling-in-controllers)
+    * [Order State Management with Transitions](#order-state-management-with-transitions)
+    * [Smart Enum + Union Integration (MessageProcessorType)](#smart-enum--union-integration-messageprocessortype)
     * [Partially Known Date](#partially-known-date)
     * [Jurisdiction](#jurisdiction)
-    * [Message Processing State Management](#message-processing-state-management)
 
-## Introduction
-
-Discriminated unions are a powerful feature that allows a type to hold a value that could be one of several different types. This is particularly useful when you need to:
-
-- Represent a value that can be one of several distinct types
-- Ensure type safety and exhaustive pattern matching
-- Model domain concepts that have multiple distinct states
-- Handle success/failure scenarios without exceptions
-
-The library provides two types of unions:
-
-- **Ad hoc unions**: Quick to implement, ideal for simple cases where you need to combine a few types
-- **Regular unions**: More flexible, support inheritance and complex scenarios, perfect for modeling domain concepts
+> **This guide covers the basics.** For advanced topics, see the companion pages:
+> * [Customization](Discriminated-Unions-Customization)
+> * [Framework Integration](Discriminated-Unions-Framework-Integration)
+> * [Object Factories](Object-Factories)
+> * [Source Generator Configuration](Source-Generator-Configuration)
 
 ## Articles
 
@@ -51,14 +34,65 @@ The library provides two types of unions:
 * [Discriminated Unions in .NET: Modeling States and Variants](https://www.thinktecture.com/en/net/discriminated-unions-in-net-modeling-states-and-variants/)
 * [Discriminated Unions in .NET: Integration with Frameworks and Libraries](https://www.thinktecture.com/en/net/discriminated-unions-in-net-integration-with-frameworks-and-libraries/)
 
-## Requirements
+## Why Discriminated Unions?
+
+Traditional C# approaches for representing values with multiple possible outcomes often lead to runtime errors and code that's difficult to maintain. Here are three common patterns and their pitfalls:
+
+**Tuples with nullable fields** — A method that loads an order from the database returns `(Order? Order, bool IsSoftDeleted, string? Error)` to represent three possible outcomes: the order was found, it was soft-deleted, or an error occurred. The type system doesn't prevent invalid combinations (e.g., `order` is null, `error` is null, and `isSoftDeleted` is false). Correct interpretation relies on conventions, not the compiler.
+
+**Result\<T\> with boolean flags** — A generic `Result<T>` class with `IsSuccess`, `Value`, and `Error` properties. The compiler doesn't prevent accessing `Value` when `IsSuccess` is false, leading to potential `NullReferenceException`. There's no exhaustiveness guarantee — adding new states to the status flag doesn't produce compile errors at call sites.
+
+**Exceptions for control flow** — Using exceptions for expected outcomes like "not found" creates performance overhead, obscures normal flow, and requires the caller to know which exceptions a method might throw (unlike return types, exceptions aren't part of the method signature).
+
+Discriminated unions solve these problems by modeling the alternatives directly in the type system. A `Result<T>` refactored as a union can only be `Success` or `Failure` — never both, never neither. The library generates a `Switch` method that requires a handler for every case — forget one, and the code won't compile:
+
+```csharp
+[Union]
+public partial record Result<T>
+{
+    public sealed record Success(T Value) : Result<T>;
+    public sealed record Failure(string Error) : Result<T>;
+}
+
+Result<Order> result = GetOrder(123);
+
+result.Switch(
+    success: s => Handle(s.Value),
+    failure: f => Handle(f.Error)  // Compile error if you forget this
+);
+```
+
+**Identifying Discriminated Union Candidates in Your Code:**
+
+- Classes with "type flags" or enums used to determine how to interpret other properties
+- Extensive `switch`/`if-else` chains based on an object's runtime type or status flag
+- Methods returning complex tuples with multiple nullable properties representing mutually exclusive outcomes
+- Base classes where derived classes mainly differ by the data they hold for a specific state
+
+## Getting Started
+
+### Installation
 
 * C# 11 (or higher) for generated code
 * SDK 8.0.416 (or higher) for building projects
+* NuGet package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
-## Getting started
+### Choosing between Ad hoc and Regular Unions
 
-Required Nuget package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
+The library provides two flavors of unions:
+
+- **Ad hoc unions**: Combine types that share no common base class into a single union type. Use these when the member types (generics) are unrelated and already exist independently (e.g., `string`, `int`, `List<ValidationError>`).
+- **Regular unions**: Model a type hierarchy where all cases derive from a common abstract base. Use these when the cases are conceptually related and benefit from shared behavior or properties.
+
+> **Requirements (Ad-hoc Unions)**
+> - The type must be declared as `partial`
+> - Apply `[Union<T1, T2>]` or `[AdHocUnion(typeof(T1), typeof(T2))]` (when generic approach is not possible)
+> - The union type itself cannot be generic, but the member types (T1, T2, etc.) can
+
+> **Requirements (Regular Unions)**
+> - Base class must be `partial`
+> - Apply `[Union]` attribute to the base type
+> - Derived types must be nested inside the base type and be `sealed` or have a private constructor
 
 ## Ad hoc unions
 
@@ -88,7 +122,7 @@ public partial struct TextOrNumber;
 public ref partial struct TextOrNumber;
 ```
 
-The generic `UnionAttribute` allows up to 5 types:
+The generic `UnionAttribute` allows up to 5 member types:
 
 ```csharp
 [Union<string, int, bool, Guid, char>]
@@ -120,7 +154,7 @@ Both approaches generate identical functionality. Use the generic approach for s
 The source generator creates a comprehensive set of features:
 
 ```csharp
-// Implicit conversion from one of the defined generics
+// Implicit conversion from one of the member types
 TextOrNumber textOrNumberFromString = "text";
 TextOrNumber textOrNumberFromInt = 42;
 
@@ -144,11 +178,171 @@ object value = textOrNumberFromString.Value;
 bool equals = textOrNumberFromInt.Equals(textOrNumberFromString);
 bool equal = textOrNumberFromInt == textOrNumberFromString;
 bool notEqual = textOrNumberFromInt != textOrNumberFromString;
+
+// ToString - delegates to the contained value's ToString()
+string str = textOrNumberFromInt.ToString();  // "42"
+
+// GetHashCode - delegates to the contained value's GetHashCode()
+int hash = textOrNumberFromInt.GetHashCode();
 ```
 
-### Pattern Matching with Switch/Map
+> **Note:** C# does not allow user-defined conversion operators from `object` or interface types. If a member type is `object` or an interface, no implicit or explicit conversion operator is generated for that type — use the constructor instead.
+
+> **Serialization and model binding:** Ad hoc unions don't carry a type discriminator, so they can't be serialized as polymorphic JSON out of the box. To enable JSON serialization, ASP.NET Core model binding, or EF Core persistence, add `[ObjectFactory<T>]` to define how the union converts to/from a primitive type. See [Framework Integration](Discriminated-Unions-Framework-Integration#serialization-and-model-binding) for a worked example.
+
+---
+
+## Regular unions
+
+While ad-hoc unions are quick to set up for combining existing types, regular unions use inheritance to model domain concepts where each case can have its own properties, validation, and behavior.
+
+Regular unions provide more flexibility through inheritance. They're ideal for:
+
+- Domain modeling with distinct subtypes
+- Complex hierarchies with shared behavior
+- Integration with other features like value objects
+
+Furthermore, the source generator implements an implicit conversion for every unique constructor parameter type.
+The generation of the conversion can be customized the same way as with Ad hoc unions (see [Customizing conversion operators](Discriminated-Unions-Customization#customizing-conversion-operators)).
+
+### Basic implementation
+
+Simple union using inheritance:
+
+```csharp
+[Union]
+public partial class Animal
+{
+    public sealed class Dog : Animal
+    {
+        public string Name { get; }
+
+        public Dog(string name) => Name = name;
+    }
+
+    public sealed class Cat : Animal
+    {
+        public string Name { get; }
+
+        public Cat(string name) => Name = name;
+    }
+}
+
+// Usage
+Animal animal = new Animal.Dog("Rover");
+
+// Pattern matching
+animal.Switch(
+    dog: d => Console.WriteLine($"Dog: {d.Name}"),
+    cat: c => Console.WriteLine($"Cat: {c.Name}")
+);
+```
+
+Same as above but using `records`:
+
+```csharp
+[Union]
+public partial record AnimalRecord
+{
+   public sealed record Dog(string Name) : AnimalRecord;
+
+   public sealed record Cat(string Name) : AnimalRecord;
+}
+```
+
+Regular unions also support **nesting** — a derived type can itself be a `[Union]` with further sealed subtypes, enabling hierarchical modeling like `ApiResponse > Failure > NotFound | Unauthorized`. See [Nesting Unions](Discriminated-Unions-Customization#nesting-unions) in the Customization guide for the full rules.
+
+### Domain-specific behavior with abstract methods
+
+Regular unions can encapsulate state-specific behavior using abstract methods on the base class, with each derived type providing its own implementation:
+
+```csharp
+[Union]
+public abstract partial record OrderState
+{
+    // Behavior specific to the state
+    public abstract bool CanCancel();
+
+    public sealed record Pending(DateTime CreatedAt) : OrderState
+    {
+        public override bool CanCancel() => true; // Can cancel while pending
+    }
+
+    public sealed record Shipped(DateTime ShippedAt, string TrackingNumber) : OrderState
+    {
+        public override bool CanCancel() => false; // Cannot cancel once shipped
+    }
+
+   // more states ...
+}
+
+// Usage
+OrderState currentState = /* get state */;
+
+if (currentState.CanCancel())
+{
+    // Proceed with cancellation
+}
+```
+
+Alternatively, behavior can be implemented externally using the `Switch` method, which is often preferred for state transitions or operations involving multiple domain objects:
+
+```csharp
+public bool TryCancelOrder(Order order)
+{
+    return order.CurrentState.Switch(
+        pending: _ =>
+        {
+            order.SetState(new OrderState.Cancelled(DateTime.UtcNow, "Cancelled by user"));
+            return true;
+        },
+        shipped: _ => false, // Cannot cancel
+
+        // handling of other states
+    );
+}
+```
+
+**When to use each approach:**
+
+- **Abstract methods**: Use when the behavior is inherent to the state itself and requires no external dependencies (e.g., `CanCancel()`, `GetDisplayName()`).
+- **External Switch**: Prefer when the operation involves state transitions, interacts with multiple domain objects, or has cross-cutting concerns like logging or authorization.
+
+> **Serialization and persistence:** Regular unions are polymorphic types. For JSON, apply `[JsonDerivedType]` attributes to the base class so System.Text.Json includes a `$type` discriminator. For EF Core, use the standard TPH or TPT inheritance mapping. See [Framework Integration](Discriminated-Unions-Framework-Integration) for configuration details (including a [complete EF Core example](Discriminated-Unions-Framework-Integration#entity-framework-core)) and the [Partially Known Date](#partially-known-date) use case below.
+
+## Pattern Matching with Switch/Map
+
+C#'s native `switch` expression doesn't enforce exhaustive handling of all union cases. Without a default case, the compiler may warn that not all paths return a value — but adding `_ => ...` to silence the warning hides bugs when new types are added later:
+
+```csharp
+// Native switch — no compile-time safety when new cases are added
+return textOrNumber switch
+{
+    string s => $"Text: {s}",
+    int i => $"Number: {i}",
+    _ => "Unknown" // Hides unhandled cases — if a new type is added, this silently catches it
+};
+```
+
+The generated `Switch` and `Map` methods solve this. They require a handler for every case in the union, so adding a new type produces a **compile-time error** at every call site that hasn't been updated.
+
+**Key Advantages:**
+
+- **Compile-time exhaustiveness**: Forgetting a case is a compile error, not a runtime bug
+- **Type safety**: Each handler receives the correctly typed value — no casting needed
+- **Readability**: Named parameters clearly express which case is being handled
 
 All `Switch`/`Map` methods are exhaustive by default ensuring all cases are handled correctly.
+
+Both `Switch` and `Map` come in multiple overloads:
+
+- **`Switch` (void)** accepts an `Action` per member — use it for side effects with no return value.
+- **`Switch` (with return value)** accepts a `Func<TResult>` per member — use it to compute and return a result.
+- **`Map`** accepts a value of `TResult` per member directly (no lambdas) — a concise shorthand when each member maps to a constant.
+
+Each of the above also has an overload that accepts an additional state parameter, allowing the use of `static` lambdas to avoid closure allocations (see [Performance: Avoiding Closures](#performance-avoiding-closures-with-static-lambdas) below).
+
+**Ad hoc union example:**
 
 ```csharp
 TextOrNumber union = "Hello, World!";
@@ -179,772 +373,227 @@ var mapResponse = union.Map(@string: "[Map] Mapped string",
                             int32: "[Map] Mapped int");
 ```
 
-### Customizing
-
-Both the generic `UnionAttribute<T1, T2>` and non-generic `AdHocUnionAttribute` support the same customization options.
-
-#### Renaming of properties
-
-Use `T1Name`/`T2Name` to create more meaningful property names:
+**Regular union example:**
 
 ```csharp
-// Generic approach
-[Union<string, int>(T1Name = "Text", T2Name = "Number")]
-public partial class TextOrNumber;
-
-// Non-generic approach
-[AdHocUnion(typeof(string), typeof(int), T1Name = "Text", T2Name = "Number")]
-public partial class TextOrNumber;
-
-// Properties use the custom names
-bool isText = union.IsText;
-bool isNumber = union.IsNumber;
-string text = union.AsText;
-int number = union.AsNumber;
-```
-
-#### Definition of nullable reference types
-
-Enable nullable reference types with `T1IsNullableReferenceType`:
-
-```csharp
-// Generic approach
-[Union<string, int>(T1IsNullableReferenceType = true)]
-public partial class TextOrNumber;
-
-// Non-generic approach
-[AdHocUnion(typeof(string), typeof(int), T1IsNullableReferenceType = true)]
-public partial class TextOrNumber;
-
-// Now string is treated as nullable
-TextOrNumber union = (string?)null;
-string? text = union.AsString; // Type is string?
-```
-
-#### Stateless types for memory optimization
-
-Stateless types are union member types that represent states or sentinels without carrying meaningful instance data. When a type is marked as stateless, the union stores only the discriminator index rather than allocating storage for the instance itself.
-
-**Memory benefits:**
-
-- No backing field allocated for stateless type members
-- Reduced memory footprint, especially beneficial for unions with multiple "state" types
-- Lower GC pressure due to fewer heap allocations
-
-**Usage:**
-
-```csharp
-// Generic approach
-[Union<EmptyState, string, int>(T1IsStateless = true)]
-public partial struct DataOrEmpty;
-
-public readonly record struct EmptyState;  // Carries no data, just represents "empty" state
-
-// Non-generic approach
-[AdHocUnion(typeof(EmptyState), typeof(string), T1IsStateless = true)]
-public partial struct DataOrEmpty;
-
-// Usage
-DataOrEmpty empty = new EmptyState();  // Memory efficient: only stores index
-DataOrEmpty withData = "hello";
-
-// Accessors return default(T) for stateless types
-EmptyState emptyInstance = empty.AsEmptyState;  // Returns default(EmptyState)
-```
-
-**Real-world example: API Response with stateless states**
-
-```csharp
-[Union<SuccessResponse, NotFoundError, UnauthorizedError>(
-    T1Name = "Success",
-    T2Name = "NotFound", T2IsStateless = true,
-    T3Name = "Unauthorized", T3IsStateless = true)]
-public partial class ApiResponse
-{
-    public class SuccessResponse
-    {
-        public required string Data { get; init; }
-    }
-
-    public readonly record struct NotFoundError;  // Stateless: presence of this type IS the information
-    public readonly record struct UnauthorizedError;  // Stateless: presence of this type IS the information
-}
-
-// Memory efficient: NotFound and Unauthorized don't allocate backing fields
-ApiResponse response = new ApiResponse.NotFoundError();
-
-response.Switch(
-    success: s => Console.WriteLine($"Data: {s.Data}"),
-    notFound: _ => Console.WriteLine("Resource not found"),
-    unauthorized: _ => Console.WriteLine("Not authorized")
-);
-```
-
-**When to use stateless types:**
-
-- Empty state structs or classes that represent "none," "empty," "unknown," etc.
-- Error types that need no additional information beyond their presence
-- State machine states that carry no payload
-- Sentinel types in unions where the type discriminator itself conveys all necessary information
-
-**Why prefer structs for stateless types:**
-
-While reference types can also be marked as stateless, **using `readonly struct` types is strongly recommended** for stateless members. The key advantage is **usability**, not memory:
-
-- **Avoid null-handling complexity**: `default(MyStruct)` is a valid value, whereas `default(MyClass)` is `null`, requiring null checks
-- Simpler code: No need to handle nullable reference types or worry about null dereference
-
-**Important notes:**
-
-- Stateless types automatically set `TXIsNullableReferenceType = true` for reference types (since `default(T)` for reference types is `null`)
-- Accessors like `AsT1` and `Value` return `default(T)` for stateless types
-- Equality comparison for stateless types is based solely on discriminator matching
-- Structs used as stateless types are typically empty `readonly struct` types
-
-#### Default string comparison
-
-Configure string comparison behavior:
-
-```csharp
-[Union<string, int>(DefaultStringComparison = StringComparison.Ordinal)]
-public partial class TextOrNumber;
-```
-
-#### Skip implementation of ToString
-
-Disable ToString generation:
-
-```csharp
-[Union<string, int>(SkipToString = true)]
-public partial class TextOrNumber;
-```
-
-#### Constructor access modifier
-
-Control constructor accessibility:
-
-> This feature is useful in conjunction with `SkipImplicitConversionFromValue` for creation of unions with additional properties.
-
-```csharp
-[Union<string, int>(ConstructorAccessModifier = UnionConstructorAccessModifier.Private)]
-public partial class TextOrNumber;
-```
-
-#### Skip implementation of implicit casts
-
-Disable implicit conversions:
-
-```csharp
-[Union<string, int>(
-    SkipImplicitConversionFromValue = true,
-    ConstructorAccessModifier = UnionConstructorAccessModifier.Private)]
-public partial class TextOrNumberExtended
-{
-    public required string AdditionalProperty { get; init; }
-
-    public TextOrNumberExtended(string text, string additionalProperty)
-        : this(text)
-    {
-        AdditionalProperty = additionalProperty;
-    }
-
-    public TextOrNumberExtended(int number, string additionalProperty)
-        : this(number)
-    {
-        AdditionalProperty = additionalProperty;
-    }
-}
-```
-
-#### Pattern matching with partial coverage
-
-Enable partial matching with `SwitchPartially` and `MapPartially`:
-
-```csharp
-[Union<string, int>(
-   SwitchMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads,
-   MapMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads)]
-public partial class TextOrNumber;
-
-// Use partial coverage with default case
-union.SwitchPartially(
-   @default: value => Console.WriteLine($"Default: {value}"),
-   @string: text => Console.WriteLine($"Text: {text}")
-);
-
-var result = union.MapPartially(
-   @default: "Default case",
-   @string: "Text"
-);
-```
-
-#### Skipping equality comparison
-
-You can completely disable generation of equality comparison members using `SkipEqualityComparison`:
-
-```csharp
-// Generic approach
-[Union<string, int>(SkipEqualityComparison = true)]
-public partial class TextOrNumber;
-
-// Non-generic approach
-[AdHocUnion(typeof(string), typeof(int), SkipEqualityComparison = true)]
-public partial class TextOrNumber;
-```
-
-When `SkipEqualityComparison` is set to `true`, the source generator **will not generate**:
-
-- `Equals` method overrides (both `Equals(object?)` and `Equals(T)`)
-- `GetHashCode` method override
-- Equality operators (`==` and `!=`)
-- `IEquatable<T>` interface implementation
-- `IEqualityOperators<T, T, bool>` interface implementation
-
-> ⚠️ **Use with caution**: After setting `SkipEqualityComparison = true`, you are responsible for implementing custom equality members if needed.
-
-**Use cases**:
-
-- When you need custom equality logic that differs from structural equality
-- When integrating with systems that require reference equality
-- When implementing wrapper types with specific equality semantics
-
-> **Note**: `SkipEqualityComparison` only applies to ad-hoc unions. Regular (inheritance-based) unions do not support this option as their equality behavior is controlled by standard C# inheritance rules.
-
-#### Serialization and Model Binding
-
-While regular unions serialize to a polymorphic JSON object, ad hoc unions cannot be serialized due to missing type discriminator. However, there are scenarios where a union needs a custom serialization. For instance, you might want to represent a union as a single `string`.
-
-The library enables this custom conversion through the `[ObjectFactoryAttribute<T>]`. By applying this attribute, you can define how your union is converted to and from another type, most commonly a string. This custom representation can then be used for JSON serialization, ASP.NET Core model binding, and Entity Framework Core persistence.
-
-To implement a custom conversion, you must decorate the union with the `[ObjectFactory<T>]`. The source generator will add one or two interfaces to your union that you need to implement. The method `Validate` is for parsing the custom format and creating an instance of the union. The method `ToValue` is for converting the union back into its custom representation. If the value is of type `string` then the Source Generator will implement `IParsable<TUnion>` automatically.
-
-The `TextOrNumber` example from previous sections illustrates this for an ad hoc union:
-
-```csharp
-[Union<string, int>(T1Name = "Text", T2Name = "Number")]
-[ObjectFactory<string>(
-   UseForSerialization = SerializationFrameworks.All, // JSON, MessagePack
-   UseForModelBinding = true,                         // Model Binding, OpenAPI
-   UseWithEntityFramework = true)]                    // Entity Framework Core
-public partial class TextOrNumber
-{
-   // For serialization (implementation of IConvertible<string>)
-   public string ToValue()
-   {
-      return Switch(text: t => $"Text|{t}",
-                    number: n => $"Number|{n}");
-   }
-
-   // For deserialization (implementation of IObjectFactory<TextOrNumber, string, ValidationError>)
-   public static ValidationError? Validate(
-      string? value, IFormatProvider? provider, out TextOrNumber? item)
-   {
-      if (value.StartsWith("Text|", StringComparison.OrdinalIgnoreCase))
-      {
-         item = value.Substring(5); // successful deserialization of the text
-         return null;
-      }
-
-      if (value.StartsWith("Number|", StringComparison.OrdinalIgnoreCase))
-      {
-         if (Int32.TryParse(value.Substring(7), out var number))
-         {
-            item = number; // successful deserialization of the number
-            return null;
-         }
-
-         item = null;
-         return new ValidationError("Invalid number format");
-      }
-
-      item = null;
-      return new ValidationError("Invalid format");
-   }
-}
-```
-
-With the `[ObjectFactory<T>]` attribute, you define the custom conversion logic for a union. However, this attribute alone is not sufficient for framework integration. You must still perform the framework-specific setup described in the other sections. For example, you need to register a `ThinktectureModelBinderProvider` for ASP.NET Core or use `UseThinktectureValueConverters` for Entity Framework Core. The `UseFor...` properties on the attribute simply instruct the library on how to handle the union once they are configured.
-
-**Entity Framework Core**
-
-Regular unions can be persisted using EF Core’s built-in inheritance. With Table-Per-Hierarchy (TPH) all cases are stored in a single table with a discriminator. With Table-Per-Type (TPT), every type gets a separate table.
-
-Ad hoc unions can be persisted in Entity Framework Core using the same `ObjectFactoryAttribute<T>` approach demonstrated earlier. By implementing the required interfaces, the union can be converted to and from a primitive type that EF Core can handle.
-
-EF Core’s ValueConverter is used to bridge between the union type and its primitive representation.
-
-```csharp
-// Entity containing the union
-public class Document
-{
-    public required TextOrNumber Content { get; set; }
-}
-
-public class DocumentDbContext : DbContext
-{
-   protected override void OnModelCreating(ModelBuilder modelBuilder)
-   {
-      // Adds value converters
-      modelBuilder.AddThinktectureValueConverters();
-   }
-}
-```
-
-**ASP.NET Core Usage:**
-
-With `IParsable<T>` implemented, the union can be used directly in controller actions:
-
-```csharp
-[Route("api")]
-public class DemoController : ControllerBase
-{
-    [HttpGet("textOrNumber/{value}")]
-    public IActionResult RoundTrip(TextOrNumber value)
-    {
-        string representation = value.Switch(
-            text => $"Received text: {text}",
-            number => $"Received number: {number}"
-        );
-
-        return Ok(value);
-    }
-}
-```
-
-This approach allows ad hoc unions to participate in serialization and model binding flows by leveraging the value object infrastructure.
-
-Starting with version `9.4.0`, two new options are available for `ObjectFactoryAttribute<T>`:
-
-* `UseForModelBinding = true`: This enables the unions to use the type `T` for ASP.NET Core Model Binding.
-* `UseWithEntityFramework = true`: This enables the unions to use the type `T` for persistence with Entity Framework Core.
-
-```csharp
-[ObjectFactory<string>(
-   UseForSerialization = SerializationFrameworks.All,
-   UseForModelBinding = true,
-   UseWithEntityFramework = true)]
-public partial class TextOrNumber
-{
-    ...
-}
-```
-
-## Regular unions
-
-Regular unions provide more flexibility through inheritance. They're ideal for:
-
-- Domain modeling with distinct subtypes
-- Complex hierarchies with shared behavior
-- Integration with other features like value objects
-
-Furthermore, the source generator implements an implicit conversion for every unique constructor parameter type.
-The generation of the conversion can be disabled the same way as with Ad hoc unions (see [Skip implementation of implicit casts](#skip-implementation-of-implicit-casts)).
-
-### Basic implementation
-
-Simple union using inheritance:
-
-```csharp
-[Union]
-public partial class Animal
-{
-    public sealed class Dog : Animal
-    {
-        public string Name { get; }
-        
-        public Dog(string name) => Name = name;
-    }
-
-    public sealed class Cat : Animal
-    {
-        public string Name { get; }
-        
-        public Cat(string name) => Name = name;
-    }
-}
-
-// Usage
 Animal animal = new Animal.Dog("Rover");
 
-// Pattern matching
+// With "Action"
 animal.Switch(
     dog: d => Console.WriteLine($"Dog: {d.Name}"),
-    cat: c => Console.WriteLine($"Cat: {c.Name}")
+    cat: c => Console.WriteLine($"Cat: {c.Name}"));
+
+// With "Func<T>"
+var description = animal.Switch(
+    dog: d => $"Dog: {d.Name}",
+    cat: c => $"Cat: {c.Name}");
+
+// With "Map"
+var label = animal.Map(dog: "Dog", cat: "Cat");
+```
+
+### Performance: Avoiding Closures with Static Lambdas
+
+The `Switch` and `Map` methods have overloads that accept an additional state/context parameter, allowing you to use `static` lambdas and avoid closure allocations. This is beneficial in performance-sensitive code paths.
+
+```csharp
+ILogger logger = /* ILogger instance */;
+
+opResult.Switch(
+    logger, // Pass logger as state
+    success: static (log, s) => log.LogInformation("Success: {Value}", s.Value), // Static lambda
+    failure: static (log, f) => log.LogError("Failure: {Error}", f.Error)        // Static lambda
 );
 ```
 
-Same as above but using `records`:
+### Troubleshooting: Return Type Inference in Switch
+
+When using `Switch` with a return value, all lambdas must return the same type `TResult`. If they return different-but-compatible types, the compiler cannot infer `TResult` and marks the entire `Switch` call as an error — making it hard to spot which lambda is the problem.
+
+For example, this will **not** compile because `List<int>` and `int[]` are different types, even though both are assignable to `IReadOnlyList<int>`:
 
 ```csharp
-[Union]
-public partial record AnimalRecord
-{
-   public sealed record Dog(string Name) : AnimalRecord;
-
-   public sealed record Cat(string Name) : AnimalRecord;
-}
-```
-
-### Advanced scenarios
-
-Regular unions support complex scenarios:
-
-```csharp
-// Generic unions
-[Union]
-public partial record Result<T>
-{
-    public sealed record Success(T Value) : Result<T>;
-    public sealed record Failure(string Error) : Result<T>;
-}
-
-// Usage
-Result<int> result = await GetDataAsync();
-var message = result.Switch(
-    success: s => $"Got value: {s.Value}",
-    failure: f => $"Error: {f.Error}"
+// ERROR: The entire Switch call is flagged red
+IReadOnlyList<int> result = union.Switch(
+    @string: static s => new List<int> { s.Length },
+    int32: static i => new int[] { i }
 );
 ```
 
-### Generating non-exhaustive Switch/Map overloads
-
-In some cases, you may want to handle a subset of union cases without providing handlers for all of them.
-This is especially useful in nested union scenarios where you want to delegate the handling of a group of cases to a separate method.
-The `[UnionSwitchMapOverload]` attribute allows you to generate non-exhaustive `Switch` and `Map` overloads that only handle a specific set of union cases.
-
-The attribute takes an array of types (`StopAt`) that defines the "boundary" for the generated overloads.
-The overloads will include the specified types and their siblings, but not any types that derive from them.
-
-Consider the following `ApiResponse` union, which has a nested `Failure` union:
+**Fix:** Specify the generic type parameter explicitly. This way, only the lambda with the incompatible return type will be flagged:
 
 ```csharp
-[Union]
-[UnionSwitchMapOverload(StopAt = [typeof(Failure)])]
-public partial class ApiResponse
-{
-   public sealed class Success : ApiResponse;
-
-   [Union]
-   public abstract partial class Failure : ApiResponse
-   {
-      private Failure()
-      {
-      }
-
-      public sealed class NotFound : Failure;
-
-      public sealed class Unauthorized : Failure;
-   }
-}
-```
-
-By applying `[UnionSwitchMapOverload(StopAt = [typeof(Failure)])]`, the source generator will create an additional `Switch`/`Map` overload that accepts handlers for `Success` and `Failure`, but not for `NotFound` or `Unauthorized`.
-
-This allows you to handle the `Failure` case in a dedicated method, like this:
-
-```csharp
-var apiResponse = new ApiResponse.Failure.Unauthorized();
-
-apiResponse.Switch(
-   success: success => logger.Information("[Switch] Success"),
-   failure: HandleFailure);
-
-void HandleFailure(ApiResponse.Failure failure)
-{
-   failure.Switch(
-      failureNotFound: notFound => logger.Information("[Switch] Not Found"),
-      failureUnauthorized: unauthorized => logger.Information("[Switch] Unauthorized")
-   );
-}
-```
-
-Without the `[UnionSwitchMapOverload]` attribute, you would have to handle all leaf-level cases (`Success`, `NotFound`, `Unauthorized`) in a single `Switch` statement, which can become cumbersome in more complex scenarios.
-
-### Configuring nested union parameter names
-
-> Requires Version 10.
-
-When you have nested Regular Unions, the generated Switch and Map methods include parameters for each possible type. By default, parameter names include intermediate type names to avoid conflicts, but you can configure this behavior using the `NestedUnionParameterNames` property.
-
-#### Default Mode
-
-By default, nested types include their parent union names in parameter names to ensure uniqueness:
-
-```csharp
-[Union]
-public partial class ApiResponse
-{
-   public sealed class Success : ApiResponse;
-
-   public abstract partial class Failure : ApiResponse
-   {
-      private Failure() { }
-
-      public sealed class NotFound : Failure;
-      public sealed class Unauthorized : Failure;
-   }
-}
-
-// Usage - note the parameter names include "failure" prefix
-response.Switch(
-   success: () => Console.WriteLine("Success!"),
-   failureNotFound: () => Console.WriteLine("Not found"),      // Includes "failure" prefix
-   failureUnauthorized: () => Console.WriteLine("Unauthorized")  // Includes "failure" prefix
+// OK: Explicit TResult tells the compiler what to expect
+IReadOnlyList<int> result = union.Switch<IReadOnlyList<int>>(
+    @string: static s => new List<int> { s.Length },
+    int32: static i => new int[] { i }
 );
 ```
 
-This naming strategy ensures that even if you have multiple nested unions with types of the same name, the generated parameter names won't conflict.
+> **Non-exhaustive overloads for regular unions:** For nested union hierarchies, you can generate `SwitchPartially`/`MapPartially` overloads that handle intermediate union types as a single case using `[UnionSwitchMapOverload]`. See [Customization](Discriminated-Unions-Customization#generating-non-exhaustive-switchmap-overloads) for details.
 
-#### Simple Mode
+## Further Topics
 
-For shorter, more concise parameter names, use `NestedUnionParameterNameGeneration.Simple`:
-
-```csharp
-[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
-public partial class ApiResponse
-{
-   public sealed class Success : ApiResponse;
-
-   public abstract partial class Failure : ApiResponse
-   {
-      private Failure() { }
-
-      public sealed class NotFound : Failure;
-      public sealed class Unauthorized : Failure;
-   }
-}
-
-// Usage - note the simpler parameter names
-response.Switch(
-   success: () => Console.WriteLine("Success!"),
-   notFound: () => Console.WriteLine("Not found"),      // Simple type name only
-   unauthorized: () => Console.WriteLine("Unauthorized")  // Simple type name only
-);
-```
-
-#### When to Use Each Mode
-
-- **Default**: Best for complex union hierarchies with many nested unions where name conflicts are likely. This is the safer choice and maintains backward compatibility.
-- **Simple**: Best for simpler hierarchies where type names are unique and you prefer shorter, more readable parameter names.
-
-#### ⚠️ Warning: Potential Name Conflicts
-
-**Simple mode can cause compilation errors if multiple nested unions contain types with the same name.**
-
-This example will fail to compile:
-
-```csharp
-[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
-public partial class Response
-{
-   public abstract partial class ErrorA : Response
-   {
-      private ErrorA() { }
-      public sealed class NotFound : ErrorA;  // Parameter: notFound
-   }
-
-   public abstract partial class ErrorB : Response
-   {
-      private ErrorB() { }
-      public sealed class NotFound : ErrorB;  // Parameter: notFound (CONFLICT!)
-   }
-}
-```
-
-**Error**: C# compiler will report duplicate parameter name `notFound` in the generated Switch/Map methods.
-
-If you encounter this error, either:
-
-1. Switch back to `Default` mode (or remove the property entirely)
-2. Rename one of the conflicting types
-3. Use `UnionSwitchMapOverload` to create separate Switch/Map overloads that don't include both types
-
-#### Working with UnionSwitchMapOverload
-
-The `NestedUnionParameterNames` property works correctly with `UnionSwitchMapOverload`:
-
-```csharp
-[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
-[UnionSwitchMapOverload(StopAt = [typeof(Failure)])]
-public partial class ApiResponse
-{
-   public sealed class Success : ApiResponse;
-
-   [Union]
-   public abstract partial class Failure : ApiResponse
-   {
-      private Failure() { }
-      public sealed class NotFound : Failure;
-      public sealed class Unauthorized : Failure;
-   }
-}
-
-// Two overloads are generated:
-// 1. Stopped at Failure level (default parameter names)
-response.Switch(
-   success: () => Console.WriteLine("Success!"),
-   failure: HandleFailure  // Accepts any Failure type
-);
-
-// 2. Full expansion (uses simple parameter names)
-response.Switch(
-   success: () => Console.WriteLine("Success!"),
-   notFound: () => Console.WriteLine("Not found"),      // Simple name
-   unauthorized: () => Console.WriteLine("Unauthorized")  // Simple name
-);
-```
-
-### Nesting unions
-
-Regular unions support nesting (unions within unions) but have specific rules that differ between classes and records:
-
-#### Nesting rules for classes
-
-When using classes for nested unions, derived types must follow these rules:
-
-```csharp
-[Union]
-public partial class ApiResponse
-{
-    public sealed class Success : ApiResponse
-    {
-        public string Data { get; }
-        public Success(string data) => Data = data;
-    }
-
-    // ✅ Classes can be used for intermediate nesting
-    // Note: This class can optionally have [Union] attribute or be abstract
-    public class Error : ApiResponse
-    {
-        private Error() { } // Private constructor required for non-sealed classes
-
-        public sealed class ValidationError : Error
-        {
-            public string Message { get; }
-            public ValidationError(string message) => Message = message;
-        }
-
-        public sealed class ServerError : Error
-        {
-            public int StatusCode { get; }
-            public ServerError(int statusCode) => StatusCode = statusCode;
-        }
-    }
-}
-```
-
-**Alternative with explicit union attribute:**
-
-```csharp
-[Union]
-public partial class ApiResponse
-{
-    public sealed class Success : ApiResponse { /* ... */ }
-
-    // ✅ When [Union] attribute is applied, the source generator makes the class abstract
-    [Union]
-    public partial class Error : ApiResponse  // Will be generated as abstract
-    {
-        // Private constructor will be generated automatically
-        
-        public sealed class ValidationError : Error { /* ... */ }
-        public sealed class ServerError : Error { /* ... */ }
-    }
-}
-```
-
-**Key rules for class-based nested unions:**
-
-- Non-sealed derived classes must have **all constructors private**
-- Classes can contain further nested unions (both with and without `[Union]` attribute)
-- All derived types must be **non-generic**
-- Non-abstract derived types cannot have **lower accessibility** than the base union
-
-#### Nesting rules for records
-
-Records have stricter nesting rules due to C# language limitations:
-
-```csharp
-[Union]
-public partial record ApiResponse
-{
-    public sealed record Success(string Data) : ApiResponse;
-    
-    // ❌ This will cause a compile error - records must be sealed
-    public abstract record Error : ApiResponse; // Error: UnionRecordMustBeSealed
-    
-    // ✅ Correct approach - use sealed records only (no nesting possible)
-    public sealed record ValidationError(string Message) : ApiResponse;
-    public sealed record ServerError(int StatusCode) : ApiResponse;
-}
-```
-
-**Key rules for record-based nested unions:**
-
-- **All derived records must be sealed**
-- Records **cannot contain nested unions** because they must be sealed
-- Use classes if you need nested unions
-
-### Integration with value objects
-
-Regular unions work seamlessly with value objects:
-
-```csharp
-[Union]
-public partial class Animal
-{
-    [ValueObject<string>]
-    public partial class Dog : Animal;
-
-    [ValueObject<string>]
-    public partial class Cat : Animal;
-}
-
-// Both Dog and Cat get value object features
-var dog = Animal.Dog.Create("Rover");
-```
-
-## Logging
-
-Logging can be activated in the csproj-file. Define the property `ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath` pointing to an existing(!) folder (like `C:\temp\`). You can provide a file name (like `samples_logs.txt`) which is being used as a template for creation of a unique log file name like `samples_logs_20230322_220653_19c0d6c18ec14512a1acf97621912abb.txt`.
-
-> Please note, that there will be more than 1 log file (per project) because IDEs (Rider/VS) usually create 1 Source Generator for constant running in the background, and 1 for each build/rebuild of a project. Unless, `ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique` is set to `false`.
-
-With `ThinktectureRuntimeExtensions_SourceGenerator_LogLevel` you can specify one of the following log levels: `Trace`, `Debug`, `Information` (DEFAULT), `Warning`, `Error`.
-
-```xml
-<Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        ...
-
-        <ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath>C:\temp\samples_logs.txt</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePath>
-        <ThinktectureRuntimeExtensions_SourceGenerator_LogLevel>information</ThinktectureRuntimeExtensions_SourceGenerator_LogLevel>
-        <ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique>
-
-    </PropertyGroup>
-</Project>
-```
-
-If the logger throws an exception, for example due to insufficient file system access permissions, then the logger will try to write the exception into a temp file. You can find the file `ThinktectureRuntimeExtensionsSourceGenerator.log` in the temp folder of the user the IDE/CLI is running with (e.g., on Windows it is `%USERPROFILE%\AppData\Local\Temp`).
-
-## Annotations
-
-By default, the source generator will generate a JetBrains attribute `InstantHandleAttribute` to be used in `Switch` methods.
-The generation of the attribute can be disabled by setting the property `ThinktectureRuntimeExtensions_SourceGenerator_GenerateJetBrainsAnnotations` to `false`.
-
-```xml
-<Project Sdk="Microsoft.NET.Sdk">
-   <PropertyGroup>
-      ...
-
-      <ThinktectureRuntimeExtensions_SourceGenerator_GenerateJetBrainsAnnotations>false</ThinktectureRuntimeExtensions_SourceGenerator_LogFilePathMustBeUnique> 
-      
-   </PropertyGroup>
-```
+* **[Customization](Discriminated-Unions-Customization)** — Property naming, conversion operators, constructors, nullable types, memory optimization, partial matching, equality, nested parameter names, nesting unions
+* **[Framework Integration](Discriminated-Unions-Framework-Integration)** — JSON serialization, ASP.NET Core model binding, Entity Framework Core
+* **[Object Factories](Object-Factories)** — Custom serialization, zero-allocation JSON, `ObjectFactoryAttribute<T>` configuration
+* **[Source Generator Configuration](Source-Generator-Configuration)** — Logging, JetBrains annotations
 
 ## Real-world use cases and ideas
 
+Discriminated unions are particularly valuable in Domain-Driven Design (DDD) for modeling alternatives within a domain. They enforce invariants at the type level, express ubiquitous language directly in code, and make the different states or variations of a concept explicit. Each case can carry its own specific data and validation rules, preventing invalid states by construction rather than by runtime checks.
+
 Here are some examples I used in the past to show the developers the benefits of discriminated unions.
+
+### API Response Handling in Controllers
+
+Ad hoc unions are well-suited for API response handling where the response types already exist and don't share a common class hierarchy:
+
+```csharp
+// Existing response types
+public record ProductDto(int Id, string Name, decimal Price);
+public record ApiError(int StatusCode, string Message);
+public record ValidationFailure(string Field, string Message);
+
+// Ad hoc union combining the possible response types
+[Union<ProductDto, ApiError, List<ValidationFailure>>]
+public partial class GetProductResponse;
+```
+
+A Web API controller can use `Switch` to transform the union into an `IActionResult`:
+
+```csharp
+public IActionResult HandleApiResponse(int productId)
+{
+    GetProductResponse response = GetProductById(productId);
+
+    // Use Switch to convert the union into an IActionResult
+    return response.Switch<IActionResult>(
+        productDto: product => Ok(product), // HTTP 200 OK with product data
+        apiError: error => StatusCode(error.StatusCode, error.Message), // HTTP 404 or 500
+        listOfValidationFailure: errors => BadRequest(errors) // HTTP 400 Bad Request
+    );
+}
+```
+
+### Order State Management with Transitions
+
+Regular unions model order lifecycle states where each state carries specific data. The `Switch` method ensures all states are handled at compile time:
+
+```csharp
+[Union]
+public abstract partial record OrderState
+{
+    public sealed record New(string CreatedBy) : OrderState;
+    public sealed record Processing(DateTime StartedAt, string ProcessedBy) : OrderState;
+    public sealed record Shipped(DateTime ShippedAt, string TrackingNumber, string Carrier) : OrderState;
+    public sealed record Cancelled(DateTime CancelledAt, string Reason, decimal? CancellationFee) : OrderState;
+}
+```
+
+The `Order` class manages state transitions using `Switch`:
+
+```csharp
+public record UserPermissions(bool CanShipOrder);
+
+public class Order
+{
+   private readonly List<OrderState> _states;
+
+   public int Id { get; }
+   public OrderState CurrentState => _states[^1]; // Get the last state in the list
+
+   public Order(int id, string createdBy)
+   {
+      Id = id;
+      _states = [new OrderState.New(createdBy)]; // Initial state
+   }
+
+   // Method for state transition
+   public bool Ship(string trackingNumber, string carrier, UserPermissions userPermissions)
+   {
+      // Use Switch to determine the outcome
+      return CurrentState.Switch(
+         processing: _ =>
+         {
+            // Check permission
+            if (!userPermissions.CanShipOrder)
+               return false; // User does not have permission to ship this order
+
+            // Change state
+            _states.Add(new OrderState.Shipped(DateTime.UtcNow, trackingNumber, carrier));
+            return true;
+         },
+         @new: static _ => false,       // Order must be processed before shipping
+         shipped: static _ => false,    // Order has already been shipped
+         cancelled: static _ => false); // Cannot ship a cancelled order
+   }
+
+   // Gets summary string
+   public string GetStatusSummary()
+   {
+      return CurrentState.Switch(
+         @new: static state => $"Order created by {state.CreatedBy}.",
+         processing: static state => $"Order processing since {state.StartedAt}.",
+         shipped: static state => $"Order shipped on {state.ShippedAt} via {state.Carrier}.",
+         cancelled: static state => $"Order cancelled on {state.CancelledAt}: {state.Reason}"
+      );
+   }
+}
+```
+
+### Smart Enum + Union Integration (MessageProcessorType)
+
+Different message types (email, SMS, etc.) need different processing logic but should return a uniform result. Here, each `MessageProcessorType` item holds its own processing delegate (see [Smart Enums — Custom methods](Smart-Enums#custom-methods)), and `ProcessingResult` is a union of `Success` and `Failure`.
+
+```csharp
+[Union]
+public abstract partial record ProcessingResult
+{
+    public sealed record Success(string TransactionId, DateTime Timestamp) : ProcessingResult;
+    public sealed record Failure(string ErrorMessage) : ProcessingResult;
+}
+
+[SmartEnum<string>]
+public partial class MessageProcessorType
+{
+    public static readonly MessageProcessorType Email = new("EMAIL", ProcessEmail);
+    public static readonly MessageProcessorType Sms = new("SMS", ProcessSms);
+
+    [UseDelegateFromConstructor]
+    public partial ProcessingResult Process(string message); // Returns a discriminated union
+
+    // Dummy processing logic
+    private static ProcessingResult ProcessEmail(string message)
+    {
+        if (ContainsInvalidCharacter(message))
+            return "Email processing failed."; // Failure
+
+        return new ProcessingResult.Success("123", DateTime.UtcNow); // Success
+    }
+
+    private static ProcessingResult ProcessSms(string message)
+    {
+        return new ProcessingResult.Success("123", DateTime.UtcNow); // Success
+    }
+}
+```
+
+Notice that `ProcessEmail` returns a `string` for the failure case — the implicit conversion operator (generated by the union) converts it to `ProcessingResult.Failure` automatically. Each processor item is self-contained: adding a new processor type (e.g., `PushNotification`) is a single field declaration with its own delegate, and the `Switch` on the result ensures all callers handle both outcomes.
+
+Usage:
+
+```csharp
+var processorType = MessageProcessorType.Email;
+
+ProcessingResult result = processorType.Process("Your order shipped!");
+
+// Handle result — compile-time exhaustive
+result.Switch(
+    success: success => Handle(success.TransactionId, success.Timestamp),
+    failure: failure => Handle(failure.ErrorMessage)
+);
+```
 
 ### Partially Known Date
 
@@ -953,9 +602,6 @@ For example, historical dates might only be known by year ("born in 1980") or by
 The `PartiallyKnownDate` discriminated union provides an elegant solution to this problem.
 
 ```csharp
-[JsonDerivedType(typeof(YearOnly), "Year")]
-[JsonDerivedType(typeof(YearMonth), "YearMonth")]
-[JsonDerivedType(typeof(Date), "Date")]
 [Union]
 public abstract partial record PartiallyKnownDate
 {
@@ -1009,21 +655,9 @@ logger.Information("Approximate birthdate: {Date}", FormatDate(approximateBirthd
 logger.Information("Precise date: {Date}", FormatDate(preciseDate));                   // "2023-12-31"
 ```
 
-Json serialization is supported out of the box with `JsonDerivedType` attributes.
-
-```csharp
-// Json serialization
-var json = JsonSerializer.Serialize<PartiallyKnownDate>(preciseDate);
-logger.Information(json); // {"$type":"Date","Month":12,"Day":31,"Year":2023}
-
-var deserializedDate = JsonSerializer.Deserialize<PartiallyKnownDate>(json);
-logger.Information("Deserialized date: {Date}", FormatDate(deserializedDate)); // "2023-12-31"
-```
-
 ### Jurisdiction
 
-Combination of value objects and union types.
-Jurisdictions can be a country, a federal state or a district. The `Unknown` type is used to represent an unknown jurisdiction.
+This example demonstrates combining discriminated unions with [value objects](Value-Objects) and [smart enums](Smart-Enums) — the union represents the *type* of jurisdiction, value objects represent the *value and rules* of each type, and a smart enum models a fixed set of known continents. Jurisdictions can be a country, a federal state, a district, or a continent. Each case enforces its own invariants (ISO code length, non-empty district name), and the "Unknown" state is modeled explicitly within the union rather than relying on null.
 
 ```csharp
 [Union]
@@ -1064,10 +698,25 @@ public abstract partial class Jurisdiction
    /// <summary>
    /// The complex type adds appropriate equality comparison(i.e. it checks for type only).
    /// </summary>
-   [ComplexValueObject]
+   [ComplexValueObject(SkipFactoryMethods = true)]
    public partial class Unknown : Jurisdiction
    {
       public static readonly Unknown Instance = new();
+   }
+
+   /// <summary>
+   /// Continent as a Smart Enum — demonstrates combining Smart Enums with unions.
+   /// </summary>
+   [SmartEnum<string>]
+   public partial class Continent : Jurisdiction
+   {
+      public static readonly Continent Africa = new("Africa");
+      public static readonly Continent Antarctica = new("Antarctica");
+      public static readonly Continent Asia = new("Asia");
+      public static readonly Continent Australia = new("Australia");
+      public static readonly Continent Europe = new("Europe");
+      public static readonly Continent NorthAmerica = new("North America");
+      public static readonly Continent SouthAmerica = new("South America");
    }
 }
 ```
@@ -1078,6 +727,7 @@ Usage:
 // Creating different jurisdictions
 var district = Jurisdiction.District.Create("District 42");
 var country = Jurisdiction.Country.Create("DE");
+var europe = Jurisdiction.Continent.Europe;
 var unknown = Jurisdiction.Unknown.Instance;
 
 // Comparing jurisdictions
@@ -1088,7 +738,7 @@ var district43 = Jurisdiction.District.Create("District 43");
 logger.Information("district == district43: {IsEqual}", district == district43); // false
 
 logger.Information("unknown == Jurisdiction.Unknown.Instance: {IsEqual}", unknown == Jurisdiction.Unknown.Instance); // true
-      
+
 // Validation examples
 try
 {
@@ -1103,6 +753,7 @@ var description = district.Switch(
    country: c => $"Country: {c}",
    federalState: s => $"Federal state: {s}",
    district: d => $"District: {d}",
+   continent: c => $"Continent: {c}",
    unknown: _ => "Unknown"
 );
 
@@ -1111,139 +762,3 @@ logger.Information(description);
 
 If the `Jurisdiction` must be serialized as JSON then it requires a custom JSON converter.
 The converter needs to know the type of the object to be serialized. This can be achieved by using a [Smart Enum as a discriminator (JurisdictionJsonConverter)](./Smart-Enums#discriminator-in-a-json-converter).
-
-### Message Processing State Management
-
-This example demonstrates how to use discriminated unions to model a message processing pipeline with different states and transitions.
-It combines records with inheritance to create a rich state model that can be persisted using Entity Framework Core.
-
-**Entities**
-
-```csharp
-public class Message
-{
-   public required Guid Id { get; init; }
-   public required List<MessageState> States { get; set; }
-}
-
-[Union]
-public abstract partial record MessageState
-{
-   public int Order { get; } // auto-incremented PK
-
-   public sealed record Initial : MessageState;
-   public sealed record Parsed(DateTime CreatedAt) : MessageState;
-   public sealed record Processed(DateTime CreatedAt) : MessageState;
-   public sealed record Error(string Message) : MessageState;
-}
-```
-
-**Entity Framework Core configurations**
-
-```csharp
-public class MessageEntityTypeConfiguration : IEntityTypeConfiguration<Message>
-{
-   public void Configure(EntityTypeBuilder<Message> builder)
-   {
-      builder.ToTable("Messages");
-
-      builder.HasMany(m => m.States)
-             .WithOne()
-             .HasForeignKey("MessageId");
-
-      builder.Navigation(m => m.States).AutoInclude();
-   }
-}
-
-public class MessageStateEntityTypeConfiguration
-   : IEntityTypeConfiguration<MessageState>,
-     IEntityTypeConfiguration<MessageState.Parsed>,
-     IEntityTypeConfiguration<MessageState.Processed>
-{
-   public void Configure(EntityTypeBuilder<MessageState> builder)
-   {
-      builder.ToTable("MessageStates");
-
-      builder.HasKey(s => s.Order);
-
-      builder.Property(s => s.Order).ValueGeneratedOnAdd(); // auto-increment
-      builder.Property<Guid>("MessageId"); // FK to the message table (as a shadow property)
-
-      builder
-         .HasDiscriminator<string>("Type")
-         .HasValue<MessageState.Initial>("Initial")
-         .HasValue<MessageState.Parsed>("Parsed")
-         .HasValue<MessageState.Processed>("Processed")
-         .HasValue<MessageState.Error>("Error");
-   }
-
-   public void Configure(EntityTypeBuilder<MessageState.Parsed> builder)
-   {
-      builder.Property(s => s.CreatedAt).HasColumnName("CreatedAt");
-   }
-
-   public void Configure(EntityTypeBuilder<MessageState.Processed> builder)
-   {
-      builder.Property(s => s.CreatedAt).HasColumnName("CreatedAt");
-   }
-}
-```
-
-**Database schema (SQL Server)**
-
-```sql
-CREATE TABLE [Messages]
-(
-    [Id] uniqueidentifier NOT NULL,
-    CONSTRAINT [PK_Messages] PRIMARY KEY ([Id])
-);
-
-CREATE TABLE [MessageStates]
-(
-    [Order]     int              NOT NULL IDENTITY,
-    [MessageId] uniqueidentifier NOT NULL,
-    [Type]      nvarchar(13)     NOT NULL,
-    [Message]   nvarchar(max)    NULL,
-    [CreatedAt] datetime2        NULL,
-    CONSTRAINT [PK_MessageStates] PRIMARY KEY ([Order]),
-    CONSTRAINT [FK_MessageStates_Messages_MessageId] FOREIGN KEY ([MessageId]) REFERENCES [Messages] ([Id]) ON DELETE CASCADE
-);
-```
-
-**Usage**
-
-```csharp
-var message = new Message
-              {
-                 Id = Guid.NewGuid(),
-                 States = [new MessageState.Initial()]
-              };
-ctx.Messages.Add(message);
-await ctx.SaveChangesAsync();
-
-ctx.ChangeTracker.Clear(); // remove message from the EF context
-
-// Message states: [{"Order": 1, "$type": "Initial"}]
-message = await ctx.Messages.SingleAsync();
-logger.LogInformation("Message states: {@States}", message.States);
-
-// Trasition to "Parsed" state
-message.States.Add(new MessageState.Parsed(DateTime.Now));
-await ctx.SaveChangesAsync();
-
-ctx.ChangeTracker.Clear(); // remove message from the EF context
-
-// Message states: [{"Order": 1, "$type": "Initial"}, {"CreatedAt": "2025-03-16T10:53:35.7020302", "Order": 2, "$type": "Parsed"}]
-message = await ctx.Messages.SingleAsync();
-logger.LogInformation("Message states: {@States}", message.States);
-
-var currentState = message.States.OrderBy(s => s.Order).Last();
-
-// Parsed (at 03/16/2025 10:52:35)
-currentState.Switch(
-   initial: _ => logger.LogInformation("Initial state"),
-   parsed: s => logger.LogInformation("Parsed (at {ParsedAt})", s.CreatedAt),
-   processed: s => logger.LogInformation("Processed (at {ProcessedAt})", s.CreatedAt),
-   error: s => logger.LogInformation("Error: {Error}", s.Message)
-);
-```

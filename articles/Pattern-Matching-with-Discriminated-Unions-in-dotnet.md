@@ -145,8 +145,8 @@ TextOrNumberOrBool value = true;
 
 // Handles 'string' explicitly, uses default for 'int' and 'bool'
 value.SwitchPartially(
-    @string: text => Console.WriteLine($"Specific handling for string: {text}")
     @default: obj => Console.WriteLine($"Default handling for: {obj} ({obj?.GetType().Name})"),
+    @string: text => Console.WriteLine($"Specific handling for string: {text}")
 );
 ```
 

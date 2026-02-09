@@ -189,7 +189,7 @@ This configuration uses EF Core's Table-Per-Hierarchy (TPH) strategy to store al
 ```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
-   modelBuilder.Entity<Message>(builder =>
+   modelBuilder.Entity<MessageState>(builder =>
    {
       // Configure TPH discriminator using standard EF Core Fluent API
       builder.HasDiscriminator<string>("StateType")     // Discriminator column name

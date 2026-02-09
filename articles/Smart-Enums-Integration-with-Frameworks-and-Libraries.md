@@ -10,7 +10,7 @@ Learn how to seamlessly integrate Smart Enums with essential .NET frameworks and
  
 ## Introduction
 
-In the [first article](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/) of this series, we introduced Smart Enums as a robust alternative to traditional C# enums, offering type safety and the ability to encapsulate data. The [second article](https://www.thinktecture.com/en/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/) explored how Smart Enums can directly embed domain logic, leading to more cohesive and maintainable code.
+In the [first article](https://www.thinktecture.com/en/net/smart-enums-beyond-traditional-enumerations-in-dotnet/) of this series, we introduced Smart Enums as a robust alternative to traditional C# enums, offering type safety and the ability to encapsulate data. The [second article](https://www.thinktecture.com/en/net/smart-enums-adding-domain-logic-to-enumerations-in-dotnet/) explored how Smart Enums can directly embed domain logic, leading to more cohesive and maintainable code.
 
 However, defining rich domain objects is only part of the story. For these objects to be truly useful, they need to integrate smoothly with the surrounding application infrastructure – serialization libraries, web frameworks, and data access layers. A common hurdle teams face when adopting richer domain models is ensuring they work seamlessly with these essential components. How do we serialize Smart Enums to JSON? How do we bind them in ASP.NET Core? How do we persist them using Entity Framework Core?
 
@@ -188,14 +188,14 @@ With default configuration the schema for `ProductType` will be as follows:
 
 ## Entity Framework Core
 
-Persisting Smart Enums with EF Core requires converting them to and from a database-compatible primitive type (the key type). The mechanism for this are [EF Core's Value Converters](https://learn.microsoft.com/en-us/ef/core/modeling/value-conversions). [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions) provides packages to simplify this setup for different EF Core versions (v7+).
+Persisting Smart Enums with EF Core requires converting them to and from a database-compatible primitive type (the key type). The mechanism for this are [EF Core's Value Converters](https://learn.microsoft.com/en-us/ef/core/modeling/value-conversions). [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions) provides packages to simplify this setup for different EF Core versions (v8+).
 
 Choose the package matching your EF Core version: `Thinktecture.Runtime.Extensions.EntityFrameworkCore{Version}`
 
 ```xml
-<!-- Example for EF Core 9 -->
+<!-- Packages available for EF Core 8, 9, and 10 -->
 <ItemGroup>
-  <PackageReference Include="Thinktecture.Runtime.Extensions.EntityFrameworkCore9"
+  <PackageReference Include="Thinktecture.Runtime.Extensions.EntityFrameworkCore10"
                     Version="x.y.z" />
 </ItemGroup>
 ```
@@ -209,7 +209,7 @@ builder.Services.AddDbContext<MyDbContext>(options => options.UseThinktectureVal
 // Alternatively, via ModelBuilder
 protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
-    modelBuilder.UseThinktectureValueConverters();
+    modelBuilder.AddThinktectureValueConverters();
 }
 ```
 
@@ -286,8 +286,8 @@ public partial class FileType
 }
 ```
 
-With the `[ObjectFactory<T>]` attribute, you define the custom conversion logic for a Smart Enum. However, this attribute alone is not sufficient for framework integration. You must still perform the framework-specific setup described in the other sections. For example, you need to register the `ValueObjectModelBinderProvider` for ASP.NET Core, configure Swashbuckle filters for OpenAPI, or call `UseValueObjectValueConverter` for Entity Framework Core. The `UseFor...` properties on the attribute simply instruct the library on how to handle the Smart Enum once the frameworks are configured.
+With the `[ObjectFactory<T>]` attribute, you define the custom conversion logic for a Smart Enum. However, this attribute alone is not sufficient for framework integration. You must still perform the framework-specific setup described in the other sections. For example, you need to register the `ThinktectureModelBinderProvider` for ASP.NET Core, configure Swashbuckle filters for OpenAPI, or call `AddThinktectureValueConverters` for `ModelBuilder` or `UseThinktectureValueConverters` for `DbContextOptionsBuilder` for Entity Framework Core. The `UseFor...` properties on the attribute simply instruct the library on how to handle the Smart Enum once the frameworks are configured.
 
 ## Summary
 
-Integrating Smart Enums with common .NET frameworks is crucial for leveraging their benefits in real-world applications. [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions) provides dedicated packages and mechanisms to streamline this process. For JSON serialization, you can use the respective packages which enable automatic converter generation when referenced directly, or allow manual registration of the provided factories. In ASP.NET Core, the corresponding package offers the `ThinktectureModelBinderProvider` for seamless MVC model binding, while Minimal APIs often support Smart Enums with parsable key types directly. For persistence with Entity Framework Core, the corresponding packages allow easy configuration of value converters using methods like `UseThinktectureValueConverters()` on the `ModelBuilder` or `DbContextOptionsBuilder.`
+Integrating Smart Enums with common .NET frameworks is crucial for leveraging their benefits in real-world applications. [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions) provides dedicated packages and mechanisms to streamline this process. For JSON serialization, you can use the respective packages which enable automatic converter generation when referenced directly, or allow manual registration of the provided factories. In ASP.NET Core, the corresponding package offers the `ThinktectureModelBinderProvider` for seamless MVC model binding, while Minimal APIs often support Smart Enums with parsable key types directly. For persistence with Entity Framework Core, the corresponding packages allow easy configuration of value converters using methods like `AddThinktectureValueConverters()` on the `ModelBuilder` or `UseThinktectureValueConverters()` on the `DbContextOptionsBuilder`.

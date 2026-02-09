@@ -61,7 +61,7 @@ public partial struct OpenEndDate
 
    // Custom ToString() for clarity; implementation of IFormattable is recommended as well
    public override string ToString() =>
-      this == Infinite : "Infinite" : Date.ToString("O", CultureInfo.InvariantCulture);
+      this == Infinite ? "Infinite" : Date.ToString("O", CultureInfo.InvariantCulture);
 }
 ```
 
@@ -153,6 +153,7 @@ public partial class FileUrn
       // Basic format check: separator must exist and not be at the start or the end
       if (separatorIndex <= 0 || separatorIndex == value.Length - 1)
       {
+         item = null;
          return new ValidationError("Invalid FileUrn format. Expected 'fileStore:urn'");
       }
 
@@ -208,7 +209,7 @@ We can create a `DayMonth` value object that captures just the day and month. Us
    // Disable conversion to DateOnly because we don't know what year to use
    ConversionToKeyMemberType = ConversionOperatorsGeneration.None,
    SkipToString = true)]
-public readonly struct DayMonth
+public readonly partial struct DayMonth
 {
    // Use a leap year for the internal representation to handle Feb 29th correctly
    private const int _REFERENCE_YEAR = 2000;

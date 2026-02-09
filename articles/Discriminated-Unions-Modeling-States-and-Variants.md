@@ -188,7 +188,7 @@ public abstract partial class Jurisdiction
    }
 
    // Case 4: Unknown Jurisdiction
-   [ComplexValueObject] // (ab)using value object to get equality comparison based on type only
+   [ComplexValueObject(SkipFactoryMethods = true)] // (ab)using value object to get equality comparison based on type only
    public partial class Unknown : Jurisdiction;
 }
 ```

@@ -334,7 +334,7 @@ builder.Services.AddDbContext<MyDbContext>(options => options.UseThinktectureVal
 protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     // Registers converters for all value objects with a key member
-    modelBuilder.UseThinktectureValueConverters();
+    modelBuilder.AddThinktectureValueConverters();
 }
 ```
 
