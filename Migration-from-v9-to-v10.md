@@ -1,5 +1,3 @@
-# Migration from v9 to v10
-
 This guide covers breaking changes and new features when migrating from v9 to v10.
 
 ## Breaking Changes Summary
