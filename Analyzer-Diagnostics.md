@@ -57,7 +57,7 @@ These rules apply across multiple type categories (Smart Enums, Value Objects, U
 | TTRESG065 | Error    | Type must not have more than one ValueObjectAttribute/ComplexValueObjectAttribute                  | Remove duplicate Value Object attributes.                                                                                                   |
 | TTRESG102 | Warning  | The type has a comparer defined but no equality comparer                                           | Add an equality comparer alongside the comparer for consistent behavior.                                                                    |
 | TTRESG103 | Warning  | The type has an equality comparer defined but no comparer                                          | Add a comparer alongside the equality comparer for consistent behavior.                                                                     |
-| TTRESG104 | Warning  | The member must be marked as 'required' to ensure proper initialization                            | Add the `required` modifier to the member to prevent uninitialized usage.                                                                   |
+| TTRESG104 | Warning  | The member must be marked as 'required' to ensure proper initialization                            | Add the `required` modifier to the member to prevent uninitialized usage. Does not apply to interface properties, which cannot be `required`. |
 | TTRESG105 | Warning  | Comparison and equality operators settings mismatch                                                | Set `ComparisonOperators` and `EqualityComparisonOperators` to the same value.                                                              |
 
 ### Discriminated Union
@@ -101,6 +101,12 @@ These diagnostics indicate problems within the source generator itself and are n
 | ID         | Severity | Title                                              | Guidance                                                                                                                                                     |
 |------------|----------|----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | TTRESG1000 | Warning  | Internal Thinktecture.Runtime.Extensions API usage | Do not use types or members from the `Thinktecture.Internal` namespace. These are internal infrastructure APIs that may change or be removed without notice. |
+
+### Switch/Map Usage
+
+| ID         | Severity | Title                                              | Guidance                                                                                                                                                     |
+|------------|----------|----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| TTRESG1001 | Info     | Consider using a static lambda                     | Lambda passed to `Switch`/`Map` should be static. Use a static lambda to avoid unnecessary allocations, or use the state overload to pass captured variables explicitly. |
 
 ## Suppressing Diagnostics
 
