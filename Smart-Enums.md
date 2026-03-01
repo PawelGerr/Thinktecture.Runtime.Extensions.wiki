@@ -277,6 +277,8 @@ Both `Switch` and `Map` come in multiple overloads:
 - **`Switch` (with return value)** accepts a `Func<TResult>` per member — use it to compute and return a result.
 - **`Map`** accepts a value of `TResult` per member directly (no lambdas) — a concise shorthand when each member maps to a constant.
 
+> **IDE Tip:** Place the cursor on a `Switch`, `Map`, `SwitchPartially`, or `MapPartially` call and use the light bulb (Quick Actions) to auto-generate all missing arguments with the correct lambda signatures.
+
 ```csharp
 ProductType productType = ProductType.Electronics;
 

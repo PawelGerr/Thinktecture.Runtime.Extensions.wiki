@@ -12,7 +12,7 @@
 [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)  
 [![Thinktecture.Runtime.Extensions.Swashbuckle](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Swashbuckle.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Swashbuckle)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Swashbuckle/)
 
-This library uses [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Analyzers, and CodeFixes to provide **Smart Enums** (type-safe alternatives to `enum`), **Value Objects** (immutable domain primitives with built-in validation), and **Discriminated Unions** (type-safe "one of" types).
+This library uses [Roslyn Source Generators](https://docs.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/source-generators-overview), Analyzers, CodeFixes, and Refactorings to provide **Smart Enums** (type-safe alternatives to `enum`), **Value Objects** (immutable domain primitives with built-in validation), and **Discriminated Unions** (type-safe "one of" types).
 
 ## Core Concepts
 
