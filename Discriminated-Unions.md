@@ -1,5 +1,6 @@
 Discriminated unions are a powerful feature that allows a type to hold a value that could be one of several different types. They bring type safety and exhaustive pattern matching to these scenarios — the compiler ensures every case is handled, eliminating an entire class of runtime errors.
 
+* [Articles](#articles)
 * [Why Discriminated Unions?](#why-discriminated-unions)
 * [Getting Started](#getting-started)
     * [Installation](#installation)
@@ -84,7 +85,7 @@ The library provides two flavors of unions:
 - **Ad hoc unions**: Combine types that share no common base class into a single union type. Use these when the member types (generics) are unrelated and already exist independently (e.g., `string`, `int`, `List<ValidationError>`).
 - **Regular unions**: Model a type hierarchy where all cases derive from a common abstract base. Use these when the cases are conceptually related and benefit from shared behavior or properties.
 
-> **Requirements (Ad-hoc Unions)**
+> **Requirements (Ad hoc Unions)**
 > - The type must be declared as `partial`
 > - Apply `[Union<T1, T2>]` or `[AdHocUnion(typeof(T1), typeof(T2))]` (when generic approach is not possible)
 > - The union type itself cannot be generic, but the member types (T1, T2, etc.) can
@@ -96,11 +97,7 @@ The library provides two flavors of unions:
 
 ## Ad hoc unions
 
-Ad hoc unions are the simplest way to combine multiple types into a single type. They're perfect for scenarios where you need to:
-
-- Represent a value that can be one of a few specific types
-- Avoid using object or dynamic types
-- Ensure type-safe access to the underlying value
+Ad hoc unions combine types that share no common base class into a single union type — the simplest way to get started.
 
 ### What you implement
 
@@ -188,22 +185,19 @@ int hash = textOrNumberFromInt.GetHashCode();
 
 > **Note:** C# does not allow user-defined conversion operators from `object` or interface types. If a member type is `object` or an interface, no implicit or explicit conversion operator is generated for that type — use the constructor instead.
 
-> **Serialization and model binding:** Ad hoc unions don't carry a type discriminator, so they can't be serialized as polymorphic JSON out of the box. To enable JSON serialization, ASP.NET Core model binding, or EF Core persistence, add `[ObjectFactory<T>]` to define how the union converts to/from a primitive type. See [Framework Integration](Discriminated-Unions-Framework-Integration#serialization-and-model-binding) for a worked example.
+> **Serialization and model binding:** Ad hoc unions don't carry a type discriminator, so they can't be serialized as polymorphic JSON out of the box. To enable JSON serialization, ASP.NET Core model binding, or EF Core persistence, add `[ObjectFactory<T>]` to define how the union converts to/from a primitive type. See [Framework Integration](Discriminated-Unions-Framework-Integration#object-factory-setup) for a worked example.
 
 ---
 
 ## Regular unions
 
-While ad-hoc unions are quick to set up for combining existing types, regular unions use inheritance to model domain concepts where each case can have its own properties, validation, and behavior.
+While ad hoc unions are quick to set up for combining existing types, regular unions use inheritance to model domain concepts where each case can have its own properties, validation, and behavior.
 
 Regular unions provide more flexibility through inheritance. They're ideal for:
 
 - Domain modeling with distinct subtypes
 - Complex hierarchies with shared behavior
 - Integration with other features like value objects
-
-Furthermore, the source generator implements an implicit conversion for every unique constructor parameter type.
-The generation of the conversion can be customized the same way as with Ad hoc unions (see [Customizing conversion operators](Discriminated-Unions-Customization#customizing-conversion-operators)).
 
 ### Basic implementation
 
@@ -249,6 +243,8 @@ public partial record AnimalRecord
    public sealed record Cat(string Name) : AnimalRecord;
 }
 ```
+
+The source generator implements an implicit conversion for every unique constructor parameter type. The generation of the conversion can be customized the same way as with ad hoc unions (see [Customizing conversion operators](Discriminated-Unions-Customization#customizing-conversion-operators)).
 
 Regular unions also support **nesting** — a derived type can itself be a `[Union]` with further sealed subtypes, enabling hierarchical modeling like `ApiResponse > Failure > NotFound | Unauthorized`. See [Nesting Unions](Discriminated-Unions-Customization#nesting-unions) in the Customization guide for the full rules.
 
@@ -308,7 +304,7 @@ public bool TryCancelOrder(Order order)
 - **Abstract methods**: Use when the behavior is inherent to the state itself and requires no external dependencies (e.g., `CanCancel()`, `GetDisplayName()`).
 - **External Switch**: Prefer when the operation involves state transitions, interacts with multiple domain objects, or has cross-cutting concerns like logging or authorization.
 
-> **Serialization and persistence:** Regular unions are polymorphic types. For JSON, apply `[JsonDerivedType]` attributes to the base class so System.Text.Json includes a `$type` discriminator. For EF Core, use the standard TPH or TPT inheritance mapping. See [Framework Integration](Discriminated-Unions-Framework-Integration) for configuration details (including a [complete EF Core example](Discriminated-Unions-Framework-Integration#entity-framework-core)) and the [Partially Known Date](#partially-known-date) use case below.
+> **Serialization and persistence:** Regular unions are polymorphic types. For JSON, apply `[JsonDerivedType]` attributes to the base class so System.Text.Json includes a `$type` discriminator. For EF Core, use the standard TPH or TPT inheritance mapping. See [Framework Integration](Discriminated-Unions-Framework-Integration) for configuration details (including a [complete EF Core example](Discriminated-Unions-Framework-Integration#entity-framework-core-1)) and the [Partially Known Date](#partially-known-date) use case below.
 
 ## Pattern Matching with Switch/Map
 
@@ -332,7 +328,7 @@ The generated `Switch` and `Map` methods solve this. They require a handler for 
 - **Type safety**: Each handler receives the correctly typed value — no casting needed
 - **Readability**: Named parameters clearly express which case is being handled
 
-All `Switch`/`Map` methods are exhaustive by default ensuring all cases are handled correctly.
+All `Switch`/`Map` methods are exhaustive by default, ensuring all cases are handled correctly.
 
 Both `Switch` and `Map` come in multiple overloads:
 
@@ -350,13 +346,13 @@ Each of the above also has an overload that accepts an additional state paramete
 TextOrNumber union = "Hello, World!";
 
 // With "Action"
-union.Switch(@string: s => logger.Information("[Switch] String Action: {Text}", s),
-             int32: i => logger.Information("[Switch] Int Action: {Number}", i));
+union.Switch(@string: s => logger.LogInformation("[Switch] String Action: {Text}", s),
+             int32: i => logger.LogInformation("[Switch] Int Action: {Number}", i));
 
 // With "Action". Logger is passed as additional parameter to prevent closures.
 union.Switch(logger,
-             @string: static (l, s) => l.Information("[Switch] String Action with logger: {Text}", s),
-             int32: static (l, i) => l.Information("[Switch] Int Action with logger: {Number}", i));
+             @string: static (l, s) => l.LogInformation("[Switch] String Action with logger: {Text}", s),
+             int32: static (l, i) => l.LogInformation("[Switch] Int Action with logger: {Number}", i));
 
 // With "Func<T>"
 var switchResponse = union.Switch(@string: static s => $"[Switch] String Func: {s}",
@@ -652,9 +648,9 @@ static string FormatDate(PartiallyKnownDate date)
    );
 }
 
-logger.Information("Historical event: {Date}", FormatDate(historicalEvent));           // "2000"
-logger.Information("Approximate birthdate: {Date}", FormatDate(approximateBirthdate)); // "1980-06"
-logger.Information("Precise date: {Date}", FormatDate(preciseDate));                   // "2023-12-31"
+Console.WriteLine($"Historical event: {FormatDate(historicalEvent)}");              // "2000"
+Console.WriteLine($"Approximate birthdate: {FormatDate(approximateBirthdate)}");    // "1980-06"
+Console.WriteLine($"Precise date: {FormatDate(preciseDate)}");                      // "2024-12-31"
 ```
 
 ### Jurisdiction
@@ -734,12 +730,12 @@ var unknown = Jurisdiction.Unknown.Instance;
 
 // Comparing jurisdictions
 var district42 = Jurisdiction.District.Create("DISTRICT 42");
-logger.Information("district == district42: {IsEqual}", district == district42); // true
+Console.WriteLine($"district == district42: {district == district42}"); // true
 
 var district43 = Jurisdiction.District.Create("District 43");
-logger.Information("district == district43: {IsEqual}", district == district43); // false
+Console.WriteLine($"district == district43: {district == district43}"); // false
 
-logger.Information("unknown == Jurisdiction.Unknown.Instance: {IsEqual}", unknown == Jurisdiction.Unknown.Instance); // true
+Console.WriteLine($"unknown == Jurisdiction.Unknown.Instance: {unknown == Jurisdiction.Unknown.Instance}"); // true
 
 // Validation examples
 try
@@ -748,7 +744,7 @@ try
 }
 catch (ValidationException ex)
 {
-   logger.Information(ex.Message); // "ISO code must be exactly 2 characters long."
+   Console.WriteLine(ex.Message); // "ISO code must be exactly 2 characters long."
 }
 
 var description = district.Switch(
@@ -759,7 +755,7 @@ var description = district.Switch(
    unknown: _ => "Unknown"
 );
 
-logger.Information(description);
+Console.WriteLine(description);
 ```
 
 If the `Jurisdiction` must be serialized as JSON then it requires a custom JSON converter.

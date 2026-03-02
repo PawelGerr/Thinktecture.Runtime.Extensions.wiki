@@ -20,7 +20,7 @@ The `ObjectFactoryAttribute<T>` enables custom conversion between your type and 
 
 ## Overview
 
-When you apply `[ObjectFactory<T>]`, the source generator adds the interface `IObjectFactory<YourType, T, TValidationError>` to your type, requiring you to implement a `Validate` method. If `T` is `string`, the source generator also implements `IParsable<YourType>` automatically.
+When you apply `[ObjectFactory<T>]`, the source generator adds the `IObjectFactory<YourType, T, ValidationError>` interface to your type, requiring you to implement a static `Validate` method. If `T` is `string`, the source generator also implements `IParsable<YourType>` automatically.
 
 Common scenarios:
 
@@ -91,7 +91,7 @@ public partial class Boundary
 
 ## Two-Way Conversion
 
-Two-way conversion is required when the type `T` must be used for serialization and deserialization. Set `UseForSerialization` to specify which serialization frameworks should use the factory. This adds the interface `IConvertible<T>` to your type, requiring you to implement a `ToValue()` method.
+Use two-way conversion when you need the factory type for both reading and writing -- typically for serialization, EF Core persistence, or both. Setting `UseForSerialization` to a non-`None` value or `UseWithEntityFramework = true` adds the `IConvertible<T>` interface to your type, requiring you to implement a `ToValue()` method.
 
 ```csharp
 [SmartEnum<int>]
@@ -178,6 +178,8 @@ services.AddControllers(options =>
 ### UseWithEntityFramework
 
 When `UseWithEntityFramework = true`, the type `T` is used for persistence with Entity Framework Core. For keyed types, this replaces the default key-based persistence. For other types (complex Value Objects, unions), this enables single-column persistence via a single value.
+
+> **Note**: Setting `UseWithEntityFramework = true` requires a `ToValue()` method (see [Two-Way Conversion](#two-way-conversion)), since EF Core needs to convert the type back to `T` when writing to the database.
 
 ```csharp
 [ComplexValueObject]
@@ -352,7 +354,7 @@ public partial class Boundary
 }
 ```
 
-**Memory strategy**: The JSON converter uses `stackalloc` for values up to 128 characters and rents from `ArrayPool<char>.Shared` for larger values.
+**Memory strategy**: The JSON converter uses `stackalloc` for values up to 128 bytes and rents from `ArrayPool<char>.Shared` for larger values.
 
 > **Note**: Use `UseForSerialization = SerializationFrameworks.SystemTextJson` (not `All`) since only System.Text.Json supports span-based deserialization. Other frameworks will continue using the regular string-based or key-based conversion.
 
@@ -385,3 +387,27 @@ public partial class Boundary
 | `UseWithEntityFramework`      | `bool`                    | `false`     | Enable EF Core integration for this factory                                                                                        |
 | `UseForModelBinding`          | `bool` (init-only)        | `false`     | Enable ASP.NET Core model binding                                                                                                  |
 | `HasCorrespondingConstructor` | `bool` (init-only)        | `false`     | Indicates a single-parameter constructor of type `T` exists. Used only by EF Core to bypass validation. Not allowed on Smart Enums |
+
+## Analyzer Diagnostics
+
+The following diagnostics are specific to `[ObjectFactory<T>]` usage. For the full list of all diagnostics, see [Analyzer Diagnostics](Analyzer-Diagnostics).
+
+| Diagnostic | Severity | Description |
+|------------|----------|-------------|
+| TTRESG059  | Error    | Type with `HasCorrespondingConstructor = true` must have a matching constructor |
+| TTRESG060  | Error    | Smart Enums must not have `HasCorrespondingConstructor = true` |
+| TTRESG061  | Error    | Type must implement a static `Validate` method with the required signature |
+| TTRESG062  | Error    | Type must implement `ToValue()` when `UseForSerialization` is not `None` or `UseWithEntityFramework` is `true` |
+| TTRESG068  | Error    | Multiple factories cannot have `UseWithEntityFramework = true` |
+| TTRESG069  | Error    | Multiple factories cannot have `UseForModelBinding = true` |
+| TTRESG070  | Error    | Multiple factories cannot specify overlapping serialization frameworks |
+
+## Runtime Metadata Priority
+
+When a type has both key-based metadata (from `[SmartEnum<TKey>]` or `[ValueObject<TKey>]`) and an `[ObjectFactory<T>]` with a framework integration property enabled, the object factory takes priority for that integration point. For example, if a `[SmartEnum<int>]` also has `[ObjectFactory<string>(UseForSerialization = SerializationFrameworks.SystemTextJson)]`, JSON serialization will use the `string`-based factory instead of the `int` key.
+
+This priority applies per integration point:
+
+- **Serialization**: the factory's `UseForSerialization` overrides the default key-based JSON/MessagePack/Newtonsoft converter for the specified frameworks
+- **EF Core**: the factory's `UseWithEntityFramework = true` overrides the default key-based value converter
+- **Model binding**: the factory's `UseForModelBinding = true` overrides the default key-based binding

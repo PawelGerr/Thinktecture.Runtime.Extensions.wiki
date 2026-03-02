@@ -621,7 +621,7 @@ public sealed partial class Boundary
 
 ## Default Struct Handling
 
-By default, struct value objects **disallow** `default(T)` and the parameterless constructor. The source generator implements `IDisallowDefaultValue`, and analyzer rule **TTRESG047** produces a compile-time warning when a violation is detected:
+By default, struct value objects **disallow** `default(T)` and the parameterless constructor. The source generator implements `IDisallowDefaultValue`, and analyzer rule **TTRESG047** produces a compile-time error when a violation is detected:
 
 ```csharp
 [ValueObject<int>]
@@ -630,8 +630,8 @@ public partial struct Amount
 }
 
 // TTRESG047: "The 'default' expression is not allowed for type 'Amount'"
-var a = default(Amount);  // ⚠ Warning
-Amount b = new();          // ⚠ Warning
+var a = default(Amount);  // ❌ Error
+Amount b = new();         // ❌ Error
 ```
 
 ### Opting In with AllowDefaultStructs

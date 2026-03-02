@@ -1,6 +1,8 @@
 This library provides an easy way for implementation of simple and complex **Value Objects**. The library comes with some Roslyn Analyzers and Code Fixes to guide the software developers through the implementation. Furthermore, additional NuGet packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
 
+* [Articles](#articles)
 * [Why Value Objects?](#why-value-objects)
+    * [When to Reach for a Value Object](#when-to-reach-for-a-value-object)
 * [Getting Started](#getting-started)
     * [Installation](#installation)
     * [Basic Concepts](#basic-concepts)
@@ -8,18 +10,18 @@ This library provides an easy way for implementation of simple and complex **Val
     * [What You Implement](#what-you-implement)
         * [Validation](#validation)
         * [Constructor Validation](#constructor-validation)
-* [What is implemented for you](#what-is-implemented-for-you)
+* [What Is Implemented for You](#what-is-implemented-for-you)
     * [Creation and Validation](#creation-and-validation)
     * [Type Conversion and Equality](#type-conversion-and-equality)
     * [String Formatting and Parsing](#string-formatting-and-parsing)
     * [Default Values for Structs](#default-values-for-structs)
     * [TypeConverter](#typeconverter)
     * [Complex Value Objects](#complex-value-objects)
-* [Struct value objects](#struct-value-objects)
-    * [Choosing between class and struct](#choosing-between-class-and-struct)
-* [Composing value objects](#composing-value-objects)
+* [Struct Value Objects](#struct-value-objects)
+    * [Choosing Between Class and Struct](#choosing-between-class-and-struct)
+* [Composing Value Objects](#composing-value-objects)
 * [Further Topics](#further-topics)
-* [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
+* [Real-World Use Cases and Ideas](#real-world-use-cases-and-ideas)
     * [ISBN](#isbn-international-standard-book-number)
     * [Open-ended End Date](#open-ended-end-date)
     * [Recurring Dates (Day-Month)](#recurring-dates-day-month)
@@ -28,8 +30,8 @@ This library provides an easy way for implementation of simple and complex **Val
     * [Monetary Amount with Specific Rounding](#monetary-amount-with-specific-rounding)
     * [FileUrn - Composite Identifier with String Serialization](#fileurn---composite-identifier-with-string-serialization)
     * [Jurisdiction](#jurisdiction)
-    * [TimePeriod with behavior methods](#timeperiod-with-behavior-methods)
-    * [Money with arithmetic operators](#money-with-arithmetic-operators)
+    * [TimePeriod with Behavior Methods](#timeperiod-with-behavior-methods)
+    * [CurrencyAmount with Arithmetic Operators](#currencyamount-with-arithmetic-operators)
 
 > **This guide covers the basics.** For advanced topics, see the companion pages:
 > * [Customization](Value-Objects-Customization)
@@ -63,9 +65,7 @@ Value objects solve these problems by providing:
 - 🔄 Automatic equality, comparison, and parsing based on the underlying type
 - 🔌 Seamless integration with JSON serializers, MessagePack, Entity Framework Core and ASP.NET
 
-This library provides an easy way to implement Value Objects with Roslyn Source Generators, Analyzers and Code Fixes guiding you through the process. Additional packages add support for `System.Text.Json`, `Newtonsoft.Json`, `MessagePack`, `Entity Framework Core` and `ASP.NET Core Model Binding`.
-
-### When to reach for a value object
+### When to Reach for a Value Object
 
 If any of these signals appear in your codebase, a value object is likely the right tool:
 
@@ -283,7 +283,7 @@ public partial class Boundary
 }
 ```
 
-## What is implemented for you
+## What Is Implemented for You
 
 ### Creation and Validation
 
@@ -358,7 +358,7 @@ var amount = Amount.Parse("25.5", null);
 
 ### Default Values for Structs
 
-Struct-based value objects can opt into allowing `default(T)` by setting `AllowDefaultStructs = true` on the attribute. This generates a static `Empty` property representing the default value. For full configuration options including renaming the property, see [Default Struct Handling](Value-Objects-Customization.md#default-struct-handling).
+Struct-based value objects can opt into allowing `default(T)` by setting `AllowDefaultStructs = true` on the attribute. This generates a static `Empty` property representing the default value. For full configuration options including renaming the property, see [Default Struct Handling](Value-Objects-Customization#default-struct-handling).
 
 ```csharp
 // Static Empty property (can be renamed) is generated if AllowDefaultStructs is set to true
@@ -430,14 +430,14 @@ bool sameHash = boundary1.GetHashCode() == boundary2.GetHashCode();  // true
 Console.WriteLine(boundary1);  // "{ Lower = 1, Upper = 2 }"
 ```
 
-## Struct value objects
+## Struct Value Objects
 
-### Choosing between class and struct
+### Choosing Between Class and Struct
 
 - **Classes** (reference semantics): The default is `null`, which makes them a natural fit when "no value" is a valid state. Passed by reference, so no copying overhead for large objects.
-- **Structs** (value semantics): Cannot be `null`. Suitable when the value object is small and frequently allocated. By default, the analyzer prevents accidental use of `default(T)` (see below), so a meaningful default is **not** required.
+- **Structs** (value semantics): Cannot be `null`. Suitable when the value object is small and frequently allocated. By default, the analyzer prevents accidental use of `default(T)` (see [Default Struct Handling](Value-Objects-Customization#default-struct-handling)), so a meaningful default is **not** required.
 
-By default, `AllowDefaultStructs` is `false` for both simple and complex value objects. The analyzer will emit a compiler error if `default(T)` or the parameterless constructor is used, ensuring that every instance is explicitly created through the factory methods. Set `AllowDefaultStructs = true` on the attribute to opt into allowing `default(T)` — this generates a static `Empty` property representing the default value. For additional options like renaming the default instance property, see [Default Struct Handling](Value-Objects-Customization.md#default-struct-handling).
+By default, `AllowDefaultStructs` is `false` for both simple and complex value objects. The analyzer will emit a compiler error if `default(T)` or the parameterless constructor is used, ensuring that every instance is explicitly created through the factory methods. Set `AllowDefaultStructs = true` on the attribute to opt into allowing `default(T)` — this generates a static `Empty` property representing the default value. For additional options like renaming the default instance property, see [Default Struct Handling](Value-Objects-Customization#default-struct-handling).
 
 ```csharp
 [ComplexValueObject(AllowDefaultStructs = true)]
@@ -464,7 +464,7 @@ var boundary = Boundary.Create(1m, 2.5m);
 var defaultBoundary = default(Boundary); // Represents (0, 0)
 ```
 
-## Composing value objects
+## Composing Value Objects
 
 Complex value objects can be composed from other value objects, enabling cross-component validation. This pattern is useful for modeling domain concepts like addresses where individual components have their own validation rules but also need to be validated as a whole.
 
@@ -526,7 +526,7 @@ For detailed configuration and integration guides, see:
 * [Object Factories](Object-Factories) — Custom conversion via ObjectFactory<T>, serialization, model binding, EF Core integration
 * [Source Generator Configuration](Source-Generator-Configuration) — Logging, JetBrains annotations
 
-## Real-world use cases and ideas
+## Real-World Use Cases and Ideas
 
 The following examples demonstrate common patterns and design decisions when implementing value objects.
 
@@ -842,7 +842,7 @@ leads to the following Table (SQL Server):
 ```sql
 CREATE TABLE [Products]
 (
-    [Id]                    uniqueidentifier NOT NULL,
+    [Id]                    int              NOT NULL,
     [ScheduledDeliveryDate] date             NOT NULL,
     -- other columns...
 );
@@ -935,8 +935,7 @@ Console.WriteLine($"period.IntersectsWith(otherPeriod): {intersects}");
 
 ### (Always-positive) Amount
 
-Value objects are excellent for checking some kind of invariants. In one of my use cases I had to perform a calculation of moderate complexity and the result and all partial results must always be positive.
-We could use a plain `decimal` and check the (partial) result after every(!) arithmetic operation, but it requires more code and is difficult to read and to maintain. Instead, we switched from decimal to a `readonly struct Amount` which checks the invariant automatically.
+Value objects are useful for enforcing invariants automatically. Consider a calculation where the result and all intermediate values must always be positive. Using a plain `decimal` requires checking the result after every arithmetic operation, which is verbose and error-prone. A `readonly struct Amount` checks the invariant automatically.
 
 ```csharp
 [ValueObject<decimal>(
@@ -1202,6 +1201,8 @@ Console.WriteLine($"Deserialized FileUrn: {deserialized}"); // blob storage:cont
 
 ### Jurisdiction
 
+> This example also appears in [Discriminated Unions](Discriminated-Unions#jurisdiction), where it is discussed from the union perspective.
+
 Combination of value objects and union types.
 Jurisdictions can be a country, a federal state or a district. The `Unknown` type is used to represent an unknown jurisdiction.
 
@@ -1292,7 +1293,7 @@ Console.WriteLine(description);
 If the `Jurisdiction` must be serialized as JSON then it requires a custom JSON converter.
 The converter needs to know the type of the object to be serialized. This can be achieved by using a [Smart Enum as a discriminator (JurisdictionJsonConverter)](./Smart-Enums#discriminator-in-a-json-converter).
 
-### TimePeriod with behavior methods
+### TimePeriod with Behavior Methods
 
 A complex value object that encapsulates a time range with domain-specific behavior like calculating duration, checking containment, and detecting overlaps.
 
@@ -1344,9 +1345,9 @@ bool contains = period.Contains(DateTime.Now);
 bool overlaps = period.Overlaps(TimePeriod.Create(new DateTime(2024, 5, 12), new DateTime(2024, 5, 20)));
 ```
 
-### Money with arithmetic operators
+### CurrencyAmount with Arithmetic Operators
 
-A complex value object demonstrating how to encapsulate arithmetic operators for domain-specific behavior. The `Money` type ensures currency consistency and validates amounts.
+A complex value object demonstrating how to encapsulate arithmetic operators for domain-specific behavior. The `CurrencyAmount` type ensures currency consistency and validates amounts.
 
 ```csharp
 [ValueObject<string>]
@@ -1368,10 +1369,10 @@ public partial class CurrencyCode
 }
 
 [ComplexValueObject]
-public partial struct Money :
-    IAdditionOperators<Money, Money, Money>,
-    ISubtractionOperators<Money, Money, Money>,
-    IMultiplyOperators<Money, int, Money>
+public partial struct CurrencyAmount :
+    IAdditionOperators<CurrencyAmount, CurrencyAmount, CurrencyAmount>,
+    ISubtractionOperators<CurrencyAmount, CurrencyAmount, CurrencyAmount>,
+    IMultiplyOperators<CurrencyAmount, int, CurrencyAmount>
 {
     public decimal Amount { get; }
     public CurrencyCode Currency { get; }
@@ -1380,7 +1381,7 @@ public partial struct Money :
         ref ValidationError? validationError, ref decimal amount, ref CurrencyCode currency)
     {
         if (amount < 0)
-            validationError = new ValidationError("Money amount cannot be negative.");
+            validationError = new ValidationError("Amount cannot be negative.");
 
         if (currency is null)
              validationError = new ValidationError("Currency must be specified.");
@@ -1388,23 +1389,23 @@ public partial struct Money :
         amount = Math.Round(amount, 2);
     }
 
-    public static Money operator +(Money left, Money right)
+    public static CurrencyAmount operator +(CurrencyAmount left, CurrencyAmount right)
     {
         if (left.Currency != right.Currency)
-            throw new InvalidOperationException("Cannot add money of different currencies.");
+            throw new InvalidOperationException("Cannot add amounts of different currencies.");
 
         return Create(left.Amount + right.Amount, left.Currency);
     }
 
-    public static Money operator -(Money left, Money right)
+    public static CurrencyAmount operator -(CurrencyAmount left, CurrencyAmount right)
     {
         if (left.Currency != right.Currency)
-            throw new InvalidOperationException("Cannot subtract money of different currencies.");
+            throw new InvalidOperationException("Cannot subtract amounts of different currencies.");
 
         return Create(left.Amount - right.Amount, left.Currency);
     }
 
-    public static Money operator *(Money left, int right)
+    public static CurrencyAmount operator *(CurrencyAmount left, int right)
     {
         return Create(left.Amount * right, left.Currency);
     }
@@ -1414,10 +1415,10 @@ public partial struct Money :
 Usage:
 
 ```csharp
-var price = Money.Create(19.99m, CurrencyCode.EUR);
-var tax = Money.Create(3.80m, CurrencyCode.EUR);
+var price = CurrencyAmount.Create(19.99m, CurrencyCode.EUR);
+var tax = CurrencyAmount.Create(3.80m, CurrencyCode.EUR);
 
-Money total = price + tax;   // 23.79 EUR
-Money change = total - price; // 3.80 EUR
-Money doubled = price * 2;   // 39.98 EUR
+CurrencyAmount total = price + tax;   // 23.79 EUR
+CurrencyAmount change = total - price; // 3.80 EUR
+CurrencyAmount doubled = price * 2;   // 39.98 EUR
 ```

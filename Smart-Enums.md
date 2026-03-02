@@ -1,24 +1,28 @@
 Smart Enums provide a powerful alternative to traditional C# enums, offering type-safety, extensibility, and rich behavior. This library implements Smart Enums through source generation, combining the simplicity of enums with the flexibility of classes.
 
+* [Articles](#articles)
 * [Why Smart Enums?](#why-smart-enums)
 * [Getting Started](#getting-started)
     * [Installation](#installation)
     * [Basic Concepts](#basic-concepts)
     * [Choosing Your Key Type](#choosing-your-key-type)
     * [What You Implement](#what-you-implement)
-* [What is implemented for you](#what-is-implemented-for-you)
+* [What Is Implemented for You](#what-is-implemented-for-you)
     * [Basic Operations](#basic-operations)
     * [Type Conversion and Equality](#type-conversion-and-equality)
     * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
-    * [Abstract Static Members](#make-use-of-abstract-static-members)
+        * [Partial Pattern Matching with SwitchPartially/MapPartially](#partial-pattern-matching-with-switchpartiallymappartially)
+        * [Troubleshooting: Return Type Inference in Switch](#troubleshooting-return-type-inference-in-switch)
+    * [Make Use of Abstract Static Members](#make-use-of-abstract-static-members)
     * [Custom Fields, Properties and Methods](#custom-fields-properties-and-methods)
     * [Generic Derived Types](#generic-derived-types)
     * [Base Class Support](#base-class-support)
+    * [Troubleshooting: Nested Smart Enums](#troubleshooting-nested-smart-enums)
 * [Further Topics](#further-topics)
 * [Best Practices](#best-practices)
     * [Store per-item data in fields, not in conditionals](#store-per-item-data-in-fields-not-in-conditionals)
     * [Use Lazy&lt;T&gt; for circular references between items](#use-lazyt-for-circular-references-between-items)
-* [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
+* [Real-World Use Cases and Ideas](#real-world-use-cases-and-ideas)
     * [Order Status with State Transitions](#order-status-with-state-transitions)
     * [Shipping Method](#shipping-method)
     * [CSV Importer Type](#csv-importer-type)
@@ -183,33 +187,7 @@ public partial class SalesCsvImporterType
 
 > **Integration Note:** Keyless Smart Enums cannot be serialized or used with model binding out of the box because they have no key value to convert. To enable framework integration, add [`[ObjectFactory<string>]`](Object-Factories) to provide a string-based conversion mechanism.
 
-### Smart Enum with Custom Properties
-
-```csharp
-[SmartEnum<string>]
-public partial class ProductType
-{
-   public static readonly ProductType Electronics = new("Electronics", taxRate: 0.19m);
-   public static readonly ProductType Clothing = new("Clothing", taxRate: 0.19m);
-   public static readonly ProductType Books = new("Books", taxRate: 0.07m);
-
-   public decimal TaxRate { get; }
-
-   // Custom method associated with each instance
-   public decimal CalculateTax(decimal price)
-   {
-      return price * TaxRate;
-   }
-}
-```
-
-Key Points:
-
-- Mark your class with `[SmartEnum]` or `[SmartEnum<T>]` where `T` is your key type
-- Make the class `partial`
-- Define enum items as `public static readonly` fields
-
-## What is implemented for you
+## What Is Implemented for You
 
 ### Basic Operations
 
@@ -225,12 +203,12 @@ public partial class ProductType
 IReadOnlyList<ProductType> allTypes = ProductType.Items;
 
 // Value retrieval
-ProductType productType = ProductType.Get("Electronics");        // Get by key (throws if not found)
-ProductType productType = (ProductType)"Electronics";            // Same as above but by using a cast
-bool found = ProductType.TryGet("Electronics", out var productType);  // Safe retrieval (returns false if not found)
+ProductType fromGet = ProductType.Get("Electronics");               // Get by key (throws if not found)
+ProductType fromCast = (ProductType)"Electronics";                  // Same as above but using a cast
+bool found = ProductType.TryGet("Electronics", out var fromTryGet); // Safe retrieval (returns false if not found)
 
 // Validation with detailed error information
-ValidationError? error = ProductType.Validate("Electronics", null, out ProductType? productType);
+ValidationError? error = ProductType.Validate("Electronics", null, out ProductType? validated);
 
 // IParsable<T> (useful for Minimal APIs)
 bool parsed = ProductType.TryParse("Electronics", null, out ProductType? parsedType);
@@ -250,8 +228,8 @@ bool isHigher = Priority.High > Priority.Low;  // Comparison operators
 string key = ProductType.Electronics;  // Returns "Electronics"
 
 // Equality comparison - uses reference equality (items are singletons)
-bool equal = ProductType.Electronics.Equals(ProductType.Electronics);
-bool equal = ProductType.Electronics == ProductType.Electronics;  // Operator overloading
+bool areEqual = ProductType.Electronics.Equals(ProductType.Electronics);
+bool areEqualOp = ProductType.Electronics == ProductType.Electronics;  // Operator overloading
 bool notEqual = ProductType.Electronics != ProductType.Clothing;
 
 // GetHashCode - delegates to the key using the configured equality comparer
@@ -259,7 +237,7 @@ bool notEqual = ProductType.Electronics != ProductType.Clothing;
 int hashCode = ProductType.Electronics.GetHashCode();
 
 // ToString - delegates to the key's ToString()
-string key = ProductType.Electronics.ToString();  // Returns "Electronics"
+string name = ProductType.Electronics.ToString();  // Returns "Electronics"
 
 // TypeConverter
 var converter = TypeDescriptor.GetConverter(typeof(ProductType));
@@ -395,7 +373,7 @@ IReadOnlyList<int> ids = productType.Switch<IReadOnlyList<int>>(
 );
 ```
 
-### Make use of abstract static members
+### Make Use of Abstract Static Members
 
 The property `Items` and methods `Get`, `TryGet`, `Validate`, `Parse` and `TryParse` are implementations of static abstract members of interfaces `ISmartEnum<TKey, T, TValidationError>` and `IParsable<T>`. All interfaces are implemented by the Source Generator. Use generics to access aforementioned members without knowing the concrete type.
 
@@ -430,11 +408,11 @@ private static void Get<T, TKey>(TKey key)
 }
 ```
 
-### Custom fields, properties and methods
+### Custom Fields, Properties and Methods
 
 The Smart Enums really shine when the enumeration item has to provide additional data (fields/properties) or specific behavior (methods). With plain C# enum there is no other way than to use `if-else` or `switch-case` clauses to handle a specific item. Having a Smart Enum, like the `ProductType`, we can add further fields, properties and methods as to any other classes.
 
-#### Custom fields and properties
+#### Custom Fields and Properties
 
 Smart Enums can have multiple properties and even reference other Smart Enums.
 
@@ -452,7 +430,7 @@ public partial class ProductType
 
 > **How it works:** When you declare instance properties (or fields) in a Smart Enum, the source generator automatically includes them as parameters in the generated private constructor -- alongside the key parameter (if keyed). It also generates the assignments in the constructor body, so every member is guaranteed to be initialized. You never need to write or maintain the constructor yourself; just declare the property and pass the value when creating the item. If you add, remove, or reorder properties, the constructor is regenerated accordingly.
 
-#### Custom methods
+#### Custom Methods
 
 Adding a method, which provides the same behavior for all items, requires no special treatment. The method may have any arguments and any return type.
 
@@ -565,7 +543,7 @@ public partial class ProductType
 }
 ```
 
-### Generic derived types
+### Generic Derived Types
 
 Smart Enums support generic derived types, enabling powerful type-safe specializations:
 
@@ -713,9 +691,9 @@ public partial class OrderStatus
 
 Store allowed transitions as a `Lazy<IReadOnlyList<OrderStatus>>` constructor parameter. Each item declares its own valid transitions, and `Lazy<T>` ensures the references resolve correctly regardless of declaration order. See the [Order Status with State Transitions](#order-status-with-state-transitions) example below.
 
-## Real-world use cases and ideas
+## Real-World Use Cases and Ideas
 
-The examples below are drawn from past experience to show developers the benefits of value objects and smart enums.
+The examples below show how Smart Enums can solve common design problems.
 
 ### Order Status with State Transitions
 
@@ -911,7 +889,7 @@ while (csvReader.Read())
 
 ### Discriminator in a JSON Converter
 
-Discriminated union [Jurisdiction](./Discriminated-Unions#jurisdiction) requires a custom JSON converter for serialization of polymorphic types.
+Discriminated union [Jurisdiction](Discriminated-Unions#jurisdiction) requires a custom JSON converter for serialization of polymorphic types.
 The converter needs to know the type of the concrete object to be deserialized. This can be achieved by using a Smart Enum as a discriminator.
 
 ```csharp

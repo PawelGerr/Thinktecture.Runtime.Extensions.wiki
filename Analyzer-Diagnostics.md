@@ -1,9 +1,20 @@
-The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors.
+The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 57 diagnostic rules across the categories below.
 
 The library ships two analyzers:
 
 - **ThinktectureRuntimeExtensionsAnalyzer** -- Validates correct declaration and usage of all type categories.
 - **ThinktectureRuntimeExtensionsInternalUsageAnalyzer** -- Prevents external use of internal infrastructure APIs.
+
+* [Diagnostic Rules](#diagnostic-rules)
+    * [General / Shared](#general--shared)
+    * [Smart Enum](#smart-enum)
+    * [Value Object](#value-object)
+    * [Discriminated Union](#discriminated-union)
+    * [Object Factory](#object-factory)
+    * [Internal Errors](#internal-errors)
+    * [Internal API Usage](#internal-api-usage)
+    * [Switch/Map Usage](#switchmap-usage)
+* [Suppressing Diagnostics](#suppressing-diagnostics)
 
 ## Diagnostic Rules
 
@@ -24,12 +35,14 @@ These rules apply across multiple type categories (Smart Enums, Value Objects, U
 | TTRESG041 | Error    | The type of the comparer doesn't match the type of the member          | Ensure the comparer generic type argument matches the member type.                    |
 | TTRESG042 | Error    | Property 'init' accessor must be private                               | Mark the `init` accessor as `private`.                                                |
 | TTRESG043 | Error    | Primary constructor is not allowed                                     | Remove the primary constructor and use a regular private constructor instead.         |
-| TTRESG046 | Error    | The arguments of 'Switch' and 'Map' must be named                      | Use named arguments when calling `Switch` or `Map` methods.                           |
+| TTRESG046 | Error    | The arguments of 'Switch' and 'Map' must be named                      | Use named arguments when calling `Switch` or `Map` methods. See also [Switch/Map Usage](#switchmap-usage). |
 | TTRESG047 | Error    | Variable must be initialized with non-default value                    | Initialize the variable using a factory method (e.g., `Create`) instead of `default`. |
 | TTRESG052 | Error    | The type must not be inside generic type                               | Move the type outside of any generic containing type.                                 |
 | TTRESG063 | Error    | Type must not have more than one ValueObject/SmartEnum/Union-attribute | Remove duplicate attributes; only one category attribute is allowed per type.         |
 
 ### Smart Enum
+
+See [Smart Enums](Smart-Enums) and [Smart Enums Customization](Smart-Enums-Customization) for detailed documentation.
 
 | ID        | Severity | Title                                                                                    | Guidance                                                                                                                 |
 |-----------|----------|------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
@@ -42,9 +55,11 @@ These rules apply across multiple type categories (Smart Enums, Value Objects, U
 | TTRESG060 | Error    | Smart Enums with ObjectFactoryAttribute must not have HasCorrespondingConstructor = true | Set `HasCorrespondingConstructor = false` or remove the property. Smart Enums do not use constructors for item creation. |
 | TTRESG064 | Error    | Type must not have more than one SmartEnumAttribute                                      | Remove duplicate `SmartEnumAttribute` declarations.                                                                      |
 | TTRESG100 | Warning  | The Smart Enum has no items                                                              | Add at least one `public static readonly` field of the Smart Enum type.                                                  |
-| TTRESG101 | Warning  | Static properties are not considered Smart Enum items                                    | Change the static property to a `static readonly` field.                                                                 |
+| TTRESG101 | Warning  | Static properties are not considered Smart Enum items, use a field instead                | Change the static property to a `static readonly` field.                                                                 |
 
 ### Value Object
+
+See [Value Objects](Value-Objects) and [Value Objects Customization](Value-Objects-Customization) for detailed documentation.
 
 | ID        | Severity | Title                                                                                              | Guidance                                                                                                                                    |
 |-----------|----------|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
@@ -62,6 +77,8 @@ These rules apply across multiple type categories (Smart Enums, Value Objects, U
 
 ### Discriminated Union
 
+See [Discriminated Unions](Discriminated-Unions) and [Discriminated Unions Customization](Discriminated-Unions-Customization) for detailed documentation.
+
 | ID        | Severity | Title                                                                | Guidance                                                                           |
 |-----------|----------|----------------------------------------------------------------------|------------------------------------------------------------------------------------|
 | TTRESG033 | Error    | Ad hoc unions must not be generic                                    | Remove generic type parameters from the ad hoc union type.                         |
@@ -74,6 +91,8 @@ These rules apply across multiple type categories (Smart Enums, Value Objects, U
 | TTRESG106 | Warning  | Inner type should derive from union type                             | Make the inner type derive from the enclosing union type.                          |
 
 ### Object Factory
+
+See [Object Factories](Object-Factories) for detailed documentation.
 
 | ID        | Severity | Title                                                                                                    | Guidance                                                                                                           |
 |-----------|----------|----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
@@ -103,6 +122,8 @@ These diagnostics indicate problems within the source generator itself and are n
 | TTRESG1000 | Warning  | Internal Thinktecture.Runtime.Extensions API usage | Do not use types or members from the `Thinktecture.Internal` namespace. These are internal infrastructure APIs that may change or be removed without notice. |
 
 ### Switch/Map Usage
+
+See also TTRESG046 in [General / Shared](#general--shared) for the requirement that `Switch`/`Map` arguments must be named.
 
 | ID         | Severity | Title                                              | Guidance                                                                                                                                                     |
 |------------|----------|----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -136,6 +157,8 @@ public partial class MyValueObject
    // ...
 }
 ```
+
+> **Note:** TTRESG1000 uses a different category: `"ThinktectureRuntimeExtensionsInternalUsageAnalyzer"`.
 
 **In `.editorconfig`:**
 
