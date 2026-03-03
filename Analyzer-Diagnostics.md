@@ -1,4 +1,4 @@
-The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 57 diagnostic rules across the categories below.
+The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 56 diagnostic rules across the categories below.
 
 The library ships two analyzers:
 
@@ -37,7 +37,6 @@ These rules apply across multiple type categories (Smart Enums, Value Objects, U
 | TTRESG043 | Error    | Primary constructor is not allowed                                     | Remove the primary constructor and use a regular private constructor instead.         |
 | TTRESG046 | Error    | The arguments of 'Switch' and 'Map' must be named                      | Use named arguments when calling `Switch` or `Map` methods. See also [Switch/Map Usage](#switchmap-usage). |
 | TTRESG047 | Error    | Variable must be initialized with non-default value                    | Initialize the variable using a factory method (e.g., `Create`) instead of `default`. |
-| TTRESG052 | Error    | The type must not be inside generic type                               | Move the type outside of any generic containing type.                                 |
 | TTRESG063 | Error    | Type must not have more than one ValueObject/SmartEnum/Union-attribute | Remove duplicate attributes; only one category attribute is allowed per type.         |
 
 ### Smart Enum
