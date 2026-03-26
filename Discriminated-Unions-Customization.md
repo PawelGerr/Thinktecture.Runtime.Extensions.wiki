@@ -19,7 +19,7 @@ Discriminated unions are highly customizable. This page covers all customization
 
 ## Ad Hoc Union Customization
 
-Both the generic `UnionAttribute<T1, T2>` and non-generic `AdHocUnionAttribute` support the same customization options.
+Both the generic `UnionAttribute<T1, T2>` and non-generic `AdHocUnionAttribute` support the same customization options. These options also apply to [generic ad hoc unions](Discriminated-Unions#generic-ad-hoc-unions) that use `TypeParamRef` placeholders.
 
 ### Renaming of properties
 

@@ -1,4 +1,4 @@
-The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 56 diagnostic rules across the categories below.
+The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 59 diagnostic rules across the categories below.
 
 The library ships two analyzers:
 
@@ -80,14 +80,17 @@ See [Discriminated Unions](Discriminated-Unions) and [Discriminated Unions Custo
 
 | ID        | Severity | Title                                                                | Guidance                                                                           |
 |-----------|----------|----------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| TTRESG033 | Error    | Ad hoc unions must not be generic                                    | Remove generic type parameters from the ad hoc union type.                         |
 | TTRESG053 | Error    | Derived type of a union must not be generic                          | Remove generic type parameters from the derived union type.                        |
 | TTRESG054 | Error    | Discriminated union must be sealed or have private constructors only | Either seal the union type or make all constructors private.                       |
 | TTRESG055 | Error    | Discriminated union implemented using a record must be sealed        | Seal the record-based union. Use a class instead if you need nested unions.        |
 | TTRESG056 | Error    | Non-abstract derived union is less accessible than base union        | Increase the accessibility of the derived union to match or exceed the base union. |
 | TTRESG066 | Error    | Type must not have more than one UnionAttribute/AdHocUnionAttribute  | Remove duplicate union attributes.                                                 |
 | TTRESG067 | Error    | Ad hoc union must define at least two member types                   | Add at least two type arguments to the union attribute.                            |
+| TTRESG071 | Error    | TypeParamRef index exceeds the number of type parameters             | The `TypeParamRef` index is higher than the union's type parameter count. Use a `TypeParamRef` that matches an existing type parameter. |
+| TTRESG072 | Error    | TypeParamRef cannot be used on non-generic ad-hoc union              | The union must declare its own type parameters for `TypeParamRef` placeholders to reference. Either make the union generic or replace the `TypeParamRef` with a concrete type. |
+| TTRESG073 | Error    | Ad-hoc unions do not support `allows ref struct` type parameters     | Remove the `allows ref struct` anti-constraint from the type parameter. Ref structs cannot be boxed, which conflicts with equality, the `Value` property, and Switch/Map delegate patterns. |
 | TTRESG106 | Warning  | Inner type should derive from union type                             | Make the inner type derive from the enclosing union type.                          |
+| TTRESG107 | Warning  | Generic ad-hoc union does not reference any type parameter via TypeParamRef | The union is generic but none of its member types use `TypeParamRef`. Reference at least one type parameter via `TypeParamRef1`–`TypeParamRef5`. |
 
 ### Object Factory
 

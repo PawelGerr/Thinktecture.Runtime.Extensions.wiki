@@ -8,6 +8,7 @@ Discriminated unions are a powerful feature that allows a type to hold a value t
 * [Ad hoc unions](#ad-hoc-unions)
     * [What you implement](#what-you-implement)
     * [What is implemented for you](#what-is-implemented-for-you)
+    * [Generic ad hoc unions](#generic-ad-hoc-unions)
 * [Regular unions](#regular-unions)
     * [Basic implementation](#basic-implementation)
     * [Domain-specific behavior with abstract methods](#domain-specific-behavior-with-abstract-methods)
@@ -88,7 +89,7 @@ The library provides two flavors of unions:
 > **Requirements (Ad hoc Unions)**
 > - The type must be declared as `partial`
 > - Apply `[Union<T1, T2>]` or `[AdHocUnion(typeof(T1), typeof(T2))]` (when generic approach is not possible)
-> - The union type itself cannot be generic, but the member types (T1, T2, etc.) can
+> - The union type can be generic — use `TypeParamRef1`–`TypeParamRef5` to reference the union's own type parameters (see [Generic ad hoc unions](#generic-ad-hoc-unions))
 
 > **Requirements (Regular Unions)**
 > - Base class must be `partial`
@@ -186,6 +187,84 @@ int hash = textOrNumberFromInt.GetHashCode();
 > **Note:** C# does not allow user-defined conversion operators from `object` or interface types. If a member type is `object` or an interface, no implicit or explicit conversion operator is generated for that type — use the constructor instead.
 
 > **Serialization and model binding:** Ad hoc unions don't carry a type discriminator, so they can't be serialized as polymorphic JSON out of the box. To enable JSON serialization, ASP.NET Core model binding, or EF Core persistence, add `[ObjectFactory<T>]` to define how the union converts to/from a primitive type. See [Framework Integration](Discriminated-Unions-Framework-Integration#object-factory-setup) for a worked example.
+
+### Generic ad hoc unions
+
+Ad hoc unions can be generic. Use the placeholder types `TypeParamRef1` through `TypeParamRef5` (from the `Thinktecture` namespace) to reference the union type's own type parameters. `TypeParamRefN` maps to the Nth type parameter (1-based).
+
+#### Basic usage
+
+Each `TypeParamRef` placeholder becomes the corresponding type parameter in the generated code:
+
+```csharp
+using Thinktecture;
+
+[Union<TypeParamRef1, TypeParamRef2>]
+public partial struct Either<T1, T2>;
+
+// Usage — type parameter members don't get implicit conversion operators,
+// use constructors or factory methods instead
+Either<string, int> value = new Either<string, int>("hello");        // constructor
+Either<string, int> number = Either<string, int>.CreateT2(42);       // factory method
+```
+
+#### Mixing type parameters with concrete types
+
+You can combine `TypeParamRef` placeholders with concrete types in the same union:
+
+```csharp
+using Thinktecture;
+
+[Union<TypeParamRef1, string>]
+public partial struct Result<T>;
+
+// Usage
+Result<int> success = Result<int>.CreateT(42);  // factory method — T is a type parameter
+Result<int> error = "Something failed";          // implicit conversion — string is a concrete type
+```
+
+The non-generic `AdHocUnionAttribute` works the same way:
+
+```csharp
+using Thinktecture;
+
+[AdHocUnion(typeof(TypeParamRef1), typeof(string))]
+public partial struct Result<T>;
+```
+
+#### Nested generic usage
+
+`TypeParamRef` placeholders can appear inside constructed generic types. The source generator resolves them to the actual type parameter:
+
+```csharp
+using Thinktecture;
+
+[Union<TypeParamRef1, List<TypeParamRef1>>]
+public partial struct SingleOrMany<T>;
+
+// Usage
+SingleOrMany<int> single = SingleOrMany<int>.CreateT(42);  // factory method — T is a type parameter
+SingleOrMany<int> many = new List<int> { 1, 2, 3 };        // implicit conversion — List<int> is a concrete constructed type
+```
+
+#### What is generated for type parameter members
+
+For union members that are type parameters, the source generator produces **constructors and factory methods** instead of conversion operators. C# does not allow user-defined implicit or explicit conversion operators involving type parameters. When all member types are unique, constructors can be used directly; factory methods are always available as an alternative:
+
+```csharp
+[Union<TypeParamRef1, string>]
+public partial struct Result<T>;
+
+// Constructor or factory method for the type parameter member (no implicit conversion available)
+Result<int> success = new Result<int>(42);
+Result<int> alsoSuccess = Result<int>.CreateT(42);
+
+// Concrete types still get implicit conversion operators as usual
+Result<int> error = "Something failed";
+```
+
+The generated `IsT`/`AsT` properties, `Switch`/`Map` methods, and equality members all work with type parameter members the same way they do with concrete types.
+
 
 ---
 
