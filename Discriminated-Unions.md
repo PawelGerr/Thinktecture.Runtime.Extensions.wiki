@@ -249,19 +249,24 @@ SingleOrMany<int> many = new List<int> { 1, 2, 3 };        // implicit conversio
 
 #### What is generated for type parameter members
 
-For union members that are type parameters, the source generator produces **constructors and factory methods** instead of conversion operators. C# does not allow user-defined implicit or explicit conversion operators involving type parameters. When all member types are unique, constructors can be used directly; factory methods are always available as an alternative:
+For union members that are type parameters, the source generator produces **constructors and factory methods** instead of conversion operators. C# does not allow user-defined implicit or explicit conversion operators involving type parameters.
+
+When any member triggers factory method generation (type parameter, interface, `System.Object`, or duplicate type), factory methods are generated for **all** members — not just the triggering ones. Constructors and conversion operators are still generated for eligible members as usual.
 
 ```csharp
 [Union<TypeParamRef1, string>]
 public partial struct Result<T>;
 
-// Constructor or factory method for the type parameter member (no implicit conversion available)
+// Type parameter member — use constructor or factory method (no implicit conversion available)
 Result<int> success = new Result<int>(42);
 Result<int> alsoSuccess = Result<int>.CreateT(42);
 
-// Concrete types still get implicit conversion operators as usual
+// Concrete type member — implicit conversion still works, factory method also available
 Result<int> error = "Something failed";
+Result<int> alsoError = Result<int>.CreateString("Something failed");
 ```
+
+You can control factory method generation with the `FactoryMethodGeneration` property. See the [Customization guide](Discriminated-Unions-Customization#factory-method-generation) for details.
 
 The generated `IsT`/`AsT` properties, `Switch`/`Map` methods, and equality members all work with type parameter members the same way they do with concrete types.
 

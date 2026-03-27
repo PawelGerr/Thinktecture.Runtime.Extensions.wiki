@@ -10,6 +10,7 @@ Discriminated unions are highly customizable. This page covers all customization
     * [Single backing field](#single-backing-field)
     * [Stateless types for memory optimization](#stateless-types-for-memory-optimization)
     * [Pattern matching with partial coverage](#pattern-matching-with-partial-coverage)
+    * [Factory method generation](#factory-method-generation)
     * [Skipping equality comparison](#skipping-equality-comparison)
 * [Regular Union Customization](#regular-union-customization)
     * [Nesting unions](#nesting-unions)
@@ -288,6 +289,77 @@ The state parameter in generated `Switch`/`Map` methods (used to avoid closures)
 [Union<string, int>(SwitchMapStateParameterName = "context")]
 public partial class TextOrNumber;
 ```
+
+### Factory method generation
+
+The source generator creates factory methods (`Create{MemberName}`) for ad-hoc union members under certain conditions. By default, factory methods are generated for **all** members whenever any member triggers their generation. The trigger conditions are:
+
+- A member is a **type parameter** (C# does not allow conversion operators for type parameters)
+- A member is an **interface** type
+- A member is `System.Object`
+- Two or more members share the **same type** (duplicate)
+
+```csharp
+// T is a type parameter, which triggers factory methods for ALL members
+[Union<TypeParamRef1, string>]
+public partial struct Result<T>;
+
+// Generated factory methods:
+// Result<T>.CreateT(T value)       — for the type parameter member
+// Result<T>.CreateString(string value) — for the concrete type member (also has implicit conversion)
+
+// Usage
+Result<int> success = Result<int>.CreateT(42);          // factory method (no implicit conversion for type params)
+Result<int> error = "Something failed";                  // implicit conversion still works for string
+Result<int> alsoError = Result<int>.CreateString("err"); // factory method also available
+```
+
+You can control this behavior with the `FactoryMethodGeneration` property on the union attribute:
+
+**`FactoryMethodGeneration.Always`** -- generate factory methods for all members unconditionally, even when no trigger condition is present:
+
+```csharp
+[Union<string, int>(FactoryMethodGeneration = FactoryMethodGeneration.Always)]
+public partial class TextOrNumber;
+
+// Generated factory methods:
+// TextOrNumber.CreateString(string value)
+// TextOrNumber.CreateInt32(int value)
+
+// Implicit conversions are still generated as usual
+TextOrNumber fromString = "hello";                          // implicit conversion
+TextOrNumber alsoFromString = TextOrNumber.CreateString("hello"); // factory method
+```
+
+**`FactoryMethodGeneration.None`** -- suppress all factory method generation, even when triggers are present:
+
+```csharp
+[Union<TypeParamRef1, string>(FactoryMethodGeneration = FactoryMethodGeneration.None)]
+public partial struct Result<T>;
+
+// No factory methods generated — only constructors are available for type parameter members
+Result<int> success = new Result<int>(42); // constructor
+Result<int> error = "Something failed";     // implicit conversion for string
+```
+
+> **Note:** When using `FactoryMethodGeneration.None` with type parameter or duplicate members, you are responsible for providing your own creation methods if needed, since conversion operators cannot be generated for those members.
+
+Factory methods for **stateless** members (marked with `TXIsStateless = true`) are parameterless:
+
+```csharp
+[Union<string, EmptyState>(
+    T2IsStateless = true,
+    FactoryMethodGeneration = FactoryMethodGeneration.Always)]
+public partial class TextOrEmpty;
+
+public readonly record struct EmptyState;
+
+// Generated:
+// TextOrEmpty.CreateString(string value)
+// TextOrEmpty.CreateEmptyState()  — parameterless because EmptyState is stateless
+```
+
+The access modifier of factory methods follows the `ConstructorAccessModifier` setting.
 
 ### Skipping equality comparison
 
@@ -605,4 +677,5 @@ Several attribute settings have cascading effects on other settings:
 | Setting                     | Cascading Effect                                                                                                                      |
 |-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
 | `TXIsStateless = true`      | Automatically sets `TXIsNullableReferenceType = true` for reference types (since `default(T)` for reference types is `null`)          |
-| `ConstructorAccessModifier` | Also applies to the generated implicit conversion operators — e.g. `Private` makes both constructors and implicit conversions private |
+| `ConstructorAccessModifier` | Also applies to the generated implicit conversion operators and factory methods — e.g. `Private` makes constructors, implicit conversions, and factory methods private |
+| `FactoryMethodGeneration`   | `None` suppresses all factory methods — including for type parameters and duplicates. `Always` generates for all members even without triggers. `Default` auto-detects based on trigger conditions and generates for all members when any trigger is present |
