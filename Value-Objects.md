@@ -20,6 +20,7 @@ This library provides an easy way for implementation of simple and complex **Val
 * [Struct Value Objects](#struct-value-objects)
     * [Choosing Between Class and Struct](#choosing-between-class-and-struct)
 * [Composing Value Objects](#composing-value-objects)
+* [Generic Key Types](#generic-key-types)
 * [Further Topics](#further-topics)
 * [Real-World Use Cases and Ideas](#real-world-use-cases-and-ideas)
     * [ISBN](#isbn-international-standard-book-number)
@@ -516,6 +517,65 @@ public partial class Address
 ```
 
 Each component (`Street`, `City`, etc.) enforces its own rules, while the `Address` adds cross-component validation that depends on multiple components together.
+
+## Generic Key Types
+
+Value Objects can have a generic key type. Use the placeholder types `TypeParamRef1` through `TypeParamRef5` (from the `Thinktecture` namespace) to reference the Value Object's own type parameters. `TypeParamRefN` maps to the Nth type parameter (1-based).
+
+This works with both class and struct Value Objects:
+
+```csharp
+using Thinktecture;
+
+// Class-based generic Value Object
+[ValueObject<TypeParamRef1>]
+public partial class Identifier<T>
+   where T : notnull;
+
+// Struct-based generic Value Object
+[ValueObject<TypeParamRef1>]
+public readonly partial struct Amount<T>
+   where T : notnull;
+
+// Usage
+var id = Identifier<Guid>.Create(Guid.NewGuid());
+var amount = Amount<decimal>.Create(42.5m);
+
+// Validation works as expected
+if (Identifier<int>.TryCreate(0, out var identifier, out var error))
+{
+    Console.WriteLine(identifier);
+}
+```
+
+> **Constraint requirement:** The type parameter used via `TypeParamRef` must have a `notnull` constraint (or `struct`/`class`, which imply non-null). Without it, the analyzer reports [TTRESG074](Analyzer-Diagnostics) and offers a code fix to add `where T : notnull`.
+
+The generated API for generic-key Value Objects adapts to the type parameter's constraints. Core operations -- `Create`, `TryCreate`, `Validate`, equality, and conversion operators -- are always generated. Additional interfaces and operators are generated when the key type parameter is constrained to the corresponding interface:
+
+| Constraint on `T`                  | Generated interface / operators              |
+|------------------------------------|----------------------------------------------|
+| `IParsable<T>`                     | `IParsable<TValueObject>`                    |
+| `ISpanParsable<T>`                 | `ISpanParsable<TValueObject>` (NET9+)        |
+| `IComparable<T>`                   | `IComparable<TValueObject>`                  |
+| `IFormattable`                     | `IFormattable`                               |
+| `IComparisonOperators<T,T,…>`      | Comparison operators (`<`, `>`, etc.)        |
+| `IAdditionOperators<T,T,T>`        | Addition operators (`+`)                     |
+| `ISubtractionOperators<T,T,T>`     | Subtraction operators (`-`)                  |
+| `IMultiplyOperators<T,T,T>`        | Multiplication operators (`*`)               |
+| `IDivisionOperators<T,T,T>`        | Division operators (`/`)                     |
+
+For example, `where T : INumber<T>` enables all of the above, since `INumber<T>` extends all these interfaces.
+
+```csharp
+[ValueObject<TypeParamRef1>]
+public readonly partial struct Amount<T>
+   where T : INumber<T>;
+
+// IParsable, IComparable, IFormattable, and arithmetic operators are all generated
+var a = Amount<decimal>.Parse("42.5", null);
+var b = Amount<decimal>.Create(10m);
+var sum = a + b;
+```
 
 ## Further Topics
 

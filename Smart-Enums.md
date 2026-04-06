@@ -16,6 +16,7 @@ Smart Enums provide a powerful alternative to traditional C# enums, offering typ
     * [Make Use of Abstract Static Members](#make-use-of-abstract-static-members)
     * [Custom Fields, Properties and Methods](#custom-fields-properties-and-methods)
     * [Generic Derived Types](#generic-derived-types)
+    * [Generic Key Types](#generic-key-types)
     * [Base Class Support](#base-class-support)
     * [Troubleshooting: Nested Smart Enums](#troubleshooting-nested-smart-enums)
 * [Further Topics](#further-topics)
@@ -564,6 +565,64 @@ public partial class Operator
       }
    }
 }
+```
+
+### Generic Key Types
+
+Smart Enums can have a generic key type. Use the placeholder types `TypeParamRef1` through `TypeParamRef5` (from the `Thinktecture` namespace) to reference the Smart Enum's own type parameters. `TypeParamRefN` maps to the Nth type parameter (1-based).
+
+```csharp
+using Thinktecture;
+
+[SmartEnum<TypeParamRef1>]
+public partial class Priority<T>
+   where T : notnull
+{
+   public static readonly Priority<T> Low;
+   public static readonly Priority<T> Medium;
+   public static readonly Priority<T> High;
+}
+
+// Usage with int key
+Priority<int> p = Priority<int>.Get(1);
+
+if (Priority<int>.TryGet(99, out var unknown))
+{
+    Console.WriteLine("Found");
+}
+
+// Iterate all items
+foreach (var item in Priority<int>.Items)
+{
+    Console.WriteLine(item);
+}
+```
+
+> **Constraint requirement:** The type parameter used via `TypeParamRef` must have a `notnull` constraint (or `struct`/`class`, which imply non-null). Without it, the analyzer reports [TTRESG074](Analyzer-Diagnostics) and offers a code fix to add `where T : notnull`.
+
+The generated API for generic-key Smart Enums adapts to the type parameter's constraints. Core operations -- `Get`, `TryGet`, `Validate`, `Items`, equality, `Switch`/`Map`, and conversion operators -- are always generated. Additional interfaces are generated when the key type parameter is constrained to the corresponding interface:
+
+| Constraint on `T`              | Generated interface                      |
+|--------------------------------|------------------------------------------|
+| `IParsable<T>`                 | `IParsable<TSmartEnum>`                  |
+| `ISpanParsable<T>`             | `ISpanParsable<TSmartEnum>` (NET9+)      |
+| `IComparable<T>`               | `IComparable<TSmartEnum>`                |
+| `IFormattable`                 | `IFormattable`                           |
+| `IComparisonOperators<T,T,…>`  | Comparison operators (`<`, `>`, etc.)    |
+
+For example, `where T : INumber<T>` enables all of the above, since `INumber<T>` extends all these interfaces.
+
+```csharp
+[SmartEnum<TypeParamRef1>]
+public partial class Metric<T>
+   where T : INumber<T>
+{
+   public static readonly Metric<T> Temperature = new(T.Zero);
+   public static readonly Metric<T> Humidity = new(T.One);
+}
+
+// IParsable<Metric<int>> is generated because INumber<int> implements IParsable<int>
+var m = Metric<int>.Parse("0", null);
 ```
 
 ### Base Class Support
