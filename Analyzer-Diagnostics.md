@@ -1,4 +1,4 @@
-The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 59 diagnostic rules across the categories below.
+The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 60 diagnostic rules across the categories below.
 
 The library ships two analyzers:
 
@@ -90,6 +90,7 @@ See [Discriminated Unions](Discriminated-Unions) and [Discriminated Unions Custo
 | TTRESG072 | Error    | TypeParamRef cannot be used on non-generic ad-hoc union              | The union must declare its own type parameters for `TypeParamRef` placeholders to reference. Either make the union generic or replace the `TypeParamRef` with a concrete type. |
 | TTRESG073 | Error    | Ad-hoc unions do not support `allows ref struct` type parameters     | Remove the `allows ref struct` anti-constraint from the type parameter. Ref structs cannot be boxed, which conflicts with equality, the `Value` property, and Switch/Map delegate patterns. |
 | TTRESG074 | Error    | Type parameter used via TypeParamRef must have `notnull` constraint  | When using `TypeParamRef` to reference a generic type parameter as the key type of a Smart Enum or keyed Value Object, the type parameter must have a `notnull` constraint (or `struct`/`class`, which imply non-null). Add `where T : notnull` to the type declaration. |
+| TTRESG075 | Error    | `SingleBackingFieldType` conflicts with `UseSingleBackingField = false` | Setting `SingleBackingFieldType` implies `UseSingleBackingField = true`. Either remove `UseSingleBackingField = false`, or remove `SingleBackingFieldType`. |
 | TTRESG106 | Warning  | Inner type should derive from union type                             | Make the inner type derive from the enclosing union type.                          |
 | TTRESG107 | Warning  | Generic ad-hoc union does not reference any type parameter via TypeParamRef | The union is generic but none of its member types use `TypeParamRef`. Reference at least one type parameter via `TypeParamRef1`–`TypeParamRef5`. |
 

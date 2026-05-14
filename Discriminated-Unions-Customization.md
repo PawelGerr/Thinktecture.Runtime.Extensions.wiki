@@ -8,6 +8,7 @@ Discriminated unions are highly customizable. This page covers all customization
     * [Customizing conversion operators](#customizing-conversion-operators)
     * [Definition of nullable reference types](#definition-of-nullable-reference-types)
     * [Single backing field](#single-backing-field)
+    * [Typed single backing field](#typed-single-backing-field)
     * [Stateless types for memory optimization](#stateless-types-for-memory-optimization)
     * [Pattern matching with partial coverage](#pattern-matching-with-partial-coverage)
     * [Factory method generation](#factory-method-generation)
@@ -165,6 +166,86 @@ public partial class MyUnion;
 ```
 
 > **Note:** Because reference types are already merged automatically when there are two or more, `UseSingleBackingField` mainly affects value types — it forces them into the shared field as well, at the cost of boxing.
+
+### Typed single backing field
+
+When all union members share a common base class or interface, you can type the single backing field — and therefore the `Value` property — as that base type via `SingleBackingFieldType`. This eliminates the `Switch`/`Map` boilerplate for accessing properties that all members expose.
+
+```csharp
+public interface IShape
+{
+    double Area { get; }
+}
+
+public sealed class Circle(double radius) : IShape
+{
+    public double Radius { get; } = radius;
+    public double Area => Math.PI * Radius * Radius;
+}
+
+public sealed class Rectangle(double width, double height) : IShape
+{
+    public double Width { get; } = width;
+    public double Height { get; } = height;
+    public double Area => Width * Height;
+}
+
+[Union<Circle, Rectangle>(SingleBackingFieldType = typeof(IShape))]
+public partial class Shape;
+
+// Direct typed access — no Switch/Map needed for shared members
+Shape shape = new Circle(5);
+double area = shape.Value.Area; // Value is typed as IShape, not object
+
+// Discriminator-based access still works as before
+if (shape.IsCircle)
+    Console.WriteLine(shape.AsCircle.Radius);
+
+// Switch/Map remain available for member-specific access
+shape.Switch(
+    circle: c => Console.WriteLine($"Circle: r={c.Radius}, area={c.Area}"),
+    rectangle: r => Console.WriteLine($"Rectangle: {r.Width}x{r.Height}, area={r.Area}"));
+```
+
+**Generated layout:**
+
+```csharp
+private readonly IShape _obj;
+public IShape Value => _obj;
+```
+
+**Cascade:** Setting `SingleBackingFieldType` implies `UseSingleBackingField = true` — you do not need to set both. Setting `UseSingleBackingField = false` together with `SingleBackingFieldType` produces diagnostic `TTRESG075`.
+
+**Normalization:** `SingleBackingFieldType = typeof(object)` behaves identically to setting `UseSingleBackingField = true` alone. This is convenient when migrating between the two settings.
+
+**Value-type members:** Value-type members are boxed into the typed field, just like with the untyped single backing field:
+
+```csharp
+[Union<int, double>(SingleBackingFieldType = typeof(IComparable))]
+public partial struct NumberUnion;
+
+NumberUnion union = 42;
+IComparable value = union.Value; // boxed int
+```
+
+**Struct unions and `default`:** For a `partial struct` union, accessing `Value` on `default(TUnion)` throws `InvalidOperationException` — the same contract as `AsTx`, `Switch`, and `Map`. The discriminator is checked on every access; an uninitialized union never silently returns `null` or a default backing-field value.
+
+**Generic unions:** Use `TypeParamRef1`–`TypeParamRef5` placeholders inside `SingleBackingFieldType` for generic unions:
+
+```csharp
+public interface IContainer<T>
+{
+    T Value { get; }
+}
+
+[Union<Plain<TypeParamRef1>, Tagged<TypeParamRef1>>(
+    SingleBackingFieldType = typeof(IContainer<TypeParamRef1>))]
+public partial class Container<T>;
+```
+
+The placeholder is resolved to the union's own type parameter at generation time.
+
+> **Caveat — custom conversion operators:** The C# compiler verifies that every member type is assignable to `SingleBackingFieldType` (via inheritance, interface implementation, or a user-defined conversion operator). The generator does not pre-validate this — it relies on the compiler. However, if a member type uses a wrapping `implicit operator TBackingField(TMember)` rather than inheritance, the round-trip via `AsTx` will fail at runtime because the reverse cast `(TMember)_obj` cannot unwrap. **Prefer inheritance-based bases (interfaces or abstract classes) over user-defined conversion operators** for `SingleBackingFieldType`.
 
 ### Stateless types for memory optimization
 
