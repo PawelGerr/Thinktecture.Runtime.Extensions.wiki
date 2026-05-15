@@ -6,6 +6,7 @@ Discriminated unions are highly customizable. This page covers all customization
     * [Skip implementation of ToString](#skip-implementation-of-tostring)
     * [Constructor access modifier](#constructor-access-modifier)
     * [Customizing conversion operators](#customizing-conversion-operators)
+    * [Normalizing member values](#normalizing-member-values)
     * [Definition of nullable reference types](#definition-of-nullable-reference-types)
     * [Single backing field](#single-backing-field)
     * [Typed single backing field](#typed-single-backing-field)
@@ -117,6 +118,45 @@ public partial class TextOrNumberExtended
     }
 }
 ```
+
+### Normalizing member values
+
+For each non-stateless member of an ad hoc union, the source generator emits a `static partial` method that lets you transform a value before it is stored. This is useful for trimming strings, lowercasing identifiers, replacing `null` with a default, or any other normalization that should be applied consistently — regardless of whether the union is constructed directly, via implicit conversion, deserialized from JSON, materialized by EF Core, or model-bound from an HTTP request.
+
+**Signature:**
+
+```csharp
+static partial void Normalize{MemberName}(ref TMember value);
+```
+
+- `{MemberName}` matches the name used by `Create{MemberName}`, `As{MemberName}`, and `Is{MemberName}` (defaults to the type-based name, or the value of `T1Name`/`T2Name`/.../`T5Name` if set).
+- The parameter is passed by `ref` so the implementation can replace the value in place.
+- Implementing the method is optional. If you don't implement it, the C# compiler erases the call entirely — there is no runtime cost.
+
+**Example — trim and lowercase a string member:**
+
+```csharp
+[Union<string, int>(T1Name = "Text", T2Name = "Number")]
+public partial class TextOrNumber
+{
+   static partial void NormalizeText(ref string value)
+   {
+      value = value?.Trim().ToLowerInvariant() ?? string.Empty;
+   }
+}
+
+TextOrNumber union = "  HELLO  ";
+Console.WriteLine(union.AsText);      // "hello"
+Console.WriteLine(union.ToString());  // "hello"
+```
+
+Because normalization runs before the backing field is written, every observer — equality (`==`, `Equals`, `GetHashCode`), `ToString`, `Switch`/`Map`, the `Value` property, and all serialization round-trips — sees the normalized value.
+
+**Where the hook fires:**
+
+- For a typical member, the call is emitted as the first statement of the generated public constructor. Implicit/explicit conversion operators delegate to that constructor, so they also trigger normalization.
+- For members that share their type with another member (the second and later occurrences of a duplicate type), the public constructor is replaced by a `Create{MemberName}` factory method, and the call is emitted there instead.
+- All framework integrations (System.Text.Json, MessagePack, Newtonsoft.Json, EF Core, ASP.NET Core model binding) route deserialization through your `Validate` method, which constructs the union via the constructor or factory — so the hook fires automatically on every read path.
 
 ### Definition of nullable reference types
 
