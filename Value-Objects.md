@@ -245,6 +245,52 @@ public partial class Boundary
 }
 ```
 
+#### Additional Parameters on `ValidateFactoryArguments`
+
+You can declare **additional trailing parameters** on `ValidateFactoryArguments` to flow extra context into the hook. The source generator reproduces these parameters on the declaration it emits, synthesizing a default value so the generated `Create`/`TryCreate`/`Validate` methods (which do not pass the extra arguments) continue to compile and fall back to that default. You then write your own factory methods that pass the extra arguments through.
+
+> **Declare the additional parameters _without_ a default value.** The generator supplies the default on its own declaration; a default on your implementation has no effect (the compiler reports `CS1066`). Declaring an additional parameter as `ref`/`out` or with a default value is reported as `TTRESG076`. Provide fallback behavior in the method body via `?? ...` instead.
+
+The generator synthesizes the default as `null` for reference types (which are always reproduced as nullable) and `default` for value types — so for an omitted argument the hook receives `null`/`default` and can decide on its own.
+
+```csharp
+[ValueObject<decimal>]
+public partial struct Money
+{
+    // 'roundingStrategy' is declared WITHOUT a default value.
+    static partial void ValidateFactoryArguments(
+        ref ValidationError? validationError,
+        ref decimal value,
+        MoneyRoundingStrategy? roundingStrategy)
+    {
+        if (value < 0)
+        {
+            validationError = new ValidationError("Amount cannot be negative");
+            return;
+        }
+
+        // Rounding happens exactly once - here in the hook - regardless of which factory method is used.
+        value = (roundingStrategy ?? MoneyRoundingStrategy.Default).Round(value);
+    }
+
+    // Hand-written factory threading the extra argument through the hook.
+    public static Money Create(decimal amount, MoneyRoundingStrategy roundingStrategy)
+    {
+        ValidationError? validationError = null;
+        ValidateFactoryArguments(ref validationError, ref amount, roundingStrategy);
+
+        if (validationError is not null)
+            throw new System.ComponentModel.DataAnnotations.ValidationException(validationError.ToString() ?? "Validation failed.");
+
+        return new Money(amount);
+    }
+}
+```
+
+Calling the generated `Money.Create(amount)` omits `roundingStrategy`, so the synthesized `null` default applies and the hook falls back to `MoneyRoundingStrategy.Default`. Calling the hand-written `Money.Create(amount, strategy)` threads the chosen strategy into the hook. The generated `Create`/`TryCreate`/`Validate` signatures are unchanged, so serialization, model binding, and EF Core integration are unaffected.
+
+This composes with the [non-`void` return type](Value-Objects-Customization.md) variant of `ValidateFactoryArguments`.
+
 #### Constructor Validation
 
 In addition to `ValidateFactoryArguments`, there is a `ValidateConstructorArguments` method that is called by the constructor.
