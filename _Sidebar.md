@@ -12,6 +12,7 @@
 * [Object Factories](Object-Factories)
 * [Analyzer Diagnostics](Analyzer-Diagnostics)
 * [Source Generator Configuration](Source-Generator-Configuration)
+* [AI Coding Assistants](AI-Coding-Assistants)
 * Convenience methods and classes
   * [Empty (collections/actions/disposables)](Empty-...)
   * [ToReadOnlyCollection](ToReadOnlyCollection)

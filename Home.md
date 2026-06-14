@@ -34,6 +34,7 @@ This library uses [Roslyn Source Generators](https://docs.microsoft.com/en-us/do
 * [Object Factories](Object-Factories) -- Custom creation logic via `[ObjectFactory<T>]` for advanced parsing and deserialization scenarios
 * [Analyzer Diagnostics](Analyzer-Diagnostics) -- Reference for all `TTRESG` diagnostic rules
 * [Source Generator Configuration](Source-Generator-Configuration) -- MSBuild properties for controlling generator behavior
+* [AI Coding Assistants](AI-Coding-Assistants) -- the bundled agent skill (`npx skills`) and Context7 (MCP) support for Claude Code, Cursor, and other AI coding agents
 
 ## Convenience Methods and Classes
 
