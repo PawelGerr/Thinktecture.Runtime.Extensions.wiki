@@ -253,6 +253,15 @@ You can declare **additional trailing parameters** on `ValidateFactoryArguments`
 
 The generator synthesizes the default as `null` for reference types (which are always reproduced as nullable) and `default` for value types — so for an omitted argument the hook receives `null`/`default` and can decide on its own.
 
+**Generated building blocks.** When you declare additional parameters, the generator emits two `private static` helpers that thread the real extra arguments through the hook and run the complete creation plumbing for you:
+
+- **`CreateCore(<value/members>, <extra params>)`** — the throwing building block. It mirrors `Create`: it calls the hook with your extra arguments, constructs the value object on success, and throws a `ValidationException` on failure. The name follows the [`CreateFactoryMethodName`](Value-Objects-Customization.md) setting (default `Create`, so the helper is `CreateCore`).
+- **`ValidateCore(<value/members>, <extra params>, out T? obj)`** — the non-throwing building block. It returns a `ValidationError?` (null on success) and hands back the constructed instance via the `out` parameter (null on failure). The `ValidateCore` name is fixed and not configurable. The try-pattern is simply `ValidateCore(...) is null`.
+
+These helpers are generated **only when** you declare additional parameters and `SkipFactoryMethods` is not set. The public `Validate` method now delegates to `ValidateCore` (passing the synthesized default for each extra), and the public `Create`/`TryCreate`/`Validate` signatures stay unchanged — so serialization, model binding, and EF Core integration are unaffected.
+
+Because the helpers do the full plumbing, your hand-written factories collapse to one-liners that delegate to `CreateCore` — no need to reproduce the generator's internals:
+
 ```csharp
 [ValueObject<decimal>]
 public partial struct Money
@@ -273,21 +282,18 @@ public partial struct Money
         value = (roundingStrategy ?? MoneyRoundingStrategy.Default).Round(value);
     }
 
-    // Hand-written factory threading the extra argument through the hook.
+    // Hand-written factories delegating to the generated 'CreateCore' building block.
+    public static Money? Create(decimal? amount, MoneyRoundingStrategy roundingStrategy)
+        => amount is null ? null : CreateCore(amount.Value, roundingStrategy);
+
     public static Money Create(decimal amount, MoneyRoundingStrategy roundingStrategy)
-    {
-        ValidationError? validationError = null;
-        ValidateFactoryArguments(ref validationError, ref amount, roundingStrategy);
-
-        if (validationError is not null)
-            throw new System.ComponentModel.DataAnnotations.ValidationException(validationError.ToString() ?? "Validation failed.");
-
-        return new Money(amount);
-    }
+        => CreateCore(amount, roundingStrategy);
 }
 ```
 
-Calling the generated `Money.Create(amount)` omits `roundingStrategy`, so the synthesized `null` default applies and the hook falls back to `MoneyRoundingStrategy.Default`. Calling the hand-written `Money.Create(amount, strategy)` threads the chosen strategy into the hook. The generated `Create`/`TryCreate`/`Validate` signatures are unchanged, so serialization, model binding, and EF Core integration are unaffected.
+Calling the generated `Money.Create(amount)` omits `roundingStrategy`, so the synthesized `null` default applies and the hook falls back to `MoneyRoundingStrategy.Default`. Calling the hand-written `Money.Create(amount, strategy)` threads the chosen strategy into the hook via `CreateCore`.
+
+> **Always delegate to `CreateCore`/`ValidateCore` instead of reimplementing the plumbing by hand.** This is not just convenience — it is the only correct approach when the hook uses the [non-`void` return type](Value-Objects-Customization.md) variant of `ValidateFactoryArguments`. The generated helpers capture the hook's return value and forward it to `FactoryPostInit`; a hand-written factory that calls the hook directly would silently drop that return value.
 
 This composes with the [non-`void` return type](Value-Objects-Customization.md) variant of `ValidateFactoryArguments`.
 
