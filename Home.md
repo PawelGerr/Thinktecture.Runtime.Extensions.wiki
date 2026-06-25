@@ -9,6 +9,7 @@
 [![Thinktecture.Runtime.Extensions.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Json/)  
 [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)  
 [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)  
+[![Thinktecture.Runtime.Extensions.Serilog](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Serilog.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Serilog)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Serilog/)  
 [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)  
 [![Thinktecture.Runtime.Extensions.Swashbuckle](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Swashbuckle.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Swashbuckle)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Swashbuckle/)
 
@@ -32,6 +33,7 @@ This library uses [Roslyn Source Generators](https://docs.microsoft.com/en-us/do
 ## Supporting Topics
 
 * [Object Factories](Object-Factories) -- Custom creation logic via `[ObjectFactory<T>]` for advanced parsing and deserialization scenarios
+* [Serilog Integration](Serilog) -- Serilog destructuring for Smart Enums, Value Objects, and ad-hoc unions
 * [Analyzer Diagnostics](Analyzer-Diagnostics) -- Reference for all `TTRESG` diagnostic rules
 * [Source Generator Configuration](Source-Generator-Configuration) -- MSBuild properties for controlling generator behavior
 * [AI Coding Assistants](AI-Coding-Assistants) -- the bundled agent skill (`npx skills`) and Context7 (MCP) support for Claude Code, Cursor, and other AI coding agents

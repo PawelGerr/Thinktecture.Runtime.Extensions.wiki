@@ -25,6 +25,7 @@ Smart Enums seamlessly integrate with popular .NET frameworks and libraries. Thi
     * [Option 6: Via PrimitiveCollectionBuilder](#option-6-registration-of-the-valueconverter-via-extension-method-for-primitivecollectionbuilder)
     * [Option 7: Manual registration](#option-7-manual-registration-of-the-valueconverter)
     * [Configuration and Max Length Strategies](#configuration-and-max-length-strategies)
+* [Logging with Serilog](#logging-with-serilog)
 
 ## JSON Serialization
 
@@ -592,4 +593,23 @@ For Keyed Value Objects:
 - `FixedKeyedValueObjectMaxLengthStrategy` - Sets a fixed max length for all keyed value objects
 - `CustomKeyedValueObjectMaxLengthStrategy` - Custom logic via delegate
 - `NoOpKeyedValueObjectMaxLengthStrategy.Instance` - No automatic max length configuration (default)
+
+## Logging with Serilog
+
+Keyed Smart Enums are logged as their underlying key when the Serilog destructuring integration is registered. For example, `OrderStatus.Paid` logs as `"Paid"` rather than a full object graph.
+
+Install the package and register once at startup:
+
+```csharp
+using Thinktecture;
+
+Log.Logger = new LoggerConfiguration()
+    .Destructure.UsingThinktectureRuntimeExtensions()
+    .WriteTo.Console()
+    .CreateLogger();
+```
+
+> **Note:** Keyless Smart Enums have no underlying key and are not handled by the Thinktecture destructurer -- Serilog's default object destructuring applies to them.
+
+For full details -- string rendering options, the `TypesToRenderAsString` flag, caveats, and behavior for other type families -- see [Logging with Serilog](Serilog.md).
 

@@ -228,6 +228,8 @@ For full details, configuration options, and the `Configuration` API, see the EF
 
 When `HasCorrespondingConstructor = true`, indicates that a constructor accepting a single parameter of type `T` exists. This constructor is used **exclusively by Entity Framework Core** when loading data from the database, bypassing validation on the assumption that the database is the source of truth.
 
+Without it, EF Core re-runs `Validate` for **every row** it materializes. Treat `HasCorrespondingConstructor` as a performance lever: it is most worthwhile when validation is expensive (regex, normalization, lookups) and the data is already trusted. If validation is cheap, the difference is negligible and you can leave it off.
+
 ```csharp
 [ComplexValueObject]
 [ObjectFactory<string>(HasCorrespondingConstructor = true)]

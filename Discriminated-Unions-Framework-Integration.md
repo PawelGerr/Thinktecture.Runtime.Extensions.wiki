@@ -11,6 +11,7 @@ This page covers serialization, model binding, and persistence for both ad hoc a
     * [Multi-Format Serialization (Regular)](#multi-format-serialization-regular)
     * [Entity Framework Core](#entity-framework-core-1)
     * [ASP.NET Core](#aspnet-core-1)
+* [Logging with Serilog](#logging-with-serilog)
 
 ## Ad Hoc Union Framework Integration
 
@@ -422,3 +423,22 @@ currentState.Switch(
 ### ASP.NET Core
 
 Regular unions are polymorphic types that are typically exchanged as JSON in request and response bodies, using `[JsonDerivedType]` as shown above. When model binding from a single value (e.g., a route or query parameter) is required, the `[ObjectFactory<string>]` approach can be used -- the same technique described in the ad hoc union section applies to regular unions as well. See [Object Factories -- UseForModelBinding](Object-Factories#useformodelbinding) for full details.
+
+## Logging with Serilog
+
+Ad-hoc unions are logged as their current `Value` when the Serilog destructuring integration is registered. When the active member is itself a Thinktecture type, the destructurer recurses through it.
+
+Install the package and register once at startup:
+
+```csharp
+using Thinktecture;
+
+Log.Logger = new LoggerConfiguration()
+    .Destructure.UsingThinktectureRuntimeExtensions()
+    .WriteTo.Console()
+    .CreateLogger();
+```
+
+> **Note:** Regular unions (inheritance-based, `[Union]`) are not handled by the Thinktecture destructurer -- Serilog's default object destructuring applies to them. Keyless Smart Enums and complex Value Objects are also excluded for the same reason.
+
+For full details -- string rendering options, the `TypesToRenderAsString` flag, caveats for `default(struct union)`, and the complete list of excluded types -- see [Logging with Serilog](Serilog.md).

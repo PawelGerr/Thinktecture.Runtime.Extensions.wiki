@@ -10,6 +10,7 @@
   * [Customization](Discriminated-Unions-Customization)
   * [Framework Integration](Discriminated-Unions-Framework-Integration)
 * [Object Factories](Object-Factories)
+* [Serilog Integration](Serilog)
 * [Analyzer Diagnostics](Analyzer-Diagnostics)
 * [Source Generator Configuration](Source-Generator-Configuration)
 * [AI Coding Assistants](AI-Coding-Assistants)
