@@ -281,6 +281,8 @@ On .NET 9+, you can use `ObjectFactory<ReadOnlySpan<char>>` to enable zero-alloc
 
 This is especially useful for types whose values are known in advance. C# supports pattern matching `ReadOnlySpan<char>` against string constants, so for known values no string allocation happens at all.
 
+A `ReadOnlySpan<char>` factory must not enable `UseWithEntityFramework` or `UseForModelBinding` (TTRESG078), because a ref struct cannot be used as the generic value type of the Entity Framework Core value converter or the ASP.NET Core model binder. A span-based factory may still set `UseForSerialization = SerializationFrameworks.SystemTextJson`.
+
 **Simple Value Object example:**
 
 ```csharp
@@ -403,6 +405,7 @@ The following diagnostics are specific to `[ObjectFactory<T>]` usage. For the fu
 | TTRESG068  | Error    | Multiple factories cannot have `UseWithEntityFramework = true` |
 | TTRESG069  | Error    | Multiple factories cannot have `UseForModelBinding = true` |
 | TTRESG070  | Error    | Multiple factories cannot specify overlapping serialization frameworks |
+| TTRESG078  | Error    | `ObjectFactoryAttribute<ReadOnlySpan<char>>` must not enable `UseWithEntityFramework` or `UseForModelBinding` |
 
 ## Runtime Metadata Priority
 

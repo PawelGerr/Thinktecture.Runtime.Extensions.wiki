@@ -547,6 +547,8 @@ For Keyed Value Objects:
 - `CustomKeyedValueObjectMaxLengthStrategy` - Custom logic via delegate
 - `NoOpKeyedValueObjectMaxLengthStrategy.Instance` - No automatic max length configuration (default)
 
+> **Note:** No max length strategy is applied to a type with an `[ObjectFactory<T>(UseWithEntityFramework = true)]`, because the persisted value comes from the factory and may differ from the key. Configure the max length explicitly with `HasMaxLength` for such types.
+
 ## ASP.NET Core Minimal API: MaybeBound pattern
 
 Use `MaybeBound<T>` when you need Minimal API endpoints to return specific validation error messages instead of generic 400 responses.

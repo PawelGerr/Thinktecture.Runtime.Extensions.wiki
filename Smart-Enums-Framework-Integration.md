@@ -320,7 +320,7 @@ The `SmartEnumSchemaFilter` option determines how Smart Enums are represented in
 - `Default`: Uses `enum: [ key1, key2 ]`
 - `OneOf`: Uses `oneOf: [ { "title": "key1", "const": "key1" } ]`
 - `AnyOf`: Uses `anyOf: [ { "title": "key1", "const": "key1" } ]`
-- `AllOf`: Uses `allOf: [ { "title": "key1", "const": "key1" } ]`
+- `AllOf`: Combines all items into a single `enum` subschema appended to `allOf`, for example `allOf: [ { "enum": [ "key1", "key2" ] } ]` (a per-item `const` conjunction would be unsatisfiable). Any pre-existing `allOf` entries, such as a `$ref`, are preserved.
 - `FromDependencyInjection`: Resolves implementation of `ISmartEnumSchemaFilter` from dependency injection
 
 **Schema Extensions**
@@ -593,6 +593,8 @@ For Keyed Value Objects:
 - `FixedKeyedValueObjectMaxLengthStrategy` - Sets a fixed max length for all keyed value objects
 - `CustomKeyedValueObjectMaxLengthStrategy` - Custom logic via delegate
 - `NoOpKeyedValueObjectMaxLengthStrategy.Instance` - No automatic max length configuration (default)
+
+> **Note:** No max length strategy is applied to a type with an `[ObjectFactory<T>(UseWithEntityFramework = true)]`, because the persisted value comes from the factory and may differ from the key. Configure the max length explicitly with `HasMaxLength` for such types.
 
 ## Logging with Serilog
 

@@ -406,6 +406,18 @@ var name1 = ProductName.Create(null);     // Returns null
 var name2 = ProductName.Create("Valid");  // Returns ProductName instance
 ```
 
+With this setting, `TryCreate` returns `true` and leaves the `out` parameter as `null` for `null`
+input. The generated `out` parameter therefore does not carry `[NotNullWhen(true)]`, so you must
+check the result for `null` even after a successful call:
+
+```csharp
+if (ProductName.TryCreate(null, out var name))
+{
+    // "name" is null here, so dereferencing it (e.g. "name.ToString()") would throw and the compiler warns about it (CS8602)
+    Console.WriteLine(name?.ToString() ?? "(none)");
+}
+```
+
 ### Empty String Handling
 
 For string value objects, you can configure empty string handling:
@@ -423,6 +435,19 @@ var name1 = ProductName.Create("");        // Returns null
 var name2 = ProductName.Create("   ");     // Returns null
 var name3 = ProductName.Create("Valid");   // Returns ProductName instance
 ```
+
+This setting applies to the factory methods only. The generated parsing methods keep their contract,
+because `Parse` declares a non-nullable return type and `TryParse` promises a non-null result on
+`true`:
+
+```csharp
+ProductName.Parse("", null);                  // Throws FormatException
+ProductName.TryParse("", null, out var name); // Returns false
+```
+
+ASP.NET Core binds parameters of minimal APIs through `IParsable<T>`, so empty input fails to bind
+for such a Value Object. See
+[IParsable&lt;T&gt; and ISpanParsable&lt;T&gt;](#iparsablet-and-ispanparsablet).
 
 ## Operator Customization
 
