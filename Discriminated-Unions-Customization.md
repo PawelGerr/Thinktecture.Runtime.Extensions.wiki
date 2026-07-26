@@ -197,6 +197,8 @@ public partial class MyUnion;
 // string and Exception share _obj; int keeps its own field
 ```
 
+> **Note:** When all members are reference types, they all use `_obj`, and the generated `Value` property returns `_obj` directly. As soon as one member keeps its own typed field, as `int` does above, `Value` selects the field by discriminator. This changes only the generated code, not the behaviour.
+
 **`UseSingleBackingField = true`:** Forces all types — including value types — into a single `object?` field. This minimizes field count but causes boxing for value types.
 
 ```csharp
