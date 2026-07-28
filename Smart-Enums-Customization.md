@@ -121,6 +121,8 @@ public class StringOrdinal : IEqualityComparerAccessor<string>
 }
 ```
 
+> On .NET 9 and higher, a custom comparer for `string` should also implement `IAlternateEqualityComparer<ReadOnlySpan<char>, string>`. Without that interface, the generated span-based lookups allocate one string per call. See [Custom Equality Comparers and the Span-Based Lookup](Smart-Enums-Performance#custom-equality-comparers-and-the-span-based-lookup).
+
 Predefined accessors in static class `ComparerAccessors`:
 
 ```C#
