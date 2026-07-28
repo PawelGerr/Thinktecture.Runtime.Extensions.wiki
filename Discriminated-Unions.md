@@ -186,6 +186,8 @@ int hash = textOrNumberFromInt.GetHashCode();
 
 > **Note:** C# does not allow user-defined conversion operators from `object` or interface types. If a member type is `object` or an interface, no implicit or explicit conversion operator is generated for that type — use the constructor instead.
 
+> **Accessibility:** Every member type must be at least as accessible as the union itself. A `public` union with an `internal` member type does not compile, because the generated conversion operators, `AsX` properties, `Switch`/`Map` overloads, constructors and factory methods all expose that member type, and C# requires conversion operators to be `public`. The analyzer reports `TTRESG077` for this case. Either make the union `internal` as well, or make the member type `public`.
+
 > **Serialization and model binding:** Ad hoc unions don't carry a type discriminator, so they can't be serialized as polymorphic JSON out of the box. To enable JSON serialization, ASP.NET Core model binding, or EF Core persistence, add `[ObjectFactory<T>]` to define how the union converts to/from a primitive type. See [Framework Integration](Discriminated-Unions-Framework-Integration#object-factory-setup) for a worked example.
 
 ### Generic ad hoc unions
