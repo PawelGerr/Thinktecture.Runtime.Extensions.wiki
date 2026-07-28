@@ -1,6 +1,7 @@
 * [FrozenDictionary in .NET 8+](#frozendictionary-in-net-8)
 * [ReadOnlySpan Support in .NET 9+](#readonlyspan-support-in-net-9)
 * [Custom Equality Comparers and the Span-Based Lookup](#custom-equality-comparers-and-the-span-based-lookup)
+* [Zero-Allocation JSON Deserialization](#zero-allocation-json-deserialization)
 
 ## FrozenDictionary in .NET 8+
 
@@ -26,7 +27,7 @@ public partial class ProductType
 
 ### Custom Equality Comparers and the Span-Based Lookup
 
-The span-based lookup uses the alternate lookup of `FrozenDictionary`. That alternate lookup exists only if the key equality comparer implements `IAlternateEqualityComparer<ReadOnlySpan<char>, string>`. `StringComparer.OrdinalIgnoreCase`, which this library uses as the default comparer for string keys, implements it, and so does every comparer returned by the predefined `ComparerAccessors`. For these comparers the span-based lookup allocates nothing.
+The span-based lookup uses the alternate lookup of `FrozenDictionary`. That alternate lookup exists only if the key equality comparer implements `IAlternateEqualityComparer<ReadOnlySpan<char>, string>`. `StringComparer.OrdinalIgnoreCase`, which this library uses as the default comparer for string keys, implements it, and so does every comparer that the predefined `ComparerAccessors` provide for `string`. For these comparers the span-based lookup allocates nothing.
 
 If you configure `[KeyMemberEqualityComparer<...>]` with a hand-written `IEqualityComparer<string>` that does not implement `IAlternateEqualityComparer<ReadOnlySpan<char>, string>`, then the generated code falls back to the string-based lookup and converts the span to a string on every call. The Smart Enum stays fully usable, but `Get(ReadOnlySpan<char>)`, `TryGet(ReadOnlySpan<char>)` and the span-based JSON deserialization path allocate one string per lookup.
 
