@@ -5,6 +5,7 @@ Discriminated unions are highly customizable. This page covers all customization
     * [Default string comparison](#default-string-comparison)
     * [Skip implementation of ToString](#skip-implementation-of-tostring)
     * [Constructor access modifier](#constructor-access-modifier)
+    * [Value property access modifier](#value-property-access-modifier)
     * [Customizing conversion operators](#customizing-conversion-operators)
     * [Normalizing member values](#normalizing-member-values)
     * [Definition of nullable reference types](#definition-of-nullable-reference-types)
@@ -78,6 +79,19 @@ Available values for `UnionConstructorAccessModifier`:
 - `Private` -- constructor is private (useful when providing custom factory methods)
 - `Internal` -- constructor is internal (accessible within the same assembly)
 - `Public` -- constructor is public (the default)
+
+### Value property access modifier
+
+An ad-hoc union generates a `Value` property that returns the currently held member value (typed as `object`, or as the base type when you set a [typed single backing field](#typed-single-backing-field)). By default this property is `public`. Use `ValueMemberAccessModifier` to change its accessibility, for example to hide the raw value from consumers and expose the members only through `IsText`/`AsText`, `Switch`, and `Map`:
+
+```csharp
+[Union<string, int>(ValueMemberAccessModifier = AccessModifier.Private)]
+public partial class TextOrNumber;
+```
+
+The property is only hidden from outside callers. The generated code still reads `Value` internally, for example in the runtime metadata used by serializers and in the default callback of `SwitchPartially`/`MapPartially`. Serialization therefore keeps working even when `Value` is not public, because the serializers use that internal metadata rather than the property itself.
+
+`AccessModifier` supports `Private`, `Protected`, `Internal`, `Public`, `PrivateProtected`, and `ProtectedInternal`.
 
 ### Customizing conversion operators
 
