@@ -401,6 +401,83 @@ While reference types can also be marked as stateless, **using `readonly struct`
 - Equality comparison for stateless types is based solely on discriminator matching
 - Structs used as stateless types are typically empty `readonly struct` types
 
+### Treating the default value as the first member
+
+By default, an ad hoc union struct treats its `default` value as invalid: the analyzer reports `TTRESG047` on `default(TUnion)` and `new TUnion()`, and the generated `Value` property, `Switch`, `Map`, and `ToString` throw at runtime because no member has been assigned. Set `DefaultValueHandling = UnionDefaultValueHandling.MapToFirstMember` to change this. With this setting, `default(TUnion)` represents the first member (T1), and the value is fully functional.
+
+This is the classic `MaybeOf<T>` (or `Option<T>`) shape: the first member is a stateless "Null" marker, and `default` is a valid, usable "no value" state.
+
+```csharp
+public readonly record struct Null;  // Stateless marker: presence of this type IS the "no value" state
+
+[Union<Null, int>(
+    T1IsStateless = true,
+    DefaultValueHandling = UnionDefaultValueHandling.MapToFirstMember)]
+public partial struct MaybeInt;
+
+// 'default' and 'new()' are valid and represent the first member (Null)
+MaybeInt none = default;
+Console.WriteLine(none.IsNull);   // True
+Console.WriteLine(none.IsInt32);  // False
+Console.WriteLine(none.Value);    // new Null() — does not throw
+
+MaybeInt some = 42;
+Console.WriteLine(some.IsInt32);  // True
+Console.WriteLine(some.AsInt32);  // 42
+
+// 'default' equals a constructed first member, and their hash codes match
+MaybeInt constructed = new Null();
+Console.WriteLine(none == constructed);                        // True
+Console.WriteLine(none.GetHashCode() == constructed.GetHashCode()); // True
+```
+
+The same works for generic unions via `TypeParamRef1`:
+
+```csharp
+[Union<Null, TypeParamRef1>(
+    T1IsStateless = true,
+    DefaultValueHandling = UnionDefaultValueHandling.MapToFirstMember)]
+public partial struct MaybeOf<T>;
+
+MaybeOf<string> none = default;      // Represents the Null state
+MaybeOf<string> some = "hello";
+```
+
+**Constraints:**
+
+- The union must be a `struct`. On a reference type the default value is `null` (handled by nullability), so the setting has no effect. A class union with `MapToFirstMember` reports `TTRESG081`.
+- The first member (T1) must be stateless (`T1IsStateless = true`), because the default value carries no state. A non-stateless T1 reports `TTRESG082`.
+- Only T1 can act as the default state. If a different member should represent "no value," reorder the type parameters so that member becomes T1.
+
+**No named accessor is generated.** The generator emits `IsNull`, `AsNull`, and the `Switch`/`Map` arms for the first member, but it does not add a convenience factory like a static `MaybeInt.Null` property. If you want a named entry point, hand-write it in the partial part:
+
+```csharp
+[Union<Null, int>(
+    T1IsStateless = true,
+    DefaultValueHandling = UnionDefaultValueHandling.MapToFirstMember)]
+public partial struct MaybeInt
+{
+    public static MaybeInt None => default;  // Your own named accessor for the default state
+}
+```
+
+**Keep banning the `default` keyword while the default state stays valid.** With `MapToFirstMember` the generator no longer emits `IDisallowDefaultValue`, so `TTRESG047` no longer fires on `default(TUnion)`. If you still want authors to construct the union through a named accessor instead of writing `default` or `new()` directly — while the default value remains a valid first member at runtime — implement `IDisallowDefaultValue` manually:
+
+```csharp
+[Union<Null, int>(
+    T1IsStateless = true,
+    DefaultValueHandling = UnionDefaultValueHandling.MapToFirstMember)]
+public partial struct MaybeInt : IDisallowDefaultValue
+{
+    public static MaybeInt None => default;
+}
+
+MaybeInt none = default;      // TTRESG047: reported by the analyzer
+MaybeInt ok = MaybeInt.None;  // Allowed
+```
+
+The manual interface only drives the analyzer's `default`/`new()` check. The runtime value produced by `default(TUnion)` stays a valid first member, so any instance that does slip through (for example an uninitialized array element) still behaves as T1 rather than throwing.
+
 ### Pattern matching with partial coverage
 
 Enable partial matching with `SwitchPartially` and `MapPartially`:
@@ -834,3 +911,4 @@ Several attribute settings have cascading effects on other settings:
 | `TXIsStateless = true`      | Automatically sets `TXIsNullableReferenceType = true` for reference types (since `default(T)` for reference types is `null`)          |
 | `ConstructorAccessModifier` | Also applies to the generated factory methods — e.g. `Private` makes both constructors and factory methods private. It does **not** apply to conversion operators, because C# requires them to be `public`. To also prevent creation via implicit/explicit casts, additionally set `ConversionFromValue = ConversionOperatorsGeneration.None` |
 | `FactoryMethodGeneration`   | `None` suppresses all factory methods — including for type parameters and duplicates. `Always` generates for all members even without triggers. `Default` auto-detects based on trigger conditions and generates for all members when any trigger is present |
+| `DefaultValueHandling`      | `MapToFirstMember` makes `default(TUnion)` represent the first member (T1) instead of an invalid state. Requires a struct union (`TTRESG081`) with a stateless T1 (`TTRESG082`). The generator drops the `IDisallowDefaultValue` interface and the uninitialized-state throw branches, so `TTRESG047` no longer fires on `default`. See [Treating the default value as the first member](#treating-the-default-value-as-the-first-member) |
