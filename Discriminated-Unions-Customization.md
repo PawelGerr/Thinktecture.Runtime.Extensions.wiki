@@ -6,6 +6,7 @@ Discriminated unions are highly customizable. This page covers all customization
     * [Skip implementation of ToString](#skip-implementation-of-tostring)
     * [Constructor access modifier](#constructor-access-modifier)
     * [Value property access modifier](#value-property-access-modifier)
+    * [Value property name](#value-property-name)
     * [Customizing conversion operators](#customizing-conversion-operators)
     * [Normalizing member values](#normalizing-member-values)
     * [Definition of nullable reference types](#definition-of-nullable-reference-types)
@@ -92,6 +93,23 @@ public partial class TextOrNumber;
 The property is only hidden from outside callers. The generated code still reads `Value` internally, for example in the runtime metadata used by serializers and in the default callback of `SwitchPartially`/`MapPartially`. Serialization therefore keeps working even when `Value` is not public, because the serializers use that internal metadata rather than the property itself.
 
 `AccessModifier` supports `Private`, `Protected`, `Internal`, `Public`, `PrivateProtected`, and `ProtectedInternal`.
+
+### Value property name
+
+By default the generated raw-value property is named `Value`. Use `ValueMemberName` to rename it. This frees the `Value` identifier so you can hand-write your own `Value` property, possibly of a different type, in the partial part of the union:
+
+```csharp
+[Union<string, int>(ValueMemberName = "RawValue")]
+public partial class TextOrNumber
+{
+   // Your own Value property, exposing a different type than the raw object value.
+   public string Value => RawValue?.ToString() ?? string.Empty;
+}
+```
+
+The generator now emits the raw accessor as `RawValue` instead of `Value`, so the two properties no longer collide. All generated internal references follow the rename: the runtime metadata used by serializers and the default callback of `SwitchPartially`/`MapPartially` read `RawValue`. Serialization therefore keeps working, because the serializers use that metadata rather than a fixed property name.
+
+The name is emitted as-is. An invalid identifier or a name that collides with another member surfaces as a normal C# compiler error in your build, which is the same behavior as `KeyMemberName`.
 
 ### Customizing conversion operators
 
