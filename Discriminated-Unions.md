@@ -251,7 +251,7 @@ SingleOrMany<int> many = new List<int> { 1, 2, 3 };        // implicit conversio
 
 #### What is generated for type parameter members
 
-For union members that are type parameters, the source generator produces **constructors and factory methods** instead of conversion operators. C# does not allow user-defined implicit or explicit conversion operators involving type parameters.
+For union members that are type parameters, the source generator produces **constructors and factory methods** instead of conversion operators. C# allows the declaration of such operators, but their behavior depends on the actual type argument: for specific instantiations the conversion becomes ambiguous or is silently not applied. The generator therefore does not create them. If you control the instantiations of your union, you can declare the operator yourself; see [Conversion operators for type parameter members](Discriminated-Unions-Customization#conversion-operators-for-type-parameter-members).
 
 When any member triggers factory method generation (type parameter, interface, `System.Object`, or duplicate type), factory methods are generated for **all** members — not just the triggering ones. Constructors and conversion operators are still generated for eligible members as usual.
 

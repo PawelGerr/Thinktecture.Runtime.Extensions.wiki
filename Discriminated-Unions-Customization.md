@@ -125,7 +125,7 @@ The `ConversionOperatorsGeneration` enum has the following values:
 - `Implicit` -- implicit cast operators are generated
 - `Explicit` -- explicit cast operators are generated
 
-> **Note:** C# does not allow user-defined conversion operators from `object` or interface types. If a member type is `object` or an interface, no conversion operator is generated regardless of these settings — use the constructor instead.
+> **Note:** C# does not allow user-defined conversion operators from `object` or interface types. If a member type is `object` or an interface, no conversion operator is generated regardless of these settings — use the constructor instead. Conversion operators are also not generated for type parameter members and duplicate member types; for type parameters see [Conversion operators for type parameter members](#conversion-operators-for-type-parameter-members).
 
 Disable all inbound conversions:
 
@@ -149,6 +149,31 @@ public partial class TextOrNumberExtended
         AdditionalProperty = additionalProperty;
     }
 }
+```
+
+### Conversion operators for type parameter members
+
+For members that are type parameters of a [generic union](Discriminated-Unions#generic-ad-hoc-unions) (`TypeParamRef1`–`TypeParamRef5`), the source generator creates factory methods instead of conversion operators. C# allows the declaration of such operators, but their behavior depends on the actual type argument, which is unknown at generation time:
+
+- If the type parameter is instantiated with the type of another member (for example `Result<string>` for `[Union<TypeParamRef1, string>]`), every use of the conversion fails with `CS0457` (ambiguous user-defined conversion). The type itself stays valid, and the factory methods keep working; only the conversion becomes unusable.
+- If the type parameter is instantiated with an interface, the conversion from a variable typed as that interface fails with `CS0029`, as if the operator did not exist, because C# never applies a user-defined conversion whose source or target type is an interface. A conversion from a concrete class that implements the interface still works.
+- If the type parameter is instantiated with `object`, the conversion from the union to `object` bypasses the operator: `(object)union` returns the boxed union instead of the member value. In addition, an assignment like `Result<object> r = "text"` picks the operator with the most specific parameter type, so the value lands in the `string` member, not in the `T` member.
+
+Because these problems appear only for specific instantiations, the generator does not create the operators. If you control the instantiations of your union and none of them run into the cases above, you can declare the operator yourself in the partial type. Delegate to the generated factory method so that null checks and [normalization](#normalizing-member-values) are applied:
+
+```csharp
+[Union<TypeParamRef1, string>]
+public partial struct Result<T>
+{
+    public static implicit operator Result<T>(T value)
+    {
+        return CreateT(value);
+    }
+}
+
+// Usage
+Result<int> success = 42;               // hand-written operator
+Result<int> error = "Something failed"; // generated operator for the concrete member
 ```
 
 ### Normalizing member values
@@ -526,7 +551,7 @@ public partial class TextOrNumber;
 
 The source generator creates factory methods (`Create{MemberName}`) for ad-hoc union members under certain conditions. By default, factory methods are generated for **all** members whenever any member triggers their generation. The trigger conditions are:
 
-- A member is a **type parameter** (C# does not allow conversion operators for type parameters)
+- A member is a **type parameter** (no conversion operators are generated for type parameters; see [Conversion operators for type parameter members](#conversion-operators-for-type-parameter-members))
 - A member is an **interface** type
 - A member is `System.Object`
 - Two or more members share the **same type** (duplicate)
@@ -574,7 +599,7 @@ Result<int> success = new Result<int>(42); // constructor
 Result<int> error = "Something failed";     // implicit conversion for string
 ```
 
-> **Note:** When using `FactoryMethodGeneration.None` with type parameter or duplicate members, you are responsible for providing your own creation methods if needed, since conversion operators cannot be generated for those members.
+> **Note:** When using `FactoryMethodGeneration.None` with type parameter or duplicate members, you are responsible for providing your own creation methods if needed, because the generator does not create conversion operators for those members.
 
 Factory methods for **stateless** members (marked with `TXIsStateless = true`) are parameterless:
 
