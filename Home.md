@@ -36,7 +36,7 @@ This library uses [Roslyn Source Generators](https://docs.microsoft.com/en-us/do
 * [Serilog Integration](Serilog) -- Serilog destructuring for Smart Enums, Value Objects, and ad-hoc unions
 * [Analyzer Diagnostics](Analyzer-Diagnostics) -- Reference for all `TTRESG` diagnostic rules
 * [Source Generator Configuration](Source-Generator-Configuration) -- MSBuild properties for controlling generator behavior
-* [AI Coding Assistants](AI-Coding-Assistants) -- the bundled agent skill (`npx skills`) and Context7 (MCP) support for Claude Code, Cursor, and other AI coding agents
+* [AI Coding Assistants](AI-Coding-Assistants) -- the agent skill (`npx skills` or Claude Code plugin) and Context7 (MCP) support for Claude Code, Cursor, and other AI coding agents
 
 ## Convenience Methods and Classes
 
