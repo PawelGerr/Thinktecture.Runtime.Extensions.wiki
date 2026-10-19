@@ -20,7 +20,7 @@ Structured logging with Serilog is improved by teaching Serilog how to destructu
 dotnet add package Thinktecture.Runtime.Extensions.Serilog
 ```
 
-Requires Serilog `>= 4.0.0`.
+Requires Serilog `>= 4.0.2`.
 
 ## Setup
 
