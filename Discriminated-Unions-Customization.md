@@ -676,7 +676,7 @@ public partial class ApiResponse
     }
 
     // Classes can be used for intermediate nesting
-    // Note: This class can optionally have [Union] attribute or be abstract
+    // Note: This class can optionally have [Union] attribute, or be abstract or closed (C# 15)
     public class Error : ApiResponse
     {
         private Error() { } // Private constructor required for non-sealed classes

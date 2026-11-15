@@ -12,6 +12,7 @@ Discriminated unions are a powerful feature that allows a type to hold a value t
 * [Regular unions](#regular-unions)
     * [Basic implementation](#basic-implementation)
     * [Domain-specific behavior with abstract methods](#domain-specific-behavior-with-abstract-methods)
+    * [Closed hierarchies (C# 15)](#closed-hierarchies-c-15)
     * [Name conflict with the `UnionAttribute` of .NET 11](#name-conflict-with-the-unionattribute-of-net-11)
 * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
     * [Performance: Avoiding Closures with Static Lambdas](#performance-avoiding-closures-with-static-lambdas)
@@ -393,6 +394,69 @@ public bool TryCancelOrder(Order order)
 
 > **Serialization and persistence:** Regular unions are polymorphic types. For JSON, apply `[JsonDerivedType]` attributes to the base class so System.Text.Json includes a `$type` discriminator. For EF Core, use the standard TPH or TPT inheritance mapping. See [Framework Integration](Discriminated-Unions-Framework-Integration) for configuration details (including a [complete EF Core example](Discriminated-Unions-Framework-Integration#entity-framework-core-1)) and the [Partially Known Date](#partially-known-date) use case below.
 
+### Closed hierarchies (C# 15)
+
+C# 15 adds the modifier `closed` for classes and records. A closed type is implicitly abstract, and the compiler knows all its direct subtypes. The base type of a regular union can be declared `closed`:
+
+```csharp
+[Union]
+public closed partial record AnimalRecord
+{
+   public sealed record Dog(string Name) : AnimalRecord;
+
+   public sealed record Cat(string Name) : AnimalRecord;
+}
+
+AnimalRecord animal = new AnimalRecord.Dog("Rover");
+
+// The generated Switch/Map methods are available for a closed union as well
+animal.Switch(
+    dog: d => Console.WriteLine($"Dog: {d.Name}"),
+    cat: c => Console.WriteLine($"Cat: {c.Name}")
+);
+
+// A switch expression needs no discard arm, because the compiler knows that Dog and Cat are the only cases
+var description = animal switch
+{
+    AnimalRecord.Dog d => $"Dog: {d.Name}",
+    AnimalRecord.Cat c => $"Cat: {c.Name}"
+};
+
+Console.WriteLine(description);
+```
+
+**Requirements:**
+
+- C# 15 and .NET 11. The compiler needs the type `System.Runtime.CompilerServices.IsClosedTypeAttribute`, which .NET 11 contains. A project with an older target framework gets error CS0656, unless the project declares this attribute itself.
+- `closed` is optional. A regular union without `closed` needs neither C# 15 nor .NET 11.
+
+**Rules:**
+
+- Write either `closed` or `abstract` on the base type. Both together are error CS9384.
+- `closed` on one partial declaration of the type is enough.
+- The source generator does not add `closed`. You opt in by writing it.
+- All other rules for regular unions apply to a closed union as well: the cases are nested types, a derived record is sealed, and a derived class is sealed or has private constructors only.
+
+**`Switch`/`Map` or a switch expression:**
+
+`Switch` and `Map` stay the recommended default, also for a closed union. A missing handler is a compile error in every project and with every C# version, and the call looks the same as for Smart Enums and ad hoc unions.
+
+A switch expression is a valid alternative for a closed union. It offers patterns and `when` clauses, and it needs no delegates. Consider these limits:
+
+- A missing case is only warning CS8509. To turn it into an error, add `<WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>` to the project file.
+- The compiler checks switch **expressions** only. A `switch` **statement** with a missing `case` compiles without a diagnostic.
+- Do not add a discard arm (`_ => ...`). With a discard arm, the compiler reports no missing case, also when a case is added later.
+- A nullable input (`AnimalRecord?`) needs an arm for `null` (warning CS8655).
+
+**Nested unions:**
+
+In a nested hierarchy with a `closed` base type `ApiResponse`, such as `ApiResponse > Failure > NotFound | Unauthorized` (see [Nesting unions](Discriminated-Unions-Customization#nesting-unions)), the intermediate type `Failure` decides what a switch expression over `ApiResponse` must contain:
+
+- `Failure` is `closed`: the switch expression can list `NotFound` and `Unauthorized`, or `Failure` as a whole.
+- `Failure` is not `closed`: the switch expression needs an arm for `Failure`. Arms for `NotFound` and `Unauthorized` alone give warning CS8509.
+
+A record cannot be an intermediate type, also when it is `closed` (TTRESG055).
+
 ### Name conflict with the `UnionAttribute` of .NET 11
 
 .NET 11 adds the attribute `System.Runtime.CompilerServices.UnionAttribute` for the native unions of C# 15. When a project targets .NET 11 and a file imports both `Thinktecture` and `System.Runtime.CompilerServices`, the compiler cannot decide which attribute `[Union]` means and reports error CS0104. The error depends on the target framework, not on the language version, so it also appears with `LangVersion` 14.
@@ -418,7 +482,7 @@ public abstract partial record OrderState
 
 ## Pattern Matching with Switch/Map
 
-C#'s native `switch` expression doesn't enforce exhaustive handling of all union cases. Without a default case, the compiler may warn that not all paths return a value — but adding `_ => ...` to silence the warning hides bugs when new types are added later:
+For an ad hoc union and for a regular union without a `closed` base type, the native `switch` expression of C# does not enforce exhaustive handling of all union cases. Without a default case, the compiler may warn that not all paths return a value — but adding `_ => ...` to silence the warning hides bugs when new types are added later:
 
 ```csharp
 // Native switch — no compile-time safety when new cases are added
@@ -431,6 +495,8 @@ return textOrNumber switch
 ```
 
 The generated `Switch` and `Map` methods solve this. They require a handler for every case in the union, so adding a new type produces a **compile-time error** at every call site that hasn't been updated.
+
+A regular union with a `closed` base type (C# 15) is the exception: the compiler checks a `switch` expression over it. `Switch` and `Map` stay the recommended default for such a union as well. See [Closed hierarchies (C# 15)](#closed-hierarchies-c-15) for the differences.
 
 **Key Advantages:**
 
