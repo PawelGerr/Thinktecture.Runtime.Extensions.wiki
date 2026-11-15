@@ -17,6 +17,10 @@ Discriminated unions are a powerful feature that allows a type to hold a value t
 * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
     * [Performance: Avoiding Closures with Static Lambdas](#performance-avoiding-closures-with-static-lambdas)
     * [Troubleshooting: Return Type Inference in Switch](#troubleshooting-return-type-inference-in-switch)
+* [C# 15 unions and Thinktecture unions](#c-15-unions-and-thinktecture-unions)
+    * [Choosing between a C# union and an ad hoc union](#choosing-between-a-c-union-and-an-ad-hoc-union)
+    * [Using an ad hoc union as a C# union](#using-an-ad-hoc-union-as-a-c-union)
+    * [Thinktecture types and union declarations](#thinktecture-types-and-union-declarations)
 * [Further Topics](#further-topics)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [API Response Handling in Controllers](#api-response-handling-in-controllers)
@@ -87,6 +91,8 @@ The library provides two flavors of unions:
 
 - **Ad hoc unions**: Combine types that share no common base class into a single union type. Use these when the member types (generics) are unrelated and already exist independently (e.g., `string`, `int`, `List<ValidationError>`).
 - **Regular unions**: Model a type hierarchy where all cases derive from a common abstract base. Use these when the cases are conceptually related and benefit from shared behavior or properties.
+
+C# 15 adds its own `union` declaration. See [C# 15 unions and Thinktecture unions](#c-15-unions-and-thinktecture-unions) for the differences and for the combination of both.
 
 > **Requirements (Ad hoc Unions)**
 > - The type must be declared as `partial`
@@ -504,21 +510,25 @@ Alternatively, replace `[Union]` with `[RegularUnion]` by hand.
 
 ## Pattern Matching with Switch/Map
 
-For an ad hoc union and for a regular union without a `closed` base type, the native `switch` expression of C# does not enforce exhaustive handling of all union cases. Without a default case, the compiler may warn that not all paths return a value — but adding `_ => ...` to silence the warning hides bugs when new types are added later:
+For a regular union without a `closed` base type, the native `switch` expression of C# does not enforce exhaustive handling of all union cases. Without a default case, the compiler warns that the `switch` is not complete. However, a discard arm `_ => ...` that silences the warning hides bugs when new cases are added later:
 
 ```csharp
-// Native switch — no compile-time safety when new cases are added
-return textOrNumber switch
+// Native switch: no compile-time safety when new cases are added
+return animal switch
 {
-    string s => $"Text: {s}",
-    int i => $"Number: {i}",
-    _ => "Unknown" // Hides unhandled cases — if a new type is added, this silently catches it
+    Animal.Dog dog => $"Dog: {dog.Name}",
+    Animal.Cat cat => $"Cat: {cat.Name}",
+    _ => "Unknown" // Hides unhandled cases: when a new case is added, this arm catches it silently
 };
 ```
+
+For an ad hoc union, a native `switch` over the member types does not compile (error CS8121), because a pattern tests the union instance and not its value.
 
 The generated `Switch` and `Map` methods solve this. They require a handler for every case in the union, so adding a new type produces a **compile-time error** at every call site that hasn't been updated.
 
 A regular union with a `closed` base type (C# 15) is the exception: the compiler checks a `switch` expression over it. `Switch` and `Map` stay the recommended default for such a union as well. See [Closed hierarchies (C# 15)](#closed-hierarchies-c-15) for the differences.
+
+An ad hoc union with the union attribute of C# 15 is the second exception: the compiler treats it as a C# union and checks a `switch` expression over its member types. See [Using an ad hoc union as a C# union](#using-an-ad-hoc-union-as-a-c-union).
 
 **Key Advantages:**
 
@@ -627,6 +637,207 @@ IReadOnlyList<int> result = union.Switch<IReadOnlyList<int>>(
 ```
 
 > **Non-exhaustive overloads for regular unions:** For nested union hierarchies, you can generate `SwitchPartially`/`MapPartially` overloads that handle intermediate union types as a single case using `[UnionSwitchMapOverload]`. See [Customization](Discriminated-Unions-Customization#generating-non-exhaustive-switchmap-overloads) for details.
+
+## C# 15 unions and Thinktecture unions
+
+C# 15 and .NET 11 add two language features for the same problem: the `union` declaration (`public union Pet(Cat, Dog);`) and the modifier `closed` for class hierarchies. The unions of this library stay supported on every target framework. This section describes how the features relate to each other.
+
+- A C# `union` declaration and an ad hoc union both combine existing types. See [Choosing between a C# union and an ad hoc union](#choosing-between-a-c-union-and-an-ad-hoc-union).
+- An ad hoc union can be a C# union as well. See [Using an ad hoc union as a C# union](#using-an-ad-hoc-union-as-a-c-union).
+- A regular union can have a `closed` base type. See [Closed hierarchies (C# 15)](#closed-hierarchies-c-15).
+
+### Choosing between a C# union and an ad hoc union
+
+| Topic | C# `union` declaration | Ad hoc union |
+|---|---|---|
+| Platform | C# 15 and .NET 11 | Every supported target framework and C# version |
+| Number of case types | Not limited | 2 to 5 |
+| Storage | Always a struct with one `object?` field. A value type is always boxed. | Class, struct or `ref struct`. Typed fields, so a value type is not boxed (unless `UseSingleBackingField` is set). |
+| Same type twice, stateless members | Not possible (a duplicate case type is error CS0111) | Supported |
+| `==`, `IEquatable<T>`, `ToString` | No `==` (CS0019). `ToString` returns the type name. | Generated |
+| `default` | Valid and holds `null`. A `switch` expression without a `null` arm throws `SwitchExpressionException` for it. | Compile error TTRESG047 and an exception at run time, or `DefaultValueHandling = MapToFirstMember` |
+| Access to a case | Patterns only. There is no conversion back to a case type. | `IsX`/`AsX` properties and explicit conversion operators |
+| Exhaustive matching | `switch` expression, checked by the compiler (warning CS8509) | `Switch`/`Map`. A missing handler is a compile error. |
+| System.Text.Json | Built in on .NET 11. The JSON contains the case value without a discriminator, and an ambiguous shape throws `JsonException`. | [Object factory](Discriminated-Unions-Framework-Integration#ad-hoc-union-framework-integration) |
+| Newtonsoft.Json, MessagePack | Not supported | Object factory |
+| Entity Framework Core | EF Core 11 rejects a property of a union type that has no value converter | Object factory with the value converter of this library (EF Core 8 to 10) |
+| ASP.NET Core model binding | Request body only | Object factory. Route and query values are supported as well. |
+
+Rule of thumb:
+
+- Use a C# `union` declaration when the case types are reference types, the project targets .NET 11, and pattern matching and System.Text.Json are all you need.
+- Use an ad hoc union when you need value types without boxing, equality, protection against `default`, the same type twice, stateless members, an older target framework, or one of the framework integrations.
+- Use an ad hoc union with the union attribute of C# when you need an ad hoc union for the reasons above and also want C# patterns on it, and you accept the costs that the next section lists.
+
+### Using an ad hoc union as a C# union
+
+The generated code of an ad hoc union has the members that the C# compiler requires of a union type: one public constructor per member type and a public property `Value` of type `object`. Add the attribute `System.Runtime.CompilerServices.UnionAttribute`, and the compiler treats the type as a union:
+
+```csharp
+[Union<string, int>]
+[System.Runtime.CompilerServices.Union]
+public partial struct TextOrNumber;
+
+TextOrNumber textOrNumber = 42;
+
+// The compiler checks that the switch expression handles every member type
+var description = textOrNumber switch
+{
+    string text => $"Text: {text}",
+    int number => $"Number: {number}"
+};
+
+Console.WriteLine(description); // Number: 42
+
+if (textOrNumber is int value)
+    Console.WriteLine(value + 1); // 43
+```
+
+Write the attribute with its namespace. The short form `[Union]` conflicts with the attribute `[Union]` of this library (see [`[RegularUnion]` and `[Union]`](#regularunion-and-union)).
+
+All generated members stay available: `Switch`/`Map`, `IsX`/`AsX`, the equality members, the conversion operators and the object factory integration. The source generator does not add the attribute. You opt in by writing it.
+
+**Requirements:**
+
+- C# 15 and .NET 11. .NET 11 contains the attribute type. A project with an older target framework must declare the type `System.Runtime.CompilerServices.UnionAttribute` itself.
+- Every project that writes a pattern on the union must compile as C# 15. With an older language version, `is null` and `is not null` on such a union are error CS9327. `union is { }` and `union == null` compile with every language version.
+- Version 10.7.0 or later of this library. The analyzer rule [TTRESG085](Analyzer-Diagnostics#discriminated-union) exists since that version. With an older version, the `==` operator and `Equals` of a class union with the attribute give wrong results when a member holds `null`.
+- Default settings for the constructors and for the `Value` property. See [Unsupported configurations (TTRESG085)](#unsupported-configurations-ttresg085).
+- Prefer a struct. A C# `union` declaration is always a struct, and the caveats about `null` below concern classes.
+
+**Decision rule:** `Switch` and `Map` stay the recommended default, also for a union with the attribute. A missing handler is a compile error in every project and with every C# version, and `Switch`/`Map` do not box. A `switch` expression is a valid alternative when you need patterns or `when` clauses. Consider these limits:
+
+- A missing case is only warning CS8509. Turn it into an error with `<WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>` in the project file.
+- Only a `switch` expression is checked. The compiler does not check a `switch` statement.
+- Do not add a discard arm (`_ => ...`), because it hides a member type that is added later.
+- A pattern reads the `Value` property. Therefore a value type member is boxed on every match: 100,000 matches of an `int` member allocate 2.4 MB, and the same calls of `Switch` allocate nothing.
+- A union with a nullable member needs a `null` arm (warning CS8655). This applies to a nullable reference type and to a nullable value type such as `int?`. The `null` arm cannot tell which member holds `null`.
+- The default value of a struct union is invalid. Do not use a pattern on it. Today a pattern that reads the content throws `InvalidOperationException`; this behavior can change in a later version. TTRESG047 still reports `default(TextOrNumber)` at compile time.
+
+Adding the attribute to a public union, or removing it, changes the meaning of patterns in the code that uses the union. Treat it as a breaking change of a library.
+
+#### Pattern semantics
+
+Without the attribute, a pattern tests the union instance. With the attribute, most patterns test the content, which is the value of the current member.
+
+| Pattern | Without the attribute | With the attribute |
+|---|---|---|
+| `union is int`, `union is Cat { Name: "Tom" }` | Never matches a member type. `is` gives warning CS0184, and an arm of a `switch` gives error CS8121. | Tests the content |
+| `union is null`, `union is not null` (class) | Tests the reference | Tests the content. `is null` is also `true` when the current member holds `null`. |
+| `union is null` (struct) | Error CS0037 | Tests the content |
+| `union is object` | `true` for every instance | `false` when the content is `null` |
+| `union is { }`, `union is var x` | Tests the union instance | Tests the union instance |
+| `object o = union; o is int` | `false` | `false`. A boxed union matches only its own type. |
+
+Consequences for a class union:
+
+- An existing check `union is null` changes its result when a member can hold `null`. To test the reference, write `union is { }`, `union == null` or `(object?)union is null`.
+- The generated `==` operator and `Equals` test the reference, with and without the attribute.
+- A class union with the attribute that is a member of another ad hoc union or of a complex value object can compare as equal to another instance when both hold `null` in different members. Use a struct union in that position.
+
+#### Matching by type and matching by member
+
+A C# pattern uses the runtime type of the value. `Switch` and `Map` use the member that the union was created with. The two differ when one member type is convertible to another member type: an interface and a type that implements it, `object`, a base class and a derived class, or a generic union whose type argument equals another member type.
+
+```csharp
+// int implements IFormattable
+[Union<IFormattable, int>]
+[System.Runtime.CompilerServices.Union]
+public partial class FormattableOrNumber;
+
+var union = FormattableOrNumber.CreateIFormattable(5);
+
+var bySwitch = union.Switch(iFormattable: _ => "formattable", int32: _ => "number");
+
+var byPattern = union switch
+{
+    int => "number",
+    IFormattable => "formattable"
+};
+
+Console.WriteLine(bySwitch);  // formattable
+Console.WriteLine(byPattern); // number
+```
+
+Use the attribute for unions whose member types do not convert to each other.
+
+#### Conversions
+
+For a union type, the compiler adds an implicit conversion from every member type that has a public constructor. This conversion exists also when `ConversionFromValue` is `None` or `Explicit`, and also for an interface member and a type parameter member, for which the library generates no conversion operator. The conversion calls the constructor, so the `Normalize` methods run as usual.
+
+When a value converts to two member types, the conversion is ambiguous at the place of use (error CS0457). Examples: a class that implements both interfaces of `[Union<IFirst, ISecond>]`, or `Result<int, int>` for `[Union<TypeParamRef1, TypeParamRef2>]`. Use the constructor or the factory method there.
+
+#### Unsupported configurations (TTRESG085)
+
+The analyzer reports error TTRESG085 at the attribute when the configuration of the ad hoc union does not fit a C# union.
+
+| Configuration | Problem | Fix |
+|---|---|---|
+| `ConstructorAccessModifier` is not `Public` | A C# union needs public constructors (compiler error CS9385) | Use public constructors |
+| `ValueMemberName` is not `Value` | A C# union needs a public property `Value` of type `object` (compiler error CS9386) | Keep the name `Value` |
+| `ValueMemberAccessModifier` is not `Public` | Same as above | Keep the property public |
+| `SingleBackingFieldType` is set | The property `Value` then has the configured type instead of `object` (compiler error CS9386) | Remove `SingleBackingFieldType` |
+| A member type occurs more than once | A duplicated member type has no public constructor. It is not a case type of the C# union, so a `switch` expression over the other member types counts as complete and throws `SwitchExpressionException` for it. | Use distinct member types |
+| A stateless member is a reference type (`TXIsStateless = true`) | Its value is always `null`. The pattern for its type never matches, and `is null` matches instead. | Use a struct as the stateless member type |
+
+In all these cases you can also remove the attribute.
+
+Two cases are not reported, because you write the required members yourself:
+
+- The union implements a public nested interface `IUnionMembers` (the union member provider of C#). The compiler then takes the creation methods and `Value` from that interface. The rule for stateless reference types still applies. The case is no TTRESG085, but it is warning TTRESG112 (see [Configurations with different semantics (TTRESG112)](#configurations-with-different-semantics-ttresg112)).
+- `ValueMemberName` renames the generated property, and you declare a property `Value` yourself, for example `public object? Value => Raw;`.
+
+A stateless member type that contains `TypeParamRef1` to `TypeParamRef5` is not checked.
+
+The attribute is supported only on ad hoc unions. On a regular union, a Smart Enum or a Value Object it is error TTRESG085 as well. For a regular union use a [`closed`](#closed-hierarchies-c-15) base type.
+
+#### Configurations with different semantics (TTRESG112)
+
+Some configurations compile with the attribute, but the C# compiler treats the union differently from its generated members. For these configurations the source generator reports warning TTRESG112 at the name of the type. The message lists every such configuration of the type.
+
+| Configuration | What the C# compiler does | Fix |
+|---|---|---|
+| `ConversionFromValue` is `None` or `Explicit` | The compiler adds an implicit conversion from every member type, so the setting has no effect | Remove the setting |
+| A public constructor of your own with one parameter that is passed by value, with `in`, or as `params` | The parameter type becomes a case type of the C# union. A `switch` expression over the member types gives warning CS8509 for it. | Add a second parameter, make the constructor `internal`, or use a static factory method |
+| A public instance property `HasValue` of type `bool`, declared or inherited | The compiler reads your property instead of the content, for example for `is null` | Rename the property |
+| A public instance method `bool TryGetValue(out T value)` that is not generic, declared or inherited | The compiler calls your method for patterns | Rename the method |
+| The union implements its public nested interface `IUnionMembers` | The compiler takes the members of the C# union from this interface | Remove the interface |
+| A stateless member of type `Nullable<T>`, for example `int?` | Its value is always `null` | Use a struct that is not `Nullable<T>` as the stateless member type |
+| A stateless member that is a type parameter without a `struct` or `class` constraint | Its value is `null` for a reference type argument | Add a `struct` constraint, or make the member stateful |
+
+With a union member provider, TTRESG112 lists only the provider and the stateless members, because the compiler takes all other members from the provider.
+
+In all these cases you can also remove the attribute. When you want the behavior of the C# union, for example with your own `HasValue` property, suppress TTRESG112 on purpose: with `#pragma warning disable TTRESG112`, with `<NoWarn>` in the project file, or with an `.editorconfig` entry. The warning is reported at the name of the type in the declaration that carries the ad hoc union attribute. A `#pragma warning disable TTRESG112` and `#pragma warning restore TTRESG112` pair must therefore surround that declaration, and not another partial declaration of the type.
+
+#### Serialization and Entity Framework Core
+
+An ad hoc union is serialized through an [object factory](Discriminated-Unions-Framework-Integration#ad-hoc-union-framework-integration). This does not change with the attribute: when the union has an object factory for System.Text.Json and the Thinktecture JSON converter is in use (the package `Thinktecture.Runtime.Extensions.Json`, or `ThinktectureJsonConverterFactory` in the serializer options), the converter of this library is used and the JSON format stays the same.
+
+Without that converter, System.Text.Json of .NET 11 serializes a union with the attribute on its own. Without the attribute a missing converter is visible, because serialization throws. With the attribute it is silent:
+
+- The JSON contains the value of the member without a discriminator, for example `5` instead of the value of the object factory.
+- The `Validate` method of an object factory is not called.
+- JSON `null` gives the default value of a struct union, which is an invalid instance. Serializing such an instance throws `InvalidOperationException`.
+- Two members that are JSON objects are ambiguous and throw `JsonException`. With `JsonSerializerOptions.Web`, which ASP.NET Core uses for request bodies, `int` and `string` are ambiguous as well.
+
+System.Text.Json before .NET 11 has no support for union types.
+
+Entity Framework Core 11 rejects a property of a union type that has no value converter ("union types are not supported"). This includes an ad hoc union with the attribute. With a value converter on the property, EF Core 11 accepts the type, with and without the attribute. Without a value converter the model is invalid in both cases, so the attribute does not change what EF Core requires.
+
+### Thinktecture types and union declarations
+
+- A Thinktecture attribute on a `union` declaration is an error ([TTRESG083](Analyzer-Diagnostics#general--shared)). No code is generated for a `union` declaration.
+- Smart Enums, Value Objects and unions of this library can be nested in a `partial union` since version 10.7.0. A containing `union` without `partial` is compiler error CS0260, the same as for a containing class. A nested type can be a case type of its container:
+
+  ```csharp
+  public partial union ProductIdOrNumber(ProductIdOrNumber.ProductId, int)
+  {
+      [ValueObject<Guid>]
+      public partial struct ProductId;
+  }
+  ```
+
+- A Thinktecture type can be a case type of a `union` declaration, and a `union` can be a member type of an ad hoc union (`[Union<Pet, int>]`).
 
 ## Further Topics
 

@@ -115,7 +115,7 @@ The name is emitted as-is. An invalid identifier or a name that collides with an
 
 The generation of conversion operators (implicit/explicit casts) between member types and the union type can be customized using `ConversionFromValue` and `ConversionToValue`.
 
-`ConversionFromValue` controls conversions FROM member values TO the union type. Default is `ConversionOperatorsGeneration.Implicit`.
+`ConversionFromValue` controls conversions FROM member values TO the union type. Default is `ConversionOperatorsGeneration.Implicit`. A C# union has an implicit conversion from every member type, which the compiler adds. On an ad hoc union with a written `[System.Runtime.CompilerServices.Union]`, `ConversionFromValue = None` or `Explicit` therefore does not restrict the conversion and is warning TTRESG112.
 
 `ConversionToValue` controls conversions FROM the union type TO the member value type. Default is `ConversionOperatorsGeneration.Explicit`.
 
@@ -937,3 +937,4 @@ Several attribute settings have cascading effects on other settings:
 | `ConstructorAccessModifier` | Also applies to the generated factory methods — e.g. `Private` makes both constructors and factory methods private. It does **not** apply to conversion operators, because C# requires them to be `public`. To also prevent creation via implicit/explicit casts, additionally set `ConversionFromValue = ConversionOperatorsGeneration.None` |
 | `FactoryMethodGeneration`   | `None` suppresses all factory methods — including for type parameters and duplicates. `Always` generates for all members even without triggers. `Default` auto-detects based on trigger conditions and generates for all members when any trigger is present |
 | `DefaultValueHandling`      | `MapToFirstMember` makes `default(TUnion)` represent the first member (T1) instead of an invalid state. Requires a struct union (`TTRESG081`) with a stateless T1 (`TTRESG082`). The generator drops the `IDisallowDefaultValue` interface and the uninitialized-state throw branches, so `TTRESG047` no longer fires on `default`. See [Treating the default value as the first member](#treating-the-default-value-as-the-first-member) |
+| `[System.Runtime.CompilerServices.Union]` | The union attribute of C# 15 makes the ad hoc union a C# union. It is not compatible with a non-public `ConstructorAccessModifier`, a renamed or non-public `Value` property (`ValueMemberName`, `ValueMemberAccessModifier`), `SingleBackingFieldType`, a duplicated member type and a stateless member that is a reference type (`TTRESG085`). `ConversionFromValue = None` or `Explicit` does not remove the implicit conversion that the compiler adds for a C# union. See [Using an ad hoc union as a C# union](Discriminated-Unions#using-an-ad-hoc-union-as-a-c-union) |

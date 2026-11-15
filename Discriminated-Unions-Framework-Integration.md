@@ -79,6 +79,8 @@ When `UseForSerialization` is set on the `[ObjectFactory<T>]` attribute, the sou
 
 Alternatively, you can register a JSON converter directly with the serializer settings (`ThinktectureJsonConverterFactory` for System.Text.Json, `ThinktectureNewtonsoftJsonConverterFactory` for Newtonsoft.Json). For all setup options and zero-allocation JSON deserialization on .NET 9+ using `ReadOnlySpan<char>`, see the **[Object Factories](Object-Factories#useforserialization)** page.
 
+> **Union attribute of C# 15:** System.Text.Json of .NET 11 serializes an ad hoc union that has the attribute `System.Runtime.CompilerServices.UnionAttribute` on its own when no Thinktecture JSON converter is in use. The JSON format then differs from the format of the object factory, and `Validate` is not called. See [Serialization and Entity Framework Core](Discriminated-Unions#serialization-and-entity-framework-core).
+
 ### Multi-Format Serialization (Ad Hoc)
 
 Ad hoc unions already require `[ObjectFactory<T>]` for serialization, so multi-format consistency is straightforward -- set `UseForSerialization = SerializationFrameworks.All` and all three frameworks use the same `Validate` and `ToValue` methods. The `TextOrNumber` example [above](#object-factory-setup) already demonstrates this with `SerializationFrameworks.All`.
