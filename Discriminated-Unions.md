@@ -695,26 +695,26 @@ if (textOrNumber is int value)
 
 Write the attribute with its namespace. The short form `[Union]` conflicts with the attribute `[Union]` of this library (see [`[RegularUnion]` and `[Union]`](#regularunion-and-union)).
 
-All generated members stay available: `Switch`/`Map`, `IsX`/`AsX`, the equality members, the conversion operators and the object factory integration. The source generator does not add the attribute. You opt in by writing it.
+All generated members stay available: `Switch`/`Map`, `IsX`/`AsX`, the equality members, the conversion operators and the object factory integration. For a union with the attribute, the source generator adds the members `HasValue` and `TryGetValue`. The C# compiler uses them for patterns (see [Patterns and boxing](#patterns-and-boxing)). The source generator does not add the attribute. You opt in by writing it.
 
 **Requirements:**
 
 - C# 15 and .NET 11. .NET 11 contains the attribute type. A project with an older target framework must declare the type `System.Runtime.CompilerServices.UnionAttribute` itself.
 - Every project that writes a pattern on the union must compile as C# 15. With an older language version, `is null` and `is not null` on such a union are error CS9327. `union is { }` and `union == null` compile with every language version.
-- Version 10.7.0 or later of this library. The analyzer rule [TTRESG085](Analyzer-Diagnostics#discriminated-union) exists since that version. With an older version, the `==` operator and `Equals` of a class union with the attribute give wrong results when a member holds `null`.
+- Version 10.7.0 or later of this library. The analyzer rule [TTRESG085](Analyzer-Diagnostics#discriminated-union) and the generated members `HasValue` and `TryGetValue` exist since that version. With an older version, the `==` operator and `Equals` of a class union with the attribute give wrong results when a member holds `null`.
 - Default settings for the constructors and for the `Value` property. See [Unsupported configurations (TTRESG085)](#unsupported-configurations-ttresg085).
 - Prefer a struct. A C# `union` declaration is always a struct, and the caveats about `null` below concern classes.
 
-**Decision rule:** `Switch` and `Map` stay the recommended default, also for a union with the attribute. A missing handler is a compile error in every project and with every C# version, and `Switch`/`Map` do not box. A `switch` expression is a valid alternative when you need patterns or `when` clauses. Consider these limits:
+**Decision rule:** `Switch` and `Map` stay the recommended default, also for a union with the attribute. A missing handler is a compile error in every project and with every C# version, and `Switch`/`Map` never box. A `switch` expression is a valid alternative when you need patterns or `when` clauses. Consider these limits:
 
 - A missing case is only warning CS8509. Turn it into an error with `<WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>` in the project file.
 - Only a `switch` expression is checked. The compiler does not check a `switch` statement.
 - Do not add a discard arm (`_ => ...`), because it hides a member type that is added later.
-- A pattern reads the `Value` property. Therefore a value type member is boxed on every match: 100,000 matches of an `int` member allocate 2.4 MB, and the same calls of `Switch` allocate nothing.
+- A pattern boxes a value type in some cases, for example in a generic union. See [Patterns and boxing](#patterns-and-boxing).
 - A union with a nullable member needs a `null` arm (warning CS8655). This applies to a nullable reference type and to a nullable value type such as `int?`. The `null` arm cannot tell which member holds `null`.
-- The default value of a struct union is invalid. Do not use a pattern on it. Today a pattern that reads the content throws `InvalidOperationException`; this behavior can change in a later version. TTRESG047 still reports `default(TextOrNumber)` at compile time.
+- The default value of a struct union is invalid. Do not use a pattern on it. `union is null` is `true` for the default value, so a `null` arm of a `switch` expression also receives it. Every other pattern that tests the content either does not match or throws `InvalidOperationException`, and it is not defined which of the two happens. The run-time protection against the default value covers `Value`, `AsX`, `Switch` and `Map`. It does not cover patterns. TTRESG047 still reports `default(TextOrNumber)` at compile time.
 
-Adding the attribute to a public union, or removing it, changes the meaning of patterns in the code that uses the union. Treat it as a breaking change of a library.
+Adding the attribute to a public union, or removing it, changes the meaning of patterns in the code that uses the union. It also adds or removes the public members `HasValue` and `TryGetValue`, which the compiled patterns of other assemblies call. Treat it as a breaking change of a library.
 
 #### Pattern semantics
 
@@ -734,6 +734,47 @@ Consequences for a class union:
 - An existing check `union is null` changes its result when a member can hold `null`. To test the reference, write `union is { }`, `union == null` or `(object?)union is null`.
 - The generated `==` operator and `Equals` test the reference, with and without the attribute.
 - A class union with the attribute that is a member of another ad hoc union or of a complex value object can compare as equal to another instance when both hold `null` in different members. Use a struct union in that position.
+
+#### Patterns and boxing
+
+A value of a reference type is never boxed. A value of a value type is boxed when a pattern reads the `Value` property. To avoid this boxing, the source generator adds two members to a union with the attribute. The C# compiler calls them for patterns instead of `Value`:
+
+```csharp
+// Generated for TextOrNumber
+[EditorBrowsable(EditorBrowsableState.Never)]
+public bool HasValue { get; }
+
+[EditorBrowsable(EditorBrowsableState.Never)]
+public bool TryGetValue(out string value);
+
+[EditorBrowsable(EditorBrowsableState.Never)]
+public bool TryGetValue(out int value);
+```
+
+- `HasValue` is `true` when the union holds a value that is not `null`. The compiler reads it for `is null`, `is not null` and `is object`.
+- `TryGetValue` returns `true` when the union holds a value of the parameter type that is not `null`. The compiler calls it for a pattern of that type. A member of type `int?` gets `TryGetValue(out int value)`.
+- Both members carry `[EditorBrowsable(EditorBrowsableState.Never)]`, because they exist for the compiler.
+
+Not every member type gets a `TryGetValue` method. The table shows when a pattern boxes a value of a value type:
+
+| Union or pattern | Boxing |
+|---|---|
+| Member types that do not convert to each other, for example `[Union<string, int>]` or `[Union<int, long, Guid>]` | No |
+| Generic union with a member type that is or contains a type parameter, for example `Result<T>` with `[Union<TypeParamRef1, string>]` and `int` as `T` | Yes. Such a union gets no `TryGetValue` method, because the type parameter can be every type. |
+| Member types that convert to each other by a cast: an interface and a type that implements it (`[Union<IFormattable, int>]`), `object`, a base class and a derived class | Yes. These member types get no `TryGetValue` method. Another member type of the same union that is distinct gets one. |
+| `int` together with `int?` | Yes |
+| Pattern for a type that is not a member type, for example `union is IComparable` | Yes |
+| Pattern that needs the value as an object, for example `union is object o` | Yes |
+| Union with `UseSingleBackingField = true` | No. The value is boxed once, when the union is created. |
+
+Measured with `[Union<int, long>]`: 100,000 matches of the `int` member allocate nothing. Without the two members, the same matches allocate 2.4 MB.
+
+Further rules:
+
+- The two members exist for the compiler. In your own code, use `IsX`/`AsX` or `Switch`/`Map`. `HasValue` and `TryGetValue` describe the value and not the member: when the current member holds `null`, `IsX` is `true`, `HasValue` is `false`, and `TryGetValue` returns `false`.
+- When you call `TryGetValue` yourself, write the type of the variable, for example `out int number`. With `out var` the call is ambiguous when the union has more than one `TryGetValue` method (error CS0121).
+- When the union declares or inherits a member with the name `HasValue`, the source generator generates no `HasValue`. When the union declares or inherits a member with the name `TryGetValue`, the source generator generates no `TryGetValue` method at all. The compiler uses your member when it is public and has the shape shown above. Otherwise the pattern reads `Value`. A member that the compiler uses is warning TTRESG112 (see [Configurations with different semantics (TTRESG112)](#configurations-with-different-semantics-ttresg112)).
+- The source generator compares the member types by the conversion rules of C#. Arrays with different element types count as distinct types, although the runtime converts some of them into each other (`int[]` and `uint[]`, an array of an enumeration and the array of its underlying type). A pattern for such an array type matches only a value of the member with that type.
 
 #### Matching by type and matching by member
 
@@ -759,7 +800,7 @@ Console.WriteLine(bySwitch);  // formattable
 Console.WriteLine(byPattern); // number
 ```
 
-Use the attribute for unions whose member types do not convert to each other.
+Use the attribute for unions whose member types do not convert to each other. Member types that convert to each other get no `TryGetValue` method (see [Patterns and boxing](#patterns-and-boxing)), so a pattern on them reads `Value` and keeps matching by the runtime type.
 
 #### Conversions
 
