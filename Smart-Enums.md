@@ -517,6 +517,8 @@ public partial class ProductType
 Derived classes must be **inner classes** (nested inside the Smart Enum type). First-level derived inner classes must be **`private`**, while deeper-level derived inner classes (nested inside another derived class) must be **`public`**.
 Derived classes should be **`sealed`** unless they themselves have further derived types.
 
+The Smart Enum itself can be `abstract` if it has derived inner classes. Without derived inner classes the analyzer reports TTRESG084, because the source generator declares such a Smart Enum as `sealed`. The C# 15 modifier `closed` is accepted under the same condition, but it has no advantage for a Smart Enum. The constructors are private, so only inner classes can derive from the Smart Enum, with or without `closed`. Code outside the Smart Enum cannot name the private derived classes in a `switch`. A closed Smart Enum also cannot use [generic derived types](#generic-derived-types) whose type parameter is missing in the base type (compiler error CS9383). Therefore prefer `abstract`.
+
 ```csharp
 [SmartEnum<string>]
 public partial class ProductType

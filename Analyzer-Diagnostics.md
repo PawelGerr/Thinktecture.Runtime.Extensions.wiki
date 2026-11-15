@@ -1,4 +1,4 @@
-The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 72 diagnostic rules across the categories below.
+The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 73 diagnostic rules across the categories below.
 
 The library ships two analyzers:
 
@@ -39,6 +39,7 @@ These rules apply across multiple type categories (Smart Enums, Value Objects, U
 | TTRESG047 | Error    | Variable must be initialized with non-default value                    | Initialize the variable using a factory method (e.g., `Create`) instead of `default`. |
 | TTRESG063 | Error    | Type must not have more than one ValueObject/SmartEnum/Union-attribute | Remove duplicate attributes; only one category attribute is allowed per type.         |
 | TTRESG083 | Error    | Attribute is not supported on a C# `union` declaration                 | A Thinktecture attribute has no effect on a C# 15 `union` declaration, and no code is generated. Remove the attribute to keep the native union. To use the attribute, declare a `partial class` or `partial struct` and move the case types into the attribute: `union Pet(Cat, Dog)` becomes `[Union<Cat, Dog>] public partial struct Pet;`. A Smart Enum and a regular union need a `partial class`. |
+| TTRESG084 | Error    | The type must not be abstract or closed                                | The source generator declares a Value Object class, an ad hoc union class and a Smart Enum without derived inner types as `sealed`. Remove the modifier `abstract` or `closed` (C# 15), or add derived inner types to the Smart Enum. A Smart Enum with derived inner types and the base type of a regular union can be `abstract` or `closed`. A class that has only `[ObjectFactory<T>]` is not affected. |
 | TTRESG110 | Warning  | `IDisallowDefaultValue` has no effect on reference types               | The interface only rejects the default value of value types (on a reference type the default is `null`, handled by nullability). Remove the interface, or change the type to a `struct`. |
 
 ### Smart Enum
