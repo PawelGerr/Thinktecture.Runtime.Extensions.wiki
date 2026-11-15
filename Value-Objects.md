@@ -1319,7 +1319,7 @@ Combination of value objects and union types.
 Jurisdictions can be a country, a federal state or a district. The `Unknown` type is used to represent an unknown jurisdiction.
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial class Jurisdiction
 {
    [ValueObject<string>(KeyMemberName = "IsoCode")]

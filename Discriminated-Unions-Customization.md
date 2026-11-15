@@ -540,7 +540,7 @@ The `SwitchMapMethodsGeneration` enum values are:
 - `Default` -- only exhaustive overloads are generated (the default)
 - `DefaultWithPartialOverloads` -- both exhaustive and partial overloads are generated
 
-The state parameter in generated `Switch`/`Map` methods (used to avoid closures) is named `state` by default. You can customize this name using `SwitchMapStateParameterName`. This property is available on both ad-hoc unions (`UnionAttribute<T1, T2>` / `AdHocUnionAttribute`) and regular unions (`UnionAttribute`).
+The state parameter in generated `Switch`/`Map` methods (used to avoid closures) is named `state` by default. You can customize this name using `SwitchMapStateParameterName`. This property is available on both ad-hoc unions (`UnionAttribute<T1, T2>` / `AdHocUnionAttribute`) and regular unions (`RegularUnionAttribute`).
 
 ```csharp
 [Union<string, int>(SwitchMapStateParameterName = "context")]
@@ -661,12 +661,12 @@ Regular unions support nesting (unions within unions) but have specific rules th
 When using classes for nested unions, derived types must follow these rules:
 
 - Non-sealed derived classes must have **all constructors private**
-- Classes can contain further nested unions (both with and without `[Union]` attribute)
+- Classes can contain further nested unions (both with and without `[RegularUnion]` attribute)
 - All derived types must be **non-generic**
 - Non-abstract derived types cannot have **lower accessibility** than the base union
 
 ```csharp
-[Union]
+[RegularUnion]
 public partial class ApiResponse
 {
     public sealed class Success : ApiResponse
@@ -676,7 +676,7 @@ public partial class ApiResponse
     }
 
     // Classes can be used for intermediate nesting
-    // Note: This class can optionally have [Union] attribute, or be abstract or closed (C# 15)
+    // Note: This class can optionally have [RegularUnion] attribute, or be abstract or closed (C# 15)
     public class Error : ApiResponse
     {
         private Error() { } // Private constructor required for non-sealed classes
@@ -699,13 +699,13 @@ public partial class ApiResponse
 **Alternative with explicit union attribute:**
 
 ```csharp
-[Union]
+[RegularUnion]
 public partial class ApiResponse
 {
     public sealed class Success : ApiResponse { /* ... */ }
 
-    // When [Union] attribute is applied, the source generator makes the class abstract
-    [Union]
+    // When [RegularUnion] attribute is applied, the source generator makes the class abstract
+    [RegularUnion]
     public partial class Error : ApiResponse  // Will be generated as abstract
     {
         // Private constructor will be generated automatically
@@ -725,7 +725,7 @@ Records have stricter nesting rules due to C# language limitations:
 - Use classes if you need nested unions
 
 ```csharp
-[Union]
+[RegularUnion]
 public partial record ApiResponse
 {
     public sealed record Success(string Data) : ApiResponse;
@@ -753,13 +753,13 @@ The overloads will include the specified types and their siblings, but not any t
 Consider the following `ApiResponse` union, which has a nested `Failure` union:
 
 ```csharp
-[Union]
+[RegularUnion]
 [UnionSwitchMapOverload(StopAt = [typeof(Failure)])]
 public partial class ApiResponse
 {
    public sealed class Success : ApiResponse;
 
-   [Union]
+   [RegularUnion]
    public abstract partial class Failure : ApiResponse
    {
       private Failure()
@@ -804,7 +804,7 @@ When you have nested Regular Unions, the generated Switch and Map methods includ
 By default, nested types include their parent union names in parameter names to ensure uniqueness:
 
 ```csharp
-[Union]
+[RegularUnion]
 public partial class ApiResponse
 {
    public sealed class Success : ApiResponse;
@@ -833,7 +833,7 @@ This naming strategy ensures that even if you have multiple nested unions with t
 For shorter, more concise parameter names, use `NestedUnionParameterNameGeneration.Simple`:
 
 ```csharp
-[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
+[RegularUnion(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
 public partial class ApiResponse
 {
    public sealed class Success : ApiResponse;
@@ -867,7 +867,7 @@ response.Switch(
 This example will fail to compile:
 
 ```csharp
-[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
+[RegularUnion(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
 public partial class Response
 {
    public abstract partial class ErrorA : Response
@@ -897,13 +897,13 @@ If you encounter this error, either:
 The `NestedUnionParameterNames` property works correctly with `UnionSwitchMapOverload`:
 
 ```csharp
-[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
+[RegularUnion(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
 [UnionSwitchMapOverload(StopAt = [typeof(Failure)])]
 public partial class ApiResponse
 {
    public sealed class Success : ApiResponse;
 
-   [Union]
+   [RegularUnion]
    public abstract partial class Failure : ApiResponse
    {
       private Failure() { }

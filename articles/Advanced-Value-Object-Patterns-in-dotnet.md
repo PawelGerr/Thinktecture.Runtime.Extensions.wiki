@@ -284,12 +284,12 @@ The `DayMonth` struct provides a type-safe representation for recurring dates, h
 
 Sometimes, a concept can take one of several distinct forms. Consider a geographical jurisdiction: it could be a country (identified by an ISO code), a federal state (identified by a number), or a district (identified by name). We also might need an "Unknown" or "Unspecified" state.
 
-This is a perfect scenario for combining value objects with **Discriminated Unions**. Each type of jurisdiction can be modeled as a specific value object, inheriting from a common abstract `Jurisdiction` base class marked with the `[Union]` attribute. This demonstrates how advanced value object patterns can leverage discriminated unions to create sophisticated domain models.
+This is a perfect scenario for combining value objects with **Discriminated Unions**. Each type of jurisdiction can be modeled as a specific value object, inheriting from a common abstract `Jurisdiction` base class marked with the `[RegularUnion]` attribute. This demonstrates how advanced value object patterns can leverage discriminated unions to create sophisticated domain models.
 
 For a complete implementation of this example, including the full `Jurisdiction` discriminated union with `Country`, `FederalState`, `District`, and `Unknown` cases, along with detailed usage examples and pattern matching, see the article [Discriminated Unions in .NET: Modeling States and Variants](https://www.thinktecture.com/en/net/discriminated-unions-in-net-modeling-states-and-variants/).
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial class Jurisdiction
 {
    // Case 1: Country ISO code

@@ -32,7 +32,7 @@ Discriminated unions aren't just data containers; they can encapsulate state-spe
 
 ```csharp
 // Example: OrderState from previous articles
-[Union]
+[RegularUnion]
 public abstract partial record OrderState
 {
     // Behavior specific to the state
@@ -87,7 +87,7 @@ This approach keeps state transition logic cohesive and leverages the compile-ti
 Consider modeling dates where the exact day or month might be unknown, which is common in historical records.
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial record PartiallyKnownDate
 {
    public int Year { get; }
@@ -150,7 +150,7 @@ The "regular" union is ideal here because the cases represent related variations
 This example combines discriminated unions with [value objects](https://www.thinktecture.com/en/net/value-objects-solving-primitive-obsession-in-net/) to model geographical jurisdictions, which could be a country, a federal state, a district, or unknown.
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial class Jurisdiction
 {
    // Case 1: Country ISO code

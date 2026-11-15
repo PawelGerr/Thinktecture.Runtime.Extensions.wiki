@@ -42,7 +42,7 @@ Consider a `PartiallyKnownDate` union that represents dates with varying levels 
 [JsonDerivedType(typeof(PartiallyKnownDate.YearOnly), "Year")]
 [JsonDerivedType(typeof(PartiallyKnownDate.YearMonth), "YearMonth")]
 [JsonDerivedType(typeof(PartiallyKnownDate.Date), "Date")]
-[Union]
+[RegularUnion]
 public abstract partial record PartiallyKnownDate
 {
     public int Year { get; }
@@ -172,7 +172,7 @@ Regular unions can be persisted using EF Core's built-in inheritance. With Table
 Consider a `MessageState` union that tracks the processing state of messages in a system:
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial record MessageState
 {
    public sealed record Initial : MessageState;

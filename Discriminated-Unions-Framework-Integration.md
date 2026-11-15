@@ -153,7 +153,7 @@ Regular unions represent polymorphic types. For System.Text.Json, apply `[JsonDe
 [JsonDerivedType(typeof(PartiallyKnownDate.YearOnly), "Year")]
 [JsonDerivedType(typeof(PartiallyKnownDate.YearMonth), "YearMonth")]
 [JsonDerivedType(typeof(PartiallyKnownDate.Date), "Date")]
-[Union]
+[RegularUnion]
 public abstract partial record PartiallyKnownDate
 {
     public int Year { get; }
@@ -213,7 +213,7 @@ For MessagePack, set up formatters for each derived type using MessagePack-CShar
 Apply `[ObjectFactory<string>(UseForSerialization = SerializationFrameworks.All)]` to the base union type. This converts the entire union to and from a single string, giving all three frameworks the same wire format.
 
 ```csharp
-[Union]
+[RegularUnion]
 [ObjectFactory<string>(
    UseForSerialization = SerializationFrameworks.All,
    UseForModelBinding = true,
@@ -298,7 +298,7 @@ public class Message
    public required List<MessageState> States { get; set; }
 }
 
-[Union]
+[RegularUnion]
 public abstract partial record MessageState
 {
    public int Order { get; } // auto-incremented PK
@@ -439,6 +439,6 @@ Log.Logger = new LoggerConfiguration()
     .CreateLogger();
 ```
 
-> **Note:** Regular unions (inheritance-based, `[Union]`) are not handled by the Thinktecture destructurer -- Serilog's default object destructuring applies to them. Keyless Smart Enums and complex Value Objects are also excluded for the same reason.
+> **Note:** Regular unions (inheritance-based, `[RegularUnion]`) are not handled by the Thinktecture destructurer -- Serilog's default object destructuring applies to them. Keyless Smart Enums and complex Value Objects are also excluded for the same reason.
 
 For full details -- string rendering options, the `TypesToRenderAsString` flag, caveats for `default(struct union)`, and the complete list of excluded types -- see [Logging with Serilog](Serilog.md).

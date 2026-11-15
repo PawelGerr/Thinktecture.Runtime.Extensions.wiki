@@ -13,7 +13,7 @@ Discriminated unions are a powerful feature that allows a type to hold a value t
     * [Basic implementation](#basic-implementation)
     * [Domain-specific behavior with abstract methods](#domain-specific-behavior-with-abstract-methods)
     * [Closed hierarchies (C# 15)](#closed-hierarchies-c-15)
-    * [Name conflict with the `UnionAttribute` of .NET 11](#name-conflict-with-the-unionattribute-of-net-11)
+    * [`[RegularUnion]` and `[Union]`](#regularunion-and-union)
 * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
     * [Performance: Avoiding Closures with Static Lambdas](#performance-avoiding-closures-with-static-lambdas)
     * [Troubleshooting: Return Type Inference in Switch](#troubleshooting-return-type-inference-in-switch)
@@ -51,7 +51,7 @@ Traditional C# approaches for representing values with multiple possible outcome
 Discriminated unions solve these problems by modeling the alternatives directly in the type system. A `Result<T>` refactored as a union can only be `Success` or `Failure` — never both, never neither. The library generates a `Switch` method that requires a handler for every case — forget one, and the code won't compile:
 
 ```csharp
-[Union]
+[RegularUnion]
 public partial record Result<T>
 {
     public sealed record Success(T Value) : Result<T>;
@@ -95,7 +95,7 @@ The library provides two flavors of unions:
 
 > **Requirements (Regular Unions)**
 > - Base class must be `partial`
-> - Apply `[Union]` attribute to the base type
+> - Apply `[RegularUnion]` attribute to the base type
 > - Derived types must be nested inside the base type and be `sealed` or have a private constructor
 
 ## Ad hoc unions
@@ -292,7 +292,7 @@ Regular unions provide more flexibility through inheritance. They're ideal for:
 Simple union using inheritance:
 
 ```csharp
-[Union]
+[RegularUnion]
 public partial class Animal
 {
     public sealed class Dog : Animal
@@ -323,7 +323,7 @@ animal.Switch(
 Same as above but using `records`:
 
 ```csharp
-[Union]
+[RegularUnion]
 public partial record AnimalRecord
 {
    public sealed record Dog(string Name) : AnimalRecord;
@@ -334,14 +334,14 @@ public partial record AnimalRecord
 
 The source generator implements an implicit conversion for every unique constructor parameter type. The generation of the conversion can be customized the same way as with ad hoc unions (see [Customizing conversion operators](Discriminated-Unions-Customization#customizing-conversion-operators)).
 
-Regular unions also support **nesting** — a derived type can itself be a `[Union]` with further sealed subtypes, enabling hierarchical modeling like `ApiResponse > Failure > NotFound | Unauthorized`. See [Nesting Unions](Discriminated-Unions-Customization#nesting-unions) in the Customization guide for the full rules.
+Regular unions also support **nesting** — a derived type can itself be a `[RegularUnion]` with further sealed subtypes, enabling hierarchical modeling like `ApiResponse > Failure > NotFound | Unauthorized`. See [Nesting Unions](Discriminated-Unions-Customization#nesting-unions) in the Customization guide for the full rules.
 
 ### Domain-specific behavior with abstract methods
 
 Regular unions can encapsulate state-specific behavior using abstract methods on the base class, with each derived type providing its own implementation:
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial record OrderState
 {
     // Behavior specific to the state
@@ -399,7 +399,7 @@ public bool TryCancelOrder(Order order)
 C# 15 adds the modifier `closed` for classes and records. A closed type is implicitly abstract, and the compiler knows all its direct subtypes. The base type of a regular union can be declared `closed`:
 
 ```csharp
-[Union]
+[RegularUnion]
 public closed partial record AnimalRecord
 {
    public sealed record Dog(string Name) : AnimalRecord;
@@ -457,13 +457,33 @@ In a nested hierarchy with a `closed` base type `ApiResponse`, such as `ApiRespo
 
 A record cannot be an intermediate type, also when it is `closed` (TTRESG055).
 
-### Name conflict with the `UnionAttribute` of .NET 11
+### `[RegularUnion]` and `[Union]`
 
-.NET 11 adds the attribute `System.Runtime.CompilerServices.UnionAttribute` for the native unions of C# 15. When a project targets .NET 11 and a file imports both `Thinktecture` and `System.Runtime.CompilerServices`, the compiler cannot decide which attribute `[Union]` means and reports error CS0104. The error depends on the target framework, not on the language version, so it also appears with `LangVersion` 14.
+A regular union has two attributes: `[RegularUnion]` and the non-generic `[Union]`. Both attributes have the same settings and generate the same code. `[RegularUnion]` is the recommended attribute. It exists since version 10.7.0. With an older version of the library, use `[Union]`. A type must not carry both attributes (TTRESG066).
+
+**Why `[RegularUnion]` is recommended**
+
+.NET 11 adds the attribute `System.Runtime.CompilerServices.UnionAttribute` for the native unions of C# 15. When a project targets .NET 11 and a file imports both `Thinktecture` and `System.Runtime.CompilerServices`, the compiler cannot decide which attribute `[Union]` means and reports error CS0104. The error depends on the target framework, not on the language version, so it also appears with `LangVersion` 14. `[RegularUnion]` has no such conflict.
 
 The generic attribute `[Union<T1, T2>]` of ad hoc unions is not affected, because the .NET attribute has no type parameters.
 
-Use one of these fixes:
+**How to switch to `[RegularUnion]`**
+
+The analyzer reports the suggestion TTRESG1002 for every non-generic `[Union]`. The suggestion has the severity Info. Therefore it does not fail a build, also in a project with `TreatWarningsAsErrors`. Replace the attribute in one of these ways:
+
+- In Rider or Visual Studio: place the cursor on the attribute and apply the code fix "Replace with 'RegularUnion'" of the suggestion TTRESG1002. The fix can be applied to the document, the project or the whole solution.
+- On the command line: `dotnet format analyzers --diagnostics TTRESG1002 --severity info`
+- By search and replace: replace `[Union]` with `[RegularUnion]` and `[Union(` with `[RegularUnion(`. Do not replace `[Union<`.
+
+The code fix keeps the attribute arguments and a qualified name such as `[Thinktecture.Union]`.
+
+Code that looks for the attribute by reflection, for example `type.GetCustomAttribute<UnionAttribute>()`, must look for `RegularUnionAttribute` after the switch.
+
+**How to keep `[Union]`**
+
+`[Union]` stays supported. To hide the suggestion TTRESG1002, disable it, for example with `dotnet_diagnostic.TTRESG1002.severity = none` in `.editorconfig`. See [Suppressing Diagnostics](Analyzer-Diagnostics#suppressing-diagnostics).
+
+In a file with error CS0104 the compiler cannot bind `[Union]`. Therefore the analyzer does not report TTRESG1002 there, and no code fix is offered. Use one of these fixes:
 
 ```csharp
 // 1. Alias in the file
@@ -479,6 +499,8 @@ public abstract partial record OrderState
     // ...
 }
 ```
+
+Alternatively, replace `[Union]` with `[RegularUnion]` by hand.
 
 ## Pattern Matching with Switch/Map
 
@@ -655,7 +677,7 @@ public IActionResult HandleApiResponse(int productId)
 Regular unions model order lifecycle states where each state carries specific data. The `Switch` method ensures all states are handled at compile time:
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial record OrderState
 {
     public sealed record New(string CreatedBy) : OrderState;
@@ -721,7 +743,7 @@ public class Order
 Different message types (email, SMS, etc.) need different processing logic but should return a uniform result. Here, each `MessageProcessorType` item holds its own processing delegate (see [Smart Enums — Custom methods](Smart-Enums#custom-methods)), and `ProcessingResult` is a union of `Success` and `Failure`.
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial record ProcessingResult
 {
     public sealed record Success(string TransactionId, DateTime Timestamp) : ProcessingResult;
@@ -776,7 +798,7 @@ For example, historical dates might only be known by year ("born in 1980") or by
 The `PartiallyKnownDate` discriminated union provides an elegant solution to this problem.
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial record PartiallyKnownDate
 {
    public int Year { get; }
@@ -834,7 +856,7 @@ Console.WriteLine($"Precise date: {FormatDate(preciseDate)}");                  
 This example demonstrates combining discriminated unions with [value objects](Value-Objects) and [smart enums](Smart-Enums) — the union represents the *type* of jurisdiction, value objects represent the *value and rules* of each type, and a smart enum models a fixed set of known continents. Jurisdictions can be a country, a federal state, a district, or a continent. Each case enforces its own invariants (ISO code length, non-empty district name), and the "Unknown" state is modeled explicitly within the union rather than relying on null.
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial class Jurisdiction
 {
    [ValueObject<string>(KeyMemberName = "IsoCode")]

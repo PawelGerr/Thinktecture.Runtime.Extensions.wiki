@@ -55,6 +55,8 @@ type. Each rule flags a configuration that already failed at build time or at ru
 so your code behaves as it did. Still, an existing project can report new build diagnostics right
 after the upgrade. See [Analyzer Diagnostics](Analyzer-Diagnostics) for the full list.
 
+Version 10.7.0 adds the suggestion TTRESG1002 (Info) for the non-generic `[Union]` attribute, see [`[RegularUnion]` and `[Union]`](Discriminated-Unions#regularunion-and-union).
+
 ## Entity Framework Core Configuration (BREAKING CHANGE)
 
 v10 introduces a new, more structured configuration API for Entity Framework Core integration. The old callback-based approach is deprecated but still supported for backward compatibility.
@@ -218,7 +220,7 @@ Set `NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple` on t
 the shorter names that omit the intermediate type names:
 
 ```csharp
-[Union(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
+[RegularUnion(NestedUnionParameterNames = NestedUnionParameterNameGeneration.Simple)]
 
 failure.Switch(
    notFound: notFound => ...,
@@ -228,3 +230,8 @@ failure.Switch(
 
 See [Configuring nested union parameter names](Discriminated-Unions-Customization#configuring-nested-union-parameter-names) for details.
 
+## Regular Unions: `[RegularUnion]` is the recommended attribute (10.7.0)
+
+Version 10.7.0 adds the attribute `[RegularUnion]` for regular unions. It is the recommended attribute. The non-generic `[Union]` stays supported and generates the same code. This is **not** a breaking change: the analyzer reports only the suggestion TTRESG1002 (Info) for `[Union]`, and a suggestion does not fail a build, also in a project with `TreatWarningsAsErrors`. `[Union<T1, T2>]` of ad hoc unions is not affected.
+
+A code fix replaces the attribute in the whole solution. See [`[RegularUnion]` and `[Union]`](Discriminated-Unions#regularunion-and-union) for the steps.

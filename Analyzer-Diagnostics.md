@@ -1,4 +1,4 @@
-The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 73 diagnostic rules across the categories below.
+The Thinktecture.Runtime.Extensions library includes Roslyn analyzers that validate correct usage of Smart Enums, Value Objects, and Discriminated Unions at compile time. These analyzers catch common mistakes early, before they become runtime errors. There are 74 diagnostic rules across the categories below.
 
 The library ships two analyzers:
 
@@ -89,7 +89,7 @@ See [Discriminated Unions](Discriminated-Unions) and [Discriminated Unions Custo
 | TTRESG054 | Error    | Discriminated union must be sealed or have private constructors only | Either seal the union type or make all constructors private.                       |
 | TTRESG055 | Error    | Discriminated union implemented using a record must be sealed        | Seal the record-based union. Use a class instead if you need nested unions.        |
 | TTRESG056 | Error    | Non-abstract derived union is less accessible than base union        | Increase the accessibility of the derived union to match or exceed the base union. |
-| TTRESG066 | Error    | Type must not have more than one UnionAttribute/AdHocUnionAttribute  | Remove duplicate union attributes.                                                 |
+| TTRESG066 | Error    | Type must not have more than one RegularUnionAttribute/UnionAttribute/AdHocUnionAttribute | Remove duplicate union attributes. A type must not carry `[RegularUnion]` together with `[Union]`. |
 | TTRESG067 | Error    | Ad hoc union must define at least two member types                   | Add at least two type arguments to the union attribute.                            |
 | TTRESG071 | Error    | TypeParamRef index exceeds the number of type parameters             | The `TypeParamRef` index is higher than the union's type parameter count. Use a `TypeParamRef` that matches an existing type parameter. |
 | TTRESG072 | Error    | TypeParamRef cannot be used on non-generic ad-hoc union              | The union must declare its own type parameters for `TypeParamRef` placeholders to reference. Either make the union generic or replace the `TypeParamRef` with a concrete type. |
@@ -103,6 +103,7 @@ See [Discriminated Unions](Discriminated-Unions) and [Discriminated Unions Custo
 | TTRESG082 | Error    | `DefaultValueHandling = MapToFirstMember` requires a stateless first member | The default value carries no state, so the first member (T1) must be stateless. Set `T1IsStateless = true`, or remove the setting. |
 | TTRESG106 | Warning  | Inner type should derive from union type                             | Make the inner type derive from the enclosing union type.                          |
 | TTRESG107 | Warning  | Generic ad-hoc union does not reference any type parameter via TypeParamRef | The union is generic but none of its member types use `TypeParamRef`. Reference at least one type parameter via `TypeParamRef1`–`TypeParamRef5`. |
+| TTRESG1002 | Info     | `RegularUnionAttribute` is recommended instead of the non-generic `UnionAttribute` | `[RegularUnion]` is the recommended attribute for regular unions. A code fix replaces `[Union]` with `[RegularUnion]`. `[Union]` stays supported, so the suggestion can be disabled. See [`[RegularUnion]` and `[Union]`](Discriminated-Unions#regularunion-and-union). |
 
 ### Object Factory
 

@@ -1039,7 +1039,7 @@ Usage
 
 ```csharp
 // Use JsonConverterAttribute or add the converter to JsonSerializerOptions
-[Union]
+[RegularUnion]
 [JsonConverter(typeof(JurisdictionJsonConverter))]
 public abstract partial class Jurisdiction
 {

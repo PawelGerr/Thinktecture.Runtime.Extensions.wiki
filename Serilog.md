@@ -165,7 +165,7 @@ The following types are not handled by the Thinktecture destructurer and fall th
 |-------------------------------|-----------------------------------------------------------------|
 | Keyless Smart Enums           | No underlying key to unwrap                                     |
 | Complex Value Objects         | Multiple properties; Serilog default object destructuring applies|
-| Regular Unions (`[Union]`)    | Inheritance-based; no single scalar value to extract           |
+| Regular Unions (`[RegularUnion]`)    | Inheritance-based; no single scalar value to extract           |
 | Plain POCOs                   | Not Thinktecture types                                          |
 
 These types are still logged -- Serilog's built-in destructuring applies to them as usual.

@@ -89,7 +89,7 @@ By default, `Switch`/`Map` methods have parameters named after the types (e.g., 
 With regular unions, the parameters are named after the *nested derived types* (e.g., `success`, `failure`).
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial record Result<T>
 {
     public sealed record Success(T Value) : Result<T>;
@@ -209,7 +209,7 @@ public IActionResult HandleApiResponse(int productId)
 Regular unions shine when modeling states within a domain entity, where each state might have different associated data. Let's explore the `OrderState` example to see how the `Switch` and `Map` methods facilitate more complex state-dependent logic and transitions, using slightly enhanced state data.
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial record OrderState
 {
     // States defined as nested records inheriting from OrderState

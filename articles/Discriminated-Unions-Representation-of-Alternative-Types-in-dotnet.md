@@ -219,11 +219,11 @@ public partial class TextOrNumber;
 
 ### Regular Unions
 
-Regular unions are defined using the `[Union]` attribute on an partial class or record. Each possible case is then represented by a nested class inheriting directly or indirectly from this base class. This approach is well-suited for scenarios where the different cases represent related concepts, potentially with their own distinct properties and structure, all belonging to the same logical group.
+Regular unions are defined using the `[RegularUnion]` attribute on an partial class or record. Each possible case is then represented by a nested class inheriting directly or indirectly from this base class. This approach is well-suited for scenarios where the different cases represent related concepts, potentially with their own distinct properties and structure, all belonging to the same logical group.
 
 ```csharp
 // Base class for different payment details
-[Union]
+[RegularUnion]
 public partial class PaymentDetails
 {
    public sealed class CreditCard : PaymentDetails { /* Credit card specific properties */ }
@@ -236,7 +236,7 @@ public partial class PaymentDetails
 Now, let's refactor our `Result<T>` example using the Regular Union pattern. This pattern is well-suited here because success and failure are conceptually related outcomes of a single operation, and the pattern works well with generic types.
 
 ```csharp
-[Union]
+[RegularUnion]
 public partial record Result<T>
 {
     public sealed record Success(T Value) : Result<T>;
@@ -299,7 +299,7 @@ Both, Smart Enums (covered in the article [Smart Enums: Beyond Traditional Enume
 Often, these patterns complement each other effectively within the same domain model. Consider processing different types of messages having two different outcomes:
 
 ```csharp
-[Union]
+[RegularUnion]
 public abstract partial record ProcessingResult
 {
     public sealed record Success(string TransactionId, DateTime Timestamp) : ProcessingResult;
