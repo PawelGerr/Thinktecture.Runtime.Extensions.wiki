@@ -12,6 +12,7 @@ Discriminated unions are a powerful feature that allows a type to hold a value t
 * [Regular unions](#regular-unions)
     * [Basic implementation](#basic-implementation)
     * [Domain-specific behavior with abstract methods](#domain-specific-behavior-with-abstract-methods)
+    * [Name conflict with the `UnionAttribute` of .NET 11](#name-conflict-with-the-unionattribute-of-net-11)
 * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
     * [Performance: Avoiding Closures with Static Lambdas](#performance-avoiding-closures-with-static-lambdas)
     * [Troubleshooting: Return Type Inference in Switch](#troubleshooting-return-type-inference-in-switch)
@@ -391,6 +392,29 @@ public bool TryCancelOrder(Order order)
 - **External Switch**: Prefer when the operation involves state transitions, interacts with multiple domain objects, or has cross-cutting concerns like logging or authorization.
 
 > **Serialization and persistence:** Regular unions are polymorphic types. For JSON, apply `[JsonDerivedType]` attributes to the base class so System.Text.Json includes a `$type` discriminator. For EF Core, use the standard TPH or TPT inheritance mapping. See [Framework Integration](Discriminated-Unions-Framework-Integration) for configuration details (including a [complete EF Core example](Discriminated-Unions-Framework-Integration#entity-framework-core-1)) and the [Partially Known Date](#partially-known-date) use case below.
+
+### Name conflict with the `UnionAttribute` of .NET 11
+
+.NET 11 adds the attribute `System.Runtime.CompilerServices.UnionAttribute` for the native unions of C# 15. When a project targets .NET 11 and a file imports both `Thinktecture` and `System.Runtime.CompilerServices`, the compiler cannot decide which attribute `[Union]` means and reports error CS0104. The error depends on the target framework, not on the language version, so it also appears with `LangVersion` 14.
+
+The generic attribute `[Union<T1, T2>]` of ad hoc unions is not affected, because the .NET attribute has no type parameters.
+
+Use one of these fixes:
+
+```csharp
+// 1. Alias in the file
+using UnionAttribute = Thinktecture.UnionAttribute;
+
+// 2. Alias for the whole project (in one file of the project)
+global using UnionAttribute = Thinktecture.UnionAttribute;
+
+// 3. Full name at the declaration
+[Thinktecture.Union]
+public abstract partial record OrderState
+{
+    // ...
+}
+```
 
 ## Pattern Matching with Switch/Map
 
