@@ -378,7 +378,7 @@ public partial class Boundary
 
 ### Discriminated Unions
 
-- **Ad-hoc unions** (`[Union<T1, T2>]`) have no type discriminator, so they cannot be serialized as polymorphic JSON. `ObjectFactory` is the primary mechanism for enabling serialization -- you define how the union is represented as a single value (commonly a `string`).
+- **Ad-hoc unions** (`[AdHocUnion<T1, T2>]`) have no type discriminator, so they cannot be serialized as polymorphic JSON. `ObjectFactory` is the primary mechanism for enabling serialization -- you define how the union is represented as a single value (commonly a `string`).
 - **Regular unions** (`[RegularUnion]`) can use EF Core's built-in inheritance (TPH/TPT) for persistence, but `ObjectFactory` provides an alternative single-value serialization approach.
 - When using `ObjectFactory` with unions, you still need framework-specific setup (e.g., registering `ThinktectureModelBinderProvider` for ASP.NET Core, calling `UseThinktectureValueConverters()` or `AddThinktectureValueConverters()` for EF Core).
 

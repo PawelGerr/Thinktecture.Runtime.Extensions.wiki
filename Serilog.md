@@ -65,10 +65,10 @@ Log.Information("Order status: {@Status}, amount: {@Amount}", status, amount);
 
 ### Ad-hoc Unions
 
-An **ad-hoc union** (`[Union<T1, T2, ...>]`) unwraps to its current `Value`. When the active member is itself a Thinktecture type (a Smart Enum, Value Object, or another union), the destructurer recurses into it:
+An **ad-hoc union** (`[AdHocUnion<T1, T2, ...>]`) unwraps to its current `Value`. When the active member is itself a Thinktecture type (a Smart Enum, Value Object, or another union), the destructurer recurses into it:
 
 ```csharp
-[Union<OrderStatus, string>]
+[AdHocUnion<OrderStatus, string>]
 public partial struct OrderOrError;
 
 // Usage

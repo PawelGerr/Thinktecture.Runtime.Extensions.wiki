@@ -56,7 +56,7 @@ type. Each rule flags a configuration that already failed at build time or at ru
 so your code behaves as it did. Still, an existing project can report new build diagnostics right
 after the upgrade. See [Analyzer Diagnostics](Analyzer-Diagnostics) for the full list.
 
-Version 10.7.0 adds the suggestion TTRESG1002 (Info) for the non-generic `[Union]` attribute, see [`[RegularUnion]` and `[Union]`](Discriminated-Unions#regularunion-and-union).
+Version 10.7.0 adds the suggestion TTRESG1002 (Info) for the attributes `[Union]` and `[Union<T1, T2>]`, see [`[RegularUnion]`, `[AdHocUnion]` and `[Union]`](Discriminated-Unions#regularunion-adhocunion-and-union).
 
 ## Entity Framework Core Configuration (BREAKING CHANGE)
 
@@ -231,11 +231,15 @@ failure.Switch(
 
 See [Configuring nested union parameter names](Discriminated-Unions-Customization#configuring-nested-union-parameter-names) for details.
 
-## Regular Unions: `[RegularUnion]` is the recommended attribute (10.7.0)
+## Unions: `[RegularUnion]` and `[AdHocUnion]` are the recommended attributes (10.7.0)
 
-Version 10.7.0 adds the attribute `[RegularUnion]` for regular unions. It is the recommended attribute. The non-generic `[Union]` stays supported and generates the same code. This is **not** a breaking change: the analyzer reports only the suggestion TTRESG1002 (Info) for `[Union]`, and a suggestion does not fail a build, also in a project with `TreatWarningsAsErrors`. `[Union<T1, T2>]` of ad hoc unions is not affected.
+Version 10.7.0 adds the attribute `[RegularUnion]` for regular unions and the generic attribute `[AdHocUnion<T1, T2>]` (2 to 5 member types) for ad hoc unions. They are the recommended attributes. The non-generic `[Union]` and the generic `[Union<T1, T2>]` stay supported and generate the same code.
 
-A code fix replaces the attribute in the whole solution. See [`[RegularUnion]` and `[Union]`](Discriminated-Unions#regularunion-and-union) for the steps.
+This is **not** a breaking change: the analyzer reports only the suggestion TTRESG1002 (Info) for `[Union]` and `[Union<T1, T2>]`, and a suggestion does not fail a build, also in a project with `TreatWarningsAsErrors`.
+
+To switch, apply the code fix of the suggestion TTRESG1002 to the whole solution in Rider or Visual Studio, or run `dotnet format analyzers --diagnostics TTRESG1002 --severity info`. One run replaces both attributes.
+
+See [`[RegularUnion]`, `[AdHocUnion]` and `[Union]`](Discriminated-Unions#regularunion-adhocunion-and-union) for the details.
 
 ## Entity Framework Core packages accept one major version (10.7.0, BREAKING CHANGE)
 

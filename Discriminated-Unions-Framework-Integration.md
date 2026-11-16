@@ -27,7 +27,7 @@ The attribute requires two user-defined methods on the union type:
 For full details on `ObjectFactoryAttribute<T>` properties (`UseForSerialization`, `UseForModelBinding`, `UseWithEntityFramework`, `HasCorrespondingConstructor`), multiple object factories, and zero-allocation JSON with `ReadOnlySpan<char>`, see the **[Object Factories](Object-Factories)** page.
 
 ```csharp
-[Union<string, int>(T1Name = "Text", T2Name = "Number")]
+[AdHocUnion<string, int>(T1Name = "Text", T2Name = "Number")]
 [ObjectFactory<string>(
    UseForSerialization = SerializationFrameworks.All,
    UseForModelBinding = true,

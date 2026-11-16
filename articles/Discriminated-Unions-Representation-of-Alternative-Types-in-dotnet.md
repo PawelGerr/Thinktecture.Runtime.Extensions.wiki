@@ -209,11 +209,11 @@ The library Thinktecture.Runtime.Extensions leverages Roslyn Source Generators t
 
 ### Ad hoc Unions
 
-Ad hoc unions are defined using the `[Union<T1, T2, ...>]` attribute on a partial class, struct or ref struct. This approach is ideal for combining a fixed set of existing, unrelated types into a single union type without requiring them to share a common base class.
+Ad hoc unions are defined using the `[AdHocUnion<T1, T2, ...>]` attribute on a partial class, struct or ref struct. This approach is ideal for combining a fixed set of existing, unrelated types into a single union type without requiring them to share a common base class.
 
 ```csharp
 // Combining string and int
-[Union<string, int>]
+[AdHocUnion<string, int>]
 public partial class TextOrNumber;
 ```
 

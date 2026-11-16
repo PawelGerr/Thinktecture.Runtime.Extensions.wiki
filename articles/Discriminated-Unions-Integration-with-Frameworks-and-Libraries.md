@@ -79,7 +79,7 @@ To implement a custom conversion, you must decorate the union with the `[ObjectF
 The `TextOrNumber` example from previous sections illustrates this for an ad hoc union:
 
 ```csharp
-[Union<string, int>(T1Name = "Text", T2Name = "Number")]
+[AdHocUnion<string, int>(T1Name = "Text", T2Name = "Number")]
 [ObjectFactory<string>(
    UseForSerialization = SerializationFrameworks.All, // JSON, MessagePack
    UseForModelBinding = true,                         // Model Binding, OpenAPI

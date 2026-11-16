@@ -13,7 +13,6 @@ Discriminated unions are a powerful feature that allows a type to hold a value t
     * [Basic implementation](#basic-implementation)
     * [Domain-specific behavior with abstract methods](#domain-specific-behavior-with-abstract-methods)
     * [Closed hierarchies (C# 15)](#closed-hierarchies-c-15)
-    * [`[RegularUnion]` and `[Union]`](#regularunion-and-union)
 * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
     * [Performance: Avoiding Closures with Static Lambdas](#performance-avoiding-closures-with-static-lambdas)
     * [Troubleshooting: Return Type Inference in Switch](#troubleshooting-return-type-inference-in-switch)
@@ -21,6 +20,7 @@ Discriminated unions are a powerful feature that allows a type to hold a value t
     * [Choosing between a C# union and an ad hoc union](#choosing-between-a-c-union-and-an-ad-hoc-union)
     * [Using an ad hoc union as a C# union](#using-an-ad-hoc-union-as-a-c-union)
     * [Thinktecture types and union declarations](#thinktecture-types-and-union-declarations)
+* [`[RegularUnion]`, `[AdHocUnion]` and `[Union]`](#regularunion-adhocunion-and-union)
 * [Further Topics](#further-topics)
 * [Real-world use cases and ideas](#real-world-use-cases-and-ideas)
     * [API Response Handling in Controllers](#api-response-handling-in-controllers)
@@ -96,7 +96,7 @@ C# 15 adds its own `union` declaration. See [C# 15 unions and Thinktecture union
 
 > **Requirements (Ad hoc Unions)**
 > - The type must be declared as `partial`
-> - Apply `[Union<T1, T2>]` or `[AdHocUnion(typeof(T1), typeof(T2))]` (when generic approach is not possible)
+> - Apply `[AdHocUnion<T1, T2>]` (member types as type arguments) or `[AdHocUnion(typeof(T1), typeof(T2))]` (member types as constructor arguments, when the generic approach is not possible)
 > - The union type can be generic — use `TypeParamRef1`–`TypeParamRef5` to reference the union's own type parameters (see [Generic ad hoc unions](#generic-ad-hoc-unions))
 
 > **Requirements (Regular Unions)**
@@ -110,28 +110,30 @@ Ad hoc unions combine types that share no common base class into a single union 
 
 ### What you implement
 
-Create a `partial` `class`, `struct` or `ref struct` and annotate it with either the generic `UnionAttribute<T1, T2>` or the non-generic `AdHocUnionAttribute`.
+Create a `partial` `class`, `struct` or `ref struct` and annotate it with `[AdHocUnion<T1, T2>]` (member types as type arguments) or with `[AdHocUnion(typeof(T1), typeof(T2))]` (member types as constructor arguments).
+
+The generic `[AdHocUnion<T1, T2>]` exists since version 10.7.0. With an older version of the library, write `[Union<T1, T2>]`. There `[AdHocUnion<T1, T2>]` fails with error CS0308 ("The non-generic type 'AdHocUnionAttribute' cannot be used with type arguments"). See [`[RegularUnion]`, `[AdHocUnion]` and `[Union]`](#regularunion-adhocunion-and-union).
 
 #### Generic approach (recommended for most cases)
 
 ```csharp
 // class
-[Union<string, int>]
+[AdHocUnion<string, int>]
 public partial class TextOrNumber;
 
 // struct
-[Union<string, int>]
+[AdHocUnion<string, int>]
 public partial struct TextOrNumber;
 
 // ref struct
-[Union<string, int>]
+[AdHocUnion<string, int>]
 public ref partial struct TextOrNumber;
 ```
 
-The generic `UnionAttribute` allows up to 5 member types:
+The generic `AdHocUnionAttribute` allows up to 5 member types:
 
 ```csharp
-[Union<string, int, bool, Guid, char>]
+[AdHocUnion<string, int, bool, Guid, char>]
 public partial class MyUnion;
 ```
 
@@ -209,7 +211,7 @@ Each `TypeParamRef` placeholder becomes the corresponding type parameter in the 
 ```csharp
 using Thinktecture;
 
-[Union<TypeParamRef1, TypeParamRef2>]
+[AdHocUnion<TypeParamRef1, TypeParamRef2>]
 public partial struct Either<T1, T2>;
 
 // Usage — type parameter members don't get implicit conversion operators,
@@ -225,7 +227,7 @@ You can combine `TypeParamRef` placeholders with concrete types in the same unio
 ```csharp
 using Thinktecture;
 
-[Union<TypeParamRef1, string>]
+[AdHocUnion<TypeParamRef1, string>]
 public partial struct Result<T>;
 
 // Usage
@@ -249,7 +251,7 @@ public partial struct Result<T>;
 ```csharp
 using Thinktecture;
 
-[Union<TypeParamRef1, List<TypeParamRef1>>]
+[AdHocUnion<TypeParamRef1, List<TypeParamRef1>>]
 public partial struct SingleOrMany<T>;
 
 // Usage
@@ -264,7 +266,7 @@ For union members that are type parameters, the source generator produces **cons
 When any member triggers factory method generation (type parameter, interface, `System.Object`, or duplicate type), factory methods are generated for **all** members — not just the triggering ones. Constructors and conversion operators are still generated for eligible members as usual.
 
 ```csharp
-[Union<TypeParamRef1, string>]
+[AdHocUnion<TypeParamRef1, string>]
 public partial struct Result<T>;
 
 // Type parameter member — use constructor or factory method (no implicit conversion available)
@@ -463,51 +465,6 @@ In a nested hierarchy with a `closed` base type `ApiResponse`, such as `ApiRespo
 
 A record cannot be an intermediate type, also when it is `closed` (TTRESG055).
 
-### `[RegularUnion]` and `[Union]`
-
-A regular union has two attributes: `[RegularUnion]` and the non-generic `[Union]`. Both attributes have the same settings and generate the same code. `[RegularUnion]` is the recommended attribute. It exists since version 10.7.0. With an older version of the library, use `[Union]`. A type must not carry both attributes (TTRESG066).
-
-**Why `[RegularUnion]` is recommended**
-
-.NET 11 adds the attribute `System.Runtime.CompilerServices.UnionAttribute` for the native unions of C# 15. When a project targets .NET 11 and a file imports both `Thinktecture` and `System.Runtime.CompilerServices`, the compiler cannot decide which attribute `[Union]` means and reports error CS0104. The error depends on the target framework, not on the language version, so it also appears with `LangVersion` 14. `[RegularUnion]` has no such conflict.
-
-The generic attribute `[Union<T1, T2>]` of ad hoc unions is not affected, because the .NET attribute has no type parameters.
-
-**How to switch to `[RegularUnion]`**
-
-The analyzer reports the suggestion TTRESG1002 for every non-generic `[Union]`. The suggestion has the severity Info. Therefore it does not fail a build, also in a project with `TreatWarningsAsErrors`. Replace the attribute in one of these ways:
-
-- In Rider or Visual Studio: place the cursor on the attribute and apply the code fix "Replace with 'RegularUnion'" of the suggestion TTRESG1002. The fix can be applied to the document, the project or the whole solution.
-- On the command line: `dotnet format analyzers --diagnostics TTRESG1002 --severity info`
-- By search and replace: replace `[Union]` with `[RegularUnion]` and `[Union(` with `[RegularUnion(`. Do not replace `[Union<`.
-
-The code fix keeps the attribute arguments and a qualified name such as `[Thinktecture.Union]`.
-
-Code that looks for the attribute by reflection, for example `type.GetCustomAttribute<UnionAttribute>()`, must look for `RegularUnionAttribute` after the switch.
-
-**How to keep `[Union]`**
-
-`[Union]` stays supported. To hide the suggestion TTRESG1002, disable it, for example with `dotnet_diagnostic.TTRESG1002.severity = none` in `.editorconfig`. See [Suppressing Diagnostics](Analyzer-Diagnostics#suppressing-diagnostics).
-
-In a file with error CS0104 the compiler cannot bind `[Union]`. Therefore the analyzer does not report TTRESG1002 there, and no code fix is offered. Use one of these fixes:
-
-```csharp
-// 1. Alias in the file
-using UnionAttribute = Thinktecture.UnionAttribute;
-
-// 2. Alias for the whole project (in one file of the project)
-global using UnionAttribute = Thinktecture.UnionAttribute;
-
-// 3. Full name at the declaration
-[Thinktecture.Union]
-public abstract partial record OrderState
-{
-    // ...
-}
-```
-
-Alternatively, replace `[Union]` with `[RegularUnion]` by hand.
-
 ## Pattern Matching with Switch/Map
 
 For a regular union without a `closed` base type, the native `switch` expression of C# does not enforce exhaustive handling of all union cases. Without a default case, the compiler warns that the `switch` is not complete. However, a discard arm `_ => ...` that silences the warning hides bugs when new cases are added later:
@@ -674,7 +631,7 @@ Rule of thumb:
 The generated code of an ad hoc union has the members that the C# compiler requires of a union type: one public constructor per member type and a public property `Value` of type `object`. Add the attribute `System.Runtime.CompilerServices.UnionAttribute`, and the compiler treats the type as a union:
 
 ```csharp
-[Union<string, int>]
+[AdHocUnion<string, int>]
 [System.Runtime.CompilerServices.Union]
 public partial struct TextOrNumber;
 
@@ -693,7 +650,7 @@ if (textOrNumber is int value)
     Console.WriteLine(value + 1); // 43
 ```
 
-Write the attribute with its namespace. The short form `[Union]` conflicts with the attribute `[Union]` of this library (see [`[RegularUnion]` and `[Union]`](#regularunion-and-union)).
+Write the attribute with its namespace. The short form `[Union]` conflicts with the attribute `[Union]` of this library (see [`[RegularUnion]`, `[AdHocUnion]` and `[Union]`](#regularunion-adhocunion-and-union)).
 
 All generated members stay available: `Switch`/`Map`, `IsX`/`AsX`, the equality members, the conversion operators and the object factory integration. For a union with the attribute, the source generator adds the members `HasValue` and `TryGetValue`. The C# compiler uses them for patterns (see [Patterns and boxing](#patterns-and-boxing)). The source generator does not add the attribute. You opt in by writing it.
 
@@ -759,15 +716,15 @@ Not every member type gets a `TryGetValue` method. The table shows when a patter
 
 | Union or pattern | Boxing |
 |---|---|
-| Member types that do not convert to each other, for example `[Union<string, int>]` or `[Union<int, long, Guid>]` | No |
-| Generic union with a member type that is or contains a type parameter, for example `Result<T>` with `[Union<TypeParamRef1, string>]` and `int` as `T` | Yes. Such a union gets no `TryGetValue` method, because the type parameter can be every type. |
-| Member types that convert to each other by a cast: an interface and a type that implements it (`[Union<IFormattable, int>]`), `object`, a base class and a derived class | Yes. These member types get no `TryGetValue` method. Another member type of the same union that is distinct gets one. |
+| Member types that do not convert to each other, for example `[AdHocUnion<string, int>]` or `[AdHocUnion<int, long, Guid>]` | No |
+| Generic union with a member type that is or contains a type parameter, for example `Result<T>` with `[AdHocUnion<TypeParamRef1, string>]` and `int` as `T` | Yes. Such a union gets no `TryGetValue` method, because the type parameter can be every type. |
+| Member types that convert to each other by a cast: an interface and a type that implements it (`[AdHocUnion<IFormattable, int>]`), `object`, a base class and a derived class | Yes. These member types get no `TryGetValue` method. Another member type of the same union that is distinct gets one. |
 | `int` together with `int?` | Yes |
 | Pattern for a type that is not a member type, for example `union is IComparable` | Yes |
 | Pattern that needs the value as an object, for example `union is object o` | Yes |
 | Union with `UseSingleBackingField = true` | No. The value is boxed once, when the union is created. |
 
-Measured with `[Union<int, long>]`: 100,000 matches of the `int` member allocate nothing. Without the two members, the same matches allocate 2.4 MB.
+Measured with `[AdHocUnion<int, long>]`: 100,000 matches of the `int` member allocate nothing. Without the two members, the same matches allocate 2.4 MB.
 
 Further rules:
 
@@ -782,7 +739,7 @@ A C# pattern uses the runtime type of the value. `Switch` and `Map` use the memb
 
 ```csharp
 // int implements IFormattable
-[Union<IFormattable, int>]
+[AdHocUnion<IFormattable, int>]
 [System.Runtime.CompilerServices.Union]
 public partial class FormattableOrNumber;
 
@@ -806,7 +763,7 @@ Use the attribute for unions whose member types do not convert to each other. Me
 
 For a union type, the compiler adds an implicit conversion from every member type that has a public constructor. This conversion exists also when `ConversionFromValue` is `None` or `Explicit`, and also for an interface member and a type parameter member, for which the library generates no conversion operator. The conversion calls the constructor, so the `Normalize` methods run as usual.
 
-When a value converts to two member types, the conversion is ambiguous at the place of use (error CS0457). Examples: a class that implements both interfaces of `[Union<IFirst, ISecond>]`, or `Result<int, int>` for `[Union<TypeParamRef1, TypeParamRef2>]`. Use the constructor or the factory method there.
+When a value converts to two member types, the conversion is ambiguous at the place of use (error CS0457). Examples: a class that implements both interfaces of `[AdHocUnion<IFirst, ISecond>]`, or `Result<int, int>` for `[AdHocUnion<TypeParamRef1, TypeParamRef2>]`. Use the constructor or the factory method there.
 
 #### Unsupported configurations (TTRESG085)
 
@@ -878,7 +835,68 @@ Entity Framework Core 11 rejects a property of a union type that has no value co
   }
   ```
 
-- A Thinktecture type can be a case type of a `union` declaration, and a `union` can be a member type of an ad hoc union (`[Union<Pet, int>]`).
+- A Thinktecture type can be a case type of a `union` declaration, and a `union` can be a member type of an ad hoc union (`[AdHocUnion<Pet, int>]`).
+
+## `[RegularUnion]`, `[AdHocUnion]` and `[Union]`
+
+Each kind of union has two attribute names:
+
+| Union | Recommended attribute | Other attribute |
+|---|---|---|
+| Regular union | `[RegularUnion]` | `[Union]` |
+| Ad hoc union | `[AdHocUnion<T1, T2>]` (2 to 5 member types) or `[AdHocUnion(typeof(T1), typeof(T2))]` | `[Union<T1, T2>]` (2 to 5 member types) |
+
+Both attributes of a kind have the same settings and generate the same code. `[Union]` and `[Union<T1, T2>]` stay supported and are not obsolete. A type must not carry both attributes of a kind. For a regular union this combination is error TTRESG066, for an ad hoc union it is error TTRESG063.
+
+`[RegularUnion]` and the generic `[AdHocUnion<T1, T2>]` exist since version 10.7.0. With an older version of the library, use `[Union]` and `[Union<T1, T2>]`. There `[AdHocUnion<T1, T2>]` fails with error CS0308 ("The non-generic type 'AdHocUnionAttribute' cannot be used with type arguments"), and `[RegularUnion]` fails with error CS0246.
+
+**Why `[RegularUnion]` and `[AdHocUnion]` are recommended**
+
+.NET 11 adds the attribute `System.Runtime.CompilerServices.UnionAttribute` for the native unions of C# 15. When a project targets .NET 11 and a file imports both `Thinktecture` and `System.Runtime.CompilerServices`, the compiler cannot decide which attribute the non-generic `[Union]` means and reports error CS0104. The error depends on the target framework, not on the language version, so it also appears with `LangVersion` 14. `[RegularUnion]` has no such conflict.
+
+The generic `[Union<T1, T2>]` has no such conflict, because the attribute of .NET has no type parameters. `[AdHocUnion<T1, T2>]` is recommended for two other reasons. Both forms of an ad hoc union share the name `AdHocUnion`. A reader cannot confuse the attribute with the `[Union]` attribute of .NET.
+
+**How to switch to the recommended attributes**
+
+The analyzer reports the suggestion TTRESG1002 for every `[Union]` and every `[Union<T1, T2>]`. The suggestion has the severity Info. Therefore it does not fail a build, also in a project with `TreatWarningsAsErrors`.
+
+Apply the code fix. It replaces the attributes of both kinds in one step.
+
+- In Rider or Visual Studio: place the cursor on the attribute and apply the code fix "Replace with 'AdHocUnion'" or "Replace with 'RegularUnion'" of the suggestion TTRESG1002. The fix can be applied to the document, the project or the whole solution.
+- On the command line: `dotnet format analyzers --diagnostics TTRESG1002 --severity info`.
+
+To switch only one kind, or to switch without the code fix, use search and replace. Replace `[Union<` with `[AdHocUnion<`. This replacement is safe, because no other library is known to have a generic `Union` attribute. For `[Union]` and `[Union(` prefer the code fix. A search and replace of these two forms must skip the `[Union(...)]` attribute of MessagePack-CSharp and the `[Union]` attribute of .NET 11.
+
+The code fix keeps the type arguments, the attribute arguments and a qualified name such as `[Thinktecture.Union<string, int>]`. The code fix does not change the following code:
+
+- `typeof(UnionAttribute<,>)` and every other usage of the type outside an attribute list. Replace the type with `AdHocUnionAttribute<,>` by hand.
+- An attribute that is used through a using alias of a constructed type, for example `using U = Thinktecture.UnionAttribute<string, int>;`.
+- The indentation of attribute arguments that continue on the following lines. The new name is 5 characters longer, so these lines start 5 columns left of the first argument.
+
+Code that looks for an attribute by reflection, for example `type.GetCustomAttribute<UnionAttribute>()` or `typeof(UnionAttribute<,>)`, must look for `RegularUnionAttribute` or `AdHocUnionAttribute<,>` after the switch.
+
+**How to keep `[Union]` and `[Union<T1, T2>]`**
+
+To hide the suggestion TTRESG1002, disable it, for example with `dotnet_diagnostic.TTRESG1002.severity = none` in `.editorconfig`. See [Suppressing Diagnostics](Analyzer-Diagnostics#suppressing-diagnostics).
+
+In a file with error CS0104 the compiler cannot bind the non-generic `[Union]`. Therefore the analyzer does not report TTRESG1002 for this attribute, and no code fix is offered. Use one of these fixes:
+
+```csharp
+// 1. Alias in the file
+using UnionAttribute = Thinktecture.UnionAttribute;
+
+// 2. Alias for the whole project (in one file of the project)
+global using UnionAttribute = Thinktecture.UnionAttribute;
+
+// 3. Full name at the declaration
+[Thinktecture.Union]
+public abstract partial record OrderState
+{
+    // ...
+}
+```
+
+Alternatively, replace `[Union]` with `[RegularUnion]` by hand. The generic `[Union<T1, T2>]` is not ambiguous.
 
 ## Further Topics
 
@@ -904,7 +922,7 @@ public record ApiError(int StatusCode, string Message);
 public record ValidationFailure(string Field, string Message);
 
 // Ad hoc union combining the possible response types
-[Union<ProductDto, ApiError, List<ValidationFailure>>]
+[AdHocUnion<ProductDto, ApiError, List<ValidationFailure>>]
 public partial class GetProductResponse;
 ```
 

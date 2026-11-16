@@ -19,7 +19,7 @@ The skill helps an agent both **choose** the right type and **implement** it:
 
 - **Smart Enums** (`[SmartEnum<TKey>]` / `[SmartEnum]`) -- type-safe enumerations with data and behavior
 - **Value Objects** (`[ValueObject<TKey>]` / `[ComplexValueObject]`) -- immutable domain primitives with validation
-- **Discriminated Unions** (`[Union<T1, T2, ...>]` / `[AdHocUnion]` / `[RegularUnion]`) -- type-safe "one of" types
+- **Discriminated Unions** (`[AdHocUnion<T1, T2, ...>]` / `[AdHocUnion(...)]` / `[RegularUnion]`) -- type-safe "one of" types
 - **Object Factories** (`[ObjectFactory<T>]`) -- custom conversion to/from an arbitrary `T`
 
 It also carries cross-cutting guidance for `Switch`/`Map` pattern matching, equality and comparers, generic types (`TypeParamRef1`–`TypeParamRef5`), framework integration (System.Text.Json, MessagePack, EF Core, ASP.NET Core, Swashbuckle), setting cascades, and `TTRESG` diagnostics. Type-specific detail is loaded on demand from the skill's `references/` folder.

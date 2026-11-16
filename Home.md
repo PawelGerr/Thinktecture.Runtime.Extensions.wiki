@@ -27,7 +27,7 @@ This library uses [Roslyn Source Generators](https://docs.microsoft.com/en-us/do
     * [Customization](Value-Objects-Customization) -- Attribute settings, equality comparers, factory methods, operators
     * [Framework Integration](Value-Objects-Framework-Integration) -- System.Text.Json, EF Core, ASP.NET Core, MessagePack, Newtonsoft.Json
 
-* **[Discriminated Unions](Discriminated-Unions)** -- Type-safe unions including ad-hoc unions (`Union<T1, T2, ...>`) and regular inheritance-based unions, with `Switch`/`Map` pattern matching.
+* **[Discriminated Unions](Discriminated-Unions)** -- Type-safe unions including ad-hoc unions (`AdHocUnion<T1, T2, ...>`) and regular inheritance-based unions, with `Switch`/`Map` pattern matching.
     * [Customization](Discriminated-Unions-Customization) -- Attribute settings, backing fields, stateless types, constructors
     * [Framework Integration](Discriminated-Unions-Framework-Integration) -- System.Text.Json, EF Core, MessagePack, Newtonsoft.Json
 

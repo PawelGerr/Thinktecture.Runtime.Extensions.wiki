@@ -24,7 +24,9 @@ Discriminated unions are highly customizable. This page covers all customization
 
 ## Ad Hoc Union Customization
 
-Both the generic `UnionAttribute<T1, T2>` and non-generic `AdHocUnionAttribute` support the same customization options. These options also apply to [generic ad hoc unions](Discriminated-Unions#generic-ad-hoc-unions) that use `TypeParamRef` placeholders.
+Both forms of the attribute, `[AdHocUnion<T1, T2>]` (member types as type arguments) and `[AdHocUnion(typeof(T1), typeof(T2))]` (member types as constructor arguments), support the same customization options. These options also apply to [generic ad hoc unions](Discriminated-Unions#generic-ad-hoc-unions) that use `TypeParamRef` placeholders.
+
+The samples of this page use `[AdHocUnion<T1, T2>]`, which exists since version 10.7.0. With an older version of the library, write `[Union<T1, T2>]` instead. See [`[RegularUnion]`, `[AdHocUnion]` and `[Union]`](Discriminated-Unions#regularunion-adhocunion-and-union).
 
 ### Renaming of properties
 
@@ -32,7 +34,7 @@ Use `T1Name`/`T2Name`/../`T5Name` to create more meaningful property names:
 
 ```csharp
 // Generic approach
-[Union<string, int>(T1Name = "Text", T2Name = "Number")]
+[AdHocUnion<string, int>(T1Name = "Text", T2Name = "Number")]
 public partial class TextOrNumber;
 
 // Non-generic approach
@@ -51,7 +53,7 @@ int number = union.AsNumber;
 Configure string comparison behavior:
 
 ```csharp
-[Union<string, int>(DefaultStringComparison = StringComparison.Ordinal)]
+[AdHocUnion<string, int>(DefaultStringComparison = StringComparison.Ordinal)]
 public partial class TextOrNumber;
 ```
 
@@ -60,7 +62,7 @@ public partial class TextOrNumber;
 Disable ToString generation:
 
 ```csharp
-[Union<string, int>(SkipToString = true)]
+[AdHocUnion<string, int>(SkipToString = true)]
 public partial class TextOrNumber;
 ```
 
@@ -71,7 +73,7 @@ Control constructor accessibility:
 > This feature is useful in conjunction with `ConversionFromValue = ConversionOperatorsGeneration.None` for creation of unions with additional properties. See the [TextOrNumberExtended example](#customizing-conversion-operators) below.
 
 ```csharp
-[Union<string, int>(ConstructorAccessModifier = UnionConstructorAccessModifier.Private)]
+[AdHocUnion<string, int>(ConstructorAccessModifier = UnionConstructorAccessModifier.Private)]
 public partial class TextOrNumber;
 ```
 
@@ -86,7 +88,7 @@ Available values for `UnionConstructorAccessModifier`:
 An ad-hoc union generates a `Value` property that returns the currently held member value (typed as `object`, or as the base type when you set a [typed single backing field](#typed-single-backing-field)). By default this property is `public`. Use `ValueMemberAccessModifier` to change its accessibility, for example to hide the raw value from consumers and expose the members only through `IsText`/`AsText`, `Switch`, and `Map`:
 
 ```csharp
-[Union<string, int>(ValueMemberAccessModifier = AccessModifier.Private)]
+[AdHocUnion<string, int>(ValueMemberAccessModifier = AccessModifier.Private)]
 public partial class TextOrNumber;
 ```
 
@@ -99,7 +101,7 @@ The property is only hidden from outside callers. The generated code still reads
 By default the generated raw-value property is named `Value`. Use `ValueMemberName` to rename it. This frees the `Value` identifier so you can hand-write your own `Value` property, possibly of a different type, in the partial part of the union:
 
 ```csharp
-[Union<string, int>(ValueMemberName = "RawValue")]
+[AdHocUnion<string, int>(ValueMemberName = "RawValue")]
 public partial class TextOrNumber
 {
    // Your own Value property, exposing a different type than the raw object value.
@@ -130,7 +132,7 @@ The `ConversionOperatorsGeneration` enum has the following values:
 Disable all inbound conversions:
 
 ```csharp
-[Union<string, int>(
+[AdHocUnion<string, int>(
     ConversionFromValue = ConversionOperatorsGeneration.None,
     ConstructorAccessModifier = UnionConstructorAccessModifier.Private)]
 public partial class TextOrNumberExtended
@@ -155,14 +157,14 @@ public partial class TextOrNumberExtended
 
 For members that are type parameters of a [generic union](Discriminated-Unions#generic-ad-hoc-unions) (`TypeParamRef1`–`TypeParamRef5`), the source generator creates factory methods instead of conversion operators. C# allows the declaration of such operators, but their behavior depends on the actual type argument, which is unknown at generation time:
 
-- If the type parameter is instantiated with the type of another member (for example `Result<string>` for `[Union<TypeParamRef1, string>]`), every use of the conversion fails with `CS0457` (ambiguous user-defined conversion). The type itself stays valid, and the factory methods keep working; only the conversion becomes unusable.
+- If the type parameter is instantiated with the type of another member (for example `Result<string>` for `[AdHocUnion<TypeParamRef1, string>]`), every use of the conversion fails with `CS0457` (ambiguous user-defined conversion). The type itself stays valid, and the factory methods keep working; only the conversion becomes unusable.
 - If the type parameter is instantiated with an interface, the conversion from a variable typed as that interface fails with `CS0029`, as if the operator did not exist, because C# never applies a user-defined conversion whose source or target type is an interface. A conversion from a concrete class that implements the interface still works.
 - If the type parameter is instantiated with `object`, the conversion from the union to `object` bypasses the operator: `(object)union` returns the boxed union instead of the member value. In addition, an assignment like `Result<object> r = "text"` picks the operator with the most specific parameter type, so the value lands in the `string` member, not in the `T` member.
 
 Because these problems appear only for specific instantiations, the generator does not create the operators. If you control the instantiations of your union and none of them run into the cases above, you can declare the operator yourself in the partial type. Delegate to the generated factory method so that null checks and [normalization](#normalizing-member-values) are applied:
 
 ```csharp
-[Union<TypeParamRef1, string>]
+[AdHocUnion<TypeParamRef1, string>]
 public partial struct Result<T>
 {
     public static implicit operator Result<T>(T value)
@@ -193,7 +195,7 @@ static partial void Normalize{MemberName}(ref TMember value);
 **Example — trim and lowercase a string member:**
 
 ```csharp
-[Union<string, int>(T1Name = "Text", T2Name = "Number")]
+[AdHocUnion<string, int>(T1Name = "Text", T2Name = "Number")]
 public partial class TextOrNumber
 {
    static partial void NormalizeText(ref string value)
@@ -221,7 +223,7 @@ Enable nullable reference types with `T1IsNullableReferenceType`:
 
 ```csharp
 // Generic approach
-[Union<string, int>(T1IsNullableReferenceType = true)]
+[AdHocUnion<string, int>(T1IsNullableReferenceType = true)]
 public partial class TextOrNumber;
 
 // Non-generic approach
@@ -240,7 +242,7 @@ The generator automatically optimizes how backing fields are laid out depending 
 **Separate fields (default):** When a union has only one reference type (or none), each member type gets its own strongly-typed backing field. No casting is needed at runtime.
 
 ```csharp
-[Union<string, int>]
+[AdHocUnion<string, int>]
 public partial class TextOrNumber;
 // Generated fields: string _string; int _int32;
 ```
@@ -248,7 +250,7 @@ public partial class TextOrNumber;
 **Shared reference field (automatic):** When a union has two or more reference types, the generator automatically combines them into a single `object?` field. Value types still keep their own typed fields, so no boxing occurs.
 
 ```csharp
-[Union<string, int, Exception>]
+[AdHocUnion<string, int, Exception>]
 public partial class MyUnion;
 // Generated fields: object? _obj; int _int32;
 // string and Exception share _obj; int keeps its own field
@@ -259,7 +261,7 @@ public partial class MyUnion;
 **`UseSingleBackingField = true`:** Forces all types — including value types — into a single `object?` field. This minimizes field count but causes boxing for value types.
 
 ```csharp
-[Union<string, int, bool>(UseSingleBackingField = true)]
+[AdHocUnion<string, int, bool>(UseSingleBackingField = true)]
 public partial class MyUnion;
 // Generated fields: object? _obj;
 ```
@@ -289,7 +291,7 @@ public sealed class Rectangle(double width, double height) : IShape
     public double Area => Width * Height;
 }
 
-[Union<Circle, Rectangle>(SingleBackingFieldType = typeof(IShape))]
+[AdHocUnion<Circle, Rectangle>(SingleBackingFieldType = typeof(IShape))]
 public partial class Shape;
 
 // Direct typed access — no Switch/Map needed for shared members
@@ -320,7 +322,7 @@ public IShape Value => _obj;
 **Value-type members:** Value-type members are boxed into the typed field, just like with the untyped single backing field:
 
 ```csharp
-[Union<int, double>(SingleBackingFieldType = typeof(IComparable))]
+[AdHocUnion<int, double>(SingleBackingFieldType = typeof(IComparable))]
 public partial struct NumberUnion;
 
 NumberUnion union = 42;
@@ -337,7 +339,7 @@ public interface IContainer<T>
     T Value { get; }
 }
 
-[Union<Plain<TypeParamRef1>, Tagged<TypeParamRef1>>(
+[AdHocUnion<Plain<TypeParamRef1>, Tagged<TypeParamRef1>>(
     SingleBackingFieldType = typeof(IContainer<TypeParamRef1>))]
 public partial class Container<T>;
 ```
@@ -360,7 +362,7 @@ Stateless types are union member types that represent states or sentinels withou
 
 ```csharp
 // Generic approach
-[Union<EmptyState, string, int>(T1IsStateless = true)]
+[AdHocUnion<EmptyState, string, int>(T1IsStateless = true)]
 public partial struct DataOrEmpty;
 
 public readonly record struct EmptyState;  // Carries no data, just represents "empty" state
@@ -380,7 +382,7 @@ EmptyState emptyInstance = empty.AsEmptyState;  // Returns default(EmptyState)
 **Real-world example: API Response with stateless states**
 
 ```csharp
-[Union<SuccessResponse, NotFoundError, UnauthorizedError>(
+[AdHocUnion<SuccessResponse, NotFoundError, UnauthorizedError>(
     T1Name = "Success",
     T2Name = "NotFound", T2IsStateless = true,
     T3Name = "Unauthorized", T3IsStateless = true)]
@@ -435,7 +437,7 @@ This is the classic `MaybeOf<T>` (or `Option<T>`) shape: the first member is a s
 ```csharp
 public readonly record struct Null;  // Stateless marker: presence of this type IS the "no value" state
 
-[Union<Null, int>(
+[AdHocUnion<Null, int>(
     T1IsStateless = true,
     DefaultValueHandling = UnionDefaultValueHandling.MapToFirstMember)]
 public partial struct MaybeInt;
@@ -459,7 +461,7 @@ Console.WriteLine(none.GetHashCode() == constructed.GetHashCode()); // True
 The same works for generic unions via `TypeParamRef1`:
 
 ```csharp
-[Union<Null, TypeParamRef1>(
+[AdHocUnion<Null, TypeParamRef1>(
     T1IsStateless = true,
     DefaultValueHandling = UnionDefaultValueHandling.MapToFirstMember)]
 public partial struct MaybeOf<T>;
@@ -477,7 +479,7 @@ MaybeOf<string> some = "hello";
 **No named accessor is generated.** The generator emits `IsNull`, `AsNull`, and the `Switch`/`Map` arms for the first member, but it does not add a convenience factory like a static `MaybeInt.Null` property. If you want a named entry point, hand-write it in the partial part:
 
 ```csharp
-[Union<Null, int>(
+[AdHocUnion<Null, int>(
     T1IsStateless = true,
     DefaultValueHandling = UnionDefaultValueHandling.MapToFirstMember)]
 public partial struct MaybeInt
@@ -489,7 +491,7 @@ public partial struct MaybeInt
 **Keep banning the `default` keyword while the default state stays valid.** With `MapToFirstMember` the generator no longer emits `IDisallowDefaultValue`, so `TTRESG047` no longer fires on `default(TUnion)`. If you still want authors to construct the union through a named accessor instead of writing `default` or `new()` directly — while the default value remains a valid first member at runtime — implement `IDisallowDefaultValue` manually:
 
 ```csharp
-[Union<Null, int>(
+[AdHocUnion<Null, int>(
     T1IsStateless = true,
     DefaultValueHandling = UnionDefaultValueHandling.MapToFirstMember)]
 public partial struct MaybeInt : IDisallowDefaultValue
@@ -508,7 +510,7 @@ The manual interface only drives the analyzer's `default`/`new()` check. The run
 Enable partial matching with `SwitchPartially` and `MapPartially`:
 
 ```csharp
-[Union<string, int>(
+[AdHocUnion<string, int>(
    SwitchMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads,
    MapMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads)]
 public partial class TextOrNumber;
@@ -528,7 +530,7 @@ var result = union.MapPartially(
 To completely disable the generation of `Switch` or `Map` methods, use `SwitchMapMethodsGeneration.None`:
 
 ```csharp
-[Union<string, int>(
+[AdHocUnion<string, int>(
    SwitchMethods = SwitchMapMethodsGeneration.None,
    MapMethods = SwitchMapMethodsGeneration.None)]
 public partial class TextOrNumber;
@@ -540,10 +542,10 @@ The `SwitchMapMethodsGeneration` enum values are:
 - `Default` -- only exhaustive overloads are generated (the default)
 - `DefaultWithPartialOverloads` -- both exhaustive and partial overloads are generated
 
-The state parameter in generated `Switch`/`Map` methods (used to avoid closures) is named `state` by default. You can customize this name using `SwitchMapStateParameterName`. This property is available on both ad-hoc unions (`UnionAttribute<T1, T2>` / `AdHocUnionAttribute`) and regular unions (`RegularUnionAttribute`).
+The state parameter in generated `Switch`/`Map` methods (used to avoid closures) is named `state` by default. You can customize this name using `SwitchMapStateParameterName`. This property is available on both ad-hoc unions (`[AdHocUnion<T1, T2>]` and `[AdHocUnion(typeof(T1), typeof(T2))]`) and regular unions (`RegularUnionAttribute`).
 
 ```csharp
-[Union<string, int>(SwitchMapStateParameterName = "context")]
+[AdHocUnion<string, int>(SwitchMapStateParameterName = "context")]
 public partial class TextOrNumber;
 ```
 
@@ -558,7 +560,7 @@ The source generator creates factory methods (`Create{MemberName}`) for ad-hoc u
 
 ```csharp
 // T is a type parameter, which triggers factory methods for ALL members
-[Union<TypeParamRef1, string>]
+[AdHocUnion<TypeParamRef1, string>]
 public partial struct Result<T>;
 
 // Generated factory methods:
@@ -576,7 +578,7 @@ You can control this behavior with the `FactoryMethodGeneration` property on the
 **`FactoryMethodGeneration.Always`** -- generate factory methods for all members unconditionally, even when no trigger condition is present:
 
 ```csharp
-[Union<string, int>(FactoryMethodGeneration = FactoryMethodGeneration.Always)]
+[AdHocUnion<string, int>(FactoryMethodGeneration = FactoryMethodGeneration.Always)]
 public partial class TextOrNumber;
 
 // Generated factory methods:
@@ -591,7 +593,7 @@ TextOrNumber alsoFromString = TextOrNumber.CreateString("hello"); // factory met
 **`FactoryMethodGeneration.None`** -- suppress all factory method generation, even when triggers are present:
 
 ```csharp
-[Union<TypeParamRef1, string>(FactoryMethodGeneration = FactoryMethodGeneration.None)]
+[AdHocUnion<TypeParamRef1, string>(FactoryMethodGeneration = FactoryMethodGeneration.None)]
 public partial struct Result<T>;
 
 // No factory methods generated — only constructors are available for type parameter members
@@ -604,7 +606,7 @@ Result<int> error = "Something failed";     // implicit conversion for string
 Factory methods for **stateless** members (marked with `TXIsStateless = true`) are parameterless:
 
 ```csharp
-[Union<string, EmptyState>(
+[AdHocUnion<string, EmptyState>(
     T2IsStateless = true,
     FactoryMethodGeneration = FactoryMethodGeneration.Always)]
 public partial class TextOrEmpty;
@@ -624,7 +626,7 @@ You can completely disable generation of equality comparison members using `Skip
 
 ```csharp
 // Generic approach
-[Union<string, int>(SkipEqualityComparison = true)]
+[AdHocUnion<string, int>(SkipEqualityComparison = true)]
 public partial class TextOrNumber;
 
 // Non-generic approach

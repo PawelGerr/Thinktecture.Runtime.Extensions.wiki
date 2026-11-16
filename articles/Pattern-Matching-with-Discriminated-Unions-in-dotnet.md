@@ -65,7 +65,7 @@ The library generates methods `Switch` (for performing actions) and `Map` (for m
 Example using the ad hoc union `TextOrNumber`:
 
 ```csharp
-[Union<string, int>]
+[AdHocUnion<string, int>]
 public partial class TextOrNumber;
 
 // Usage
@@ -138,7 +138,7 @@ By setting `SwitchMethods`/`MapMethods` to `DefaultWithPartialOverloads`, the li
 
 ```csharp
 // Ad hoc union configured for partial pattern matching
-[Union<string, int, bool>(SwitchMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads)]
+[AdHocUnion<string, int, bool>(SwitchMethods = SwitchMapMethodsGeneration.DefaultWithPartialOverloads)]
 public partial class TextOrNumberOrBool;
 
 TextOrNumberOrBool value = true;
@@ -161,7 +161,7 @@ public record ApiError(int StatusCode, string Message);
 public record ValidationFailure(string Field, string Message);
 
 // Ad hoc union combining the possible response types
-[Union<ProductDto, ApiError, List<ValidationFailure>>]
+[AdHocUnion<ProductDto, ApiError, List<ValidationFailure>>]
 public partial class GetProductResponse;
 ```
 
