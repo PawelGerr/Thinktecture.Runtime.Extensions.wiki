@@ -193,7 +193,7 @@ Persisting Smart Enums with EF Core requires converting them to and from a datab
 Choose the package matching your EF Core version: `Thinktecture.Runtime.Extensions.EntityFrameworkCore{Version}`
 
 ```xml
-<!-- Packages available for EF Core 8, 9, and 10 -->
+<!-- Packages available for EF Core 8, 9, 10, and 11 -->
 <ItemGroup>
   <PackageReference Include="Thinktecture.Runtime.Extensions.EntityFrameworkCore10"
                     Version="x.y.z" />

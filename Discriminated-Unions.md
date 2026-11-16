@@ -660,7 +660,7 @@ C# 15 and .NET 11 add two language features for the same problem: the `union` de
 | Exhaustive matching | `switch` expression, checked by the compiler (warning CS8509) | `Switch`/`Map`. A missing handler is a compile error. |
 | System.Text.Json | Built in on .NET 11. The JSON contains the case value without a discriminator, and an ambiguous shape throws `JsonException`. | [Object factory](Discriminated-Unions-Framework-Integration#ad-hoc-union-framework-integration) |
 | Newtonsoft.Json, MessagePack | Not supported | Object factory |
-| Entity Framework Core | EF Core 11 rejects a property of a union type that has no value converter | Object factory with the value converter of this library (EF Core 8 to 10) |
+| Entity Framework Core | EF Core 11 rejects a property of a union type that has no value converter | Object factory with the value converter of this library (EF Core 8 to 11) |
 | ASP.NET Core model binding | Request body only | Object factory. Route and query values are supported as well. |
 
 Rule of thumb:
@@ -863,7 +863,7 @@ Without that converter, System.Text.Json of .NET 11 serializes a union with the 
 
 System.Text.Json before .NET 11 has no support for union types.
 
-Entity Framework Core 11 rejects a property of a union type that has no value converter ("union types are not supported"). This includes an ad hoc union with the attribute. With a value converter on the property, EF Core 11 accepts the type, with and without the attribute. Without a value converter the model is invalid in both cases, so the attribute does not change what EF Core requires.
+Entity Framework Core 11 rejects a property of a union type that has no value converter ("union types are not supported"). This includes an ad hoc union with the attribute. With a value converter on the property, EF Core 11 accepts the type, with and without the attribute. Without a value converter the model is invalid in both cases, so the attribute does not change what EF Core requires. The value converter of this library meets this requirement: give the union an object factory with `UseWithEntityFramework = true` and register the value converters of the package `Thinktecture.Runtime.Extensions.EntityFrameworkCore11`. See [Framework Integration](Discriminated-Unions-Framework-Integration#entity-framework-core).
 
 ### Thinktecture types and union declarations
 

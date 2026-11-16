@@ -108,7 +108,7 @@ For walkthroughs with other type categories, see [Value Objects -- Multi-Format 
 
 ### Entity Framework Core
 
-Ad hoc unions can be persisted using `ObjectFactoryAttribute<T>` -- EF Core's ValueConverter bridges between the union type and its primitive representation. Install the version-matched package for your EF Core version: [Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/), [9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/), or [10](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/).
+Ad hoc unions can be persisted using `ObjectFactoryAttribute<T>` -- EF Core's ValueConverter bridges between the union type and its primitive representation. Install the version-matched package for your EF Core version: [Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/), [9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/), [10](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/), or [11](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/). The package must match the major version of Entity Framework Core. See [Smart Enums -- Entity Framework Core Integration](Smart-Enums-Framework-Integration#entity-framework-core-integration) for the reason.
 
 The entity containing the union property:
 
