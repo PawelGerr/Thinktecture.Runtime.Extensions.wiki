@@ -26,3 +26,4 @@
   * [Migration from v6 to v7](Migration-from-v6-to-v7)
 * [Version 7](Version-7.x.x)
 * [Version 8](Version-8.x.x)
+* [Version 10](Version-10.x.x)
