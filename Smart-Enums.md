@@ -68,8 +68,9 @@ This library provides an easy way to implement Smart Enums with Roslyn Analyzers
 
 #### Prerequisites
 
-* **.NET SDK**: Version 8.0.416 or higher (for building projects)
-* **C# Version**: C# 11 or higher (for generated code)
+* **.NET SDK**: .NET 10 SDK (or higher) for building projects
+* **C# Version**: C# 13 (or higher) for generated code
+* **Target Framework**: net9.0 (or higher)
 
 #### Core Package
 
@@ -87,7 +88,7 @@ Depending on your needs, you may want to install additional packages:
 | [![Thinktecture.Runtime.Extensions.Newtonsoft.Json](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.Newtonsoft.Json.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.Newtonsoft.Json)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.Newtonsoft.Json/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | JSON serialization support using Newtonsoft.Json  |
 | [![Thinktecture.Runtime.Extensions.MessagePack](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.MessagePack.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.MessagePack)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.MessagePack/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | MessagePack serialization support                 |
 | [![Thinktecture.Runtime.Extensions.AspNetCore](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.AspNetCore.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.AspNetCore)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.AspNetCore/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ASP.NET Core model binding support                |
-| [![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)  <br/>[![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)  <br/>[![Thinktecture.Runtime.Extensions.EntityFrameworkCore10](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore10.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore10)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/)  <br/>[![Thinktecture.Runtime.Extensions.EntityFrameworkCore11](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore11.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore11)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/) | Entity Framework Core support (versions 8-11)     |
+| [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)  <br/>[![Thinktecture.Runtime.Extensions.EntityFrameworkCore10](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore10.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore10)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/)  <br/>[![Thinktecture.Runtime.Extensions.EntityFrameworkCore11](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore11.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore11)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/) | Entity Framework Core support (versions 9-11)     |
 
 ### Basic Concepts
 
@@ -607,7 +608,7 @@ The generated API for generic-key Smart Enums adapts to the type parameter's con
 | Constraint on `T`              | Generated interface                      |
 |--------------------------------|------------------------------------------|
 | `IParsable<T>`                 | `IParsable<TSmartEnum>`                  |
-| `ISpanParsable<T>`             | `ISpanParsable<TSmartEnum>` (NET9+)      |
+| `ISpanParsable<T>`             | `ISpanParsable<TSmartEnum>`              |
 | `IComparable<T>`               | `IComparable<TSmartEnum>`                |
 | `IFormattable`                 | `IFormattable`                           |
 | `IComparisonOperators<T,T,…>`  | Comparison operators (`<`, `>`, etc.)    |
@@ -687,7 +688,7 @@ For detailed configuration and integration guides, see:
 
 * [Customization](Smart-Enums-Customization) — Key member generation, validation, custom equality/comparer, comparison operators, conversion operators, IParsable/ISpanParsable, IFormattable, ToString, ObjectFactory conversion, IgnoreMember, etc.
 * [Framework Integration](Smart-Enums-Framework-Integration) — JSON (System.Text.Json, Newtonsoft.Json), MessagePack, ASP.NET Core, OpenAPI/Swashbuckle, Entity Framework Core
-* [Performance](Smart-Enums-Performance) — FrozenDictionary (.NET 8+), ReadOnlySpan (.NET 9+)
+* [Performance](Smart-Enums-Performance) — FrozenDictionary, ReadOnlySpan
 * [Object Factories](Object-Factories) — Custom conversion via ObjectFactory<T>, serialization, model binding, EF Core integration
 * [Source Generator Configuration](Source-Generator-Configuration) — Logging, JetBrains annotations
 

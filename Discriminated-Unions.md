@@ -81,8 +81,9 @@ result.Switch(
 
 ### Installation
 
-* C# 11 (or higher) for generated code
-* SDK 8.0.416 (or higher) for building projects
+* C# 13 (or higher) for generated code
+* .NET 10 SDK (or higher) for building projects
+* Target framework net9.0 (or higher)
 * NuGet package: [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)
 
 ### Choosing between Ad hoc and Regular Unions
@@ -597,7 +598,7 @@ IReadOnlyList<int> result = union.Switch<IReadOnlyList<int>>(
 
 ## C# 15 unions and Thinktecture unions
 
-C# 15 and .NET 11 add two language features for the same problem: the `union` declaration (`public union Pet(Cat, Dog);`) and the modifier `closed` for class hierarchies. The unions of this library stay supported on every target framework. This section describes how the features relate to each other.
+C# 15 and .NET 11 add two language features for the same problem: the `union` declaration (`public union Pet(Cat, Dog);`) and the modifier `closed` for class hierarchies. The unions of this library stay available on every supported target framework. This section describes how the features relate to each other.
 
 - A C# `union` declaration and an ad hoc union both combine existing types. See [Choosing between a C# union and an ad hoc union](#choosing-between-a-c-union-and-an-ad-hoc-union).
 - An ad hoc union can be a C# union as well. See [Using an ad hoc union as a C# union](#using-an-ad-hoc-union-as-a-c-union).
@@ -617,7 +618,7 @@ C# 15 and .NET 11 add two language features for the same problem: the `union` de
 | Exhaustive matching | `switch` expression, checked by the compiler (warning CS8509) | `Switch`/`Map`. A missing handler is a compile error. |
 | System.Text.Json | Built in on .NET 11. The JSON contains the case value without a discriminator, and an ambiguous shape throws `JsonException`. | [Object factory](Discriminated-Unions-Framework-Integration#ad-hoc-union-framework-integration) |
 | Newtonsoft.Json, MessagePack | Not supported | Object factory |
-| Entity Framework Core | EF Core 11 rejects a property of a union type that has no value converter | Object factory with the value converter of this library (EF Core 8 to 11) |
+| Entity Framework Core | EF Core 11 rejects a property of a union type that has no value converter | Object factory with the value converter of this library (EF Core 9 to 11) |
 | ASP.NET Core model binding | Request body only | Object factory. Route and query values are supported as well. |
 
 Rule of thumb:

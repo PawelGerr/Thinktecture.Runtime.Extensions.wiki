@@ -9,7 +9,7 @@ The `ObjectFactoryAttribute<T>` enables custom conversion between your type and 
     * [UseWithEntityFramework](#usewithentityframework)
     * [HasCorrespondingConstructor](#hascorrespondingconstructor)
 * [Multiple Object Factories](#multiple-object-factories)
-* [Zero-Allocation JSON with ReadOnlySpan&lt;char&gt; (.NET 9+)](#zero-allocation-json-with-readonlyspanchar-net-9)
+* [Zero-Allocation JSON with ReadOnlySpan&lt;char&gt;](#zero-allocation-json-with-readonlyspanchar)
 * [Type-Specific Notes](#type-specific-notes)
     * [Smart Enums](#smart-enums)
     * [Value Objects](#value-objects)
@@ -275,9 +275,9 @@ public partial class MyEnum
 - Only one factory can have `UseForModelBinding = true`
 - Factories must not specify overlapping serialization frameworks in `UseForSerialization`
 
-## Zero-Allocation JSON with ReadOnlySpan&lt;char&gt; (.NET 9+)
+## Zero-Allocation JSON with ReadOnlySpan&lt;char&gt;
 
-On .NET 9+, you can use `ObjectFactory<ReadOnlySpan<char>>` to enable zero-allocation JSON deserialization. Instead of allocating a `string` from the raw UTF-8 JSON bytes, the JSON converter transcodes directly to a `ReadOnlySpan<char>` and calls your `Validate` method with the span.
+You can use `ObjectFactory<ReadOnlySpan<char>>` to enable zero-allocation JSON deserialization. Instead of allocating a `string` from the raw UTF-8 JSON bytes, the JSON converter transcodes directly to a `ReadOnlySpan<char>` and calls your `Validate` method with the span.
 
 This is especially useful for types whose values are known in advance. C# supports pattern matching `ReadOnlySpan<char>` against string constants, so for known values no string allocation happens at all.
 
@@ -368,7 +368,7 @@ public partial class Boundary
 
 - `HasCorrespondingConstructor = true` is **not allowed** for Smart Enums. Smart Enums use predefined items (`public static readonly` fields), not constructors.
 - For **keyless Smart Enums** (`[SmartEnum]` without a key type), `ObjectFactory` is the only way to enable serialization and model binding, since there is no key type to convert from.
-- String-keyed Smart Enums (`[SmartEnum<string>]`) already get zero-allocation JSON deserialization automatically on .NET 9+. Use `DisableSpanBasedJsonConversion = true` to opt out.
+- String-keyed Smart Enums (`[SmartEnum<string>]`) already get zero-allocation JSON deserialization automatically. Use `DisableSpanBasedJsonConversion = true` to opt out.
 
 ### Value Objects
 

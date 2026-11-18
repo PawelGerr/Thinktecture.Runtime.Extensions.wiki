@@ -3,7 +3,6 @@
 ![NuGet Downloads](https://img.shields.io/nuget/dt/Thinktecture.Runtime.Extensions)
 
 [![Thinktecture.Runtime.Extensions](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.svg?maxAge=60&label=Thinktecture.Runtime.Extensions)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions/)  
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore10](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore10.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore10)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore11](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore11.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore11)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/)  
@@ -48,11 +47,13 @@ This library uses [Roslyn Source Generators](https://docs.microsoft.com/en-us/do
 
 ## Requirements
 
-* C# 11 (or higher) for generated code
-* SDK 8.0.416 (or higher) for building projects
+* C# 13 (or higher) for generated code
+* .NET 10 SDK (or higher) for building projects
+* Target framework net9.0 (or higher)
 
 # Migrations
 
+* [Migration from v10 to v11](Migration-from-v10-to-v11)
 * [Migration from v9 to v10](Migration-from-v9-to-v10)
 * [Migration from v8 to v9](Migration-from-v8-to-v9)
 * [Migration from v7 to v8](Migration-from-v7-to-v8)

@@ -1,15 +1,15 @@
-* [FrozenDictionary in .NET 8+](#frozendictionary-in-net-8)
-* [ReadOnlySpan Support in .NET 9+](#readonlyspan-support-in-net-9)
+* [FrozenDictionary](#frozendictionary)
+* [ReadOnlySpan Support](#readonlyspan-support)
 * [Custom Equality Comparers and the Span-Based Lookup](#custom-equality-comparers-and-the-span-based-lookup)
 * [Zero-Allocation JSON Deserialization](#zero-allocation-json-deserialization)
 
-## FrozenDictionary in .NET 8+
+## FrozenDictionary
 
-When running on .NET 8 or higher, Smart Enums automatically use `FrozenDictionary` for internal lookups, providing better performance compared to regular dictionaries.
+Smart Enums automatically use `FrozenDictionary` for internal lookups, providing better performance compared to regular dictionaries.
 
-## ReadOnlySpan Support in .NET 9+
+## ReadOnlySpan Support
 
-String-based Smart Enums in .NET 9+ support `ReadOnlySpan<char>` operations for improved performance:
+String-based Smart Enums support `ReadOnlySpan<char>` operations for improved performance:
 
 ```csharp
 [SmartEnum<string>]
@@ -17,7 +17,7 @@ public partial class ProductType
 {
     public static readonly ProductType Electronics = new("Electronics");
 
-    // In .NET 9+, you can use ReadOnlySpan<char> for lookups - no string allocation needed
+    // You can use ReadOnlySpan<char> for lookups - no string allocation needed
     public static bool TryGet(ReadOnlySpan<char> key, out ProductType? item)
     {
         ...
@@ -50,4 +50,4 @@ public sealed class OrdinalStringComparer
 
 ### Zero-Allocation JSON Deserialization
 
-`ReadOnlySpan<char>` support also enables zero-allocation JSON deserialization with `System.Text.Json` on .NET 9+. See [Zero-Allocation JSON Deserialization](Smart-Enums-Framework-Integration#zero-allocation-json-deserialization-net-9) for details on how this works and configuration options.
+`ReadOnlySpan<char>` support also enables zero-allocation JSON deserialization with `System.Text.Json`. See [Zero-Allocation JSON Deserialization](Smart-Enums-Framework-Integration#zero-allocation-json-deserialization) for details on how this works and configuration options.

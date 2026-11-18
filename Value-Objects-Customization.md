@@ -789,4 +789,4 @@ public partial class Boundary
 }
 ```
 
-Additionally, the attribute supports `HasCorrespondingConstructor` (for EF Core to bypass validation on load), multiple object factories on a single type, and zero-allocation JSON with `ReadOnlySpan<char>` on .NET 9+. See the **[Object Factories](Object-Factories)** page for full details.
+Additionally, the attribute supports `HasCorrespondingConstructor` (for EF Core to bypass validation on load), multiple object factories on a single type, and zero-allocation JSON with `ReadOnlySpan<char>`. See the **[Object Factories](Object-Factories)** page for full details.

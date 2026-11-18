@@ -320,7 +320,7 @@ With the provided configuration, the `decimal`-based value object `Amount` is de
 
 Value objects with a key member are typically mapped to a single column corresponding to their key member type using EF Core’s [Value Converters](https://learn.microsoft.com/en-us/ef/core/modeling/value-conversions). Complex value objects are usually mapped using EF Core’s [Complex Properties](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-8.0/whatsnew#configuration-of-complex-types) or [Owned Entity Types](https://learn.microsoft.com/en-us/ef/core/modeling/owned-entities) and are thus not touched by the library.
 
-There are different packages for different EF Core versions: `Thinktecture.Runtime.Extensions.EntityFrameworkCore{Version}` (e.g., `EntityFrameworkCore8`). The value converters can be registered globally, e.g. for the whole `DbContext` or just for an entity/property.
+There are different packages for different EF Core versions: `Thinktecture.Runtime.Extensions.EntityFrameworkCore{Version}` (e.g., `EntityFrameworkCore10`). The value converters can be registered globally, e.g. for the whole `DbContext` or just for an entity/property.
 
 ### Registration for DbContext
 

@@ -5,7 +5,7 @@ Smart Enums seamlessly integrate with popular .NET frameworks and libraries. Thi
 * [JSON Serialization](#json-serialization)
     * [Option 1: Project dependency (JSON)](#option-1-make-project-with-smart-enums-depend-on-corresponding-nuget-package)
     * [Option 2: Register converter (JSON)](#option-2-register-json-converter-with-json-serializer-settings)
-* [Zero-Allocation JSON Deserialization (.NET 9+)](#zero-allocation-json-deserialization-net-9)
+* [Zero-Allocation JSON Deserialization](#zero-allocation-json-deserialization)
 * [MessagePack Serialization](#messagepack-serialization)
     * [Option 1: Project dependency (MessagePack)](#option-1-make-project-with-smart-enums-depend-on-nuget-package)
     * [Option 2: Register resolver (MessagePack)](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
@@ -99,9 +99,9 @@ public partial class ProductType
 
 Available values: `SerializationFrameworks.All` (default), `SerializationFrameworks.SystemTextJson`, `SerializationFrameworks.NewtonsoftJson`, `SerializationFrameworks.MessagePack`. Values can be combined with `|`.
 
-## Zero-Allocation JSON Deserialization (.NET 9+)
+## Zero-Allocation JSON Deserialization
 
-On .NET 9+, string-based Smart Enums automatically benefit from zero-allocation JSON deserialization when using `System.Text.Json`. The library transcodes the raw UTF-8 JSON bytes directly to a `ReadOnlySpan<char>` and performs the enum lookup without allocating a `string` on the heap.
+String-based Smart Enums automatically benefit from zero-allocation JSON deserialization when using `System.Text.Json`. The library transcodes the raw UTF-8 JSON bytes directly to a `ReadOnlySpan<char>` and performs the enum lookup without allocating a `string` on the heap.
 
 This happens transparently -- no code changes required. Both the source-generated `[JsonConverterAttribute]` and the `ThinktectureJsonConverterFactory` automatically select the span-based converter when available.
 
@@ -170,7 +170,7 @@ When your application uses multiple serialization frameworks simultaneously (Sys
 
 Each package triggers source-generated converters that use the same key-based `Get` lookup, so all formats produce consistent round-trip results automatically. This is all you need -- no `[ObjectFactory]` attribute required.
 
-> **Note:** Zero-allocation JSON deserialization (.NET 9+) is a System.Text.Json-only optimization. The other formats continue using standard key-based conversion.
+> **Note:** Zero-allocation JSON deserialization is a System.Text.Json-only optimization. The other formats continue using standard key-based conversion.
 
 > **Note:** Keyless Smart Enums (`[SmartEnum]`) have no key, so they require `[ObjectFactory<T>]` for any serialization. See [Object Factories -- Smart Enums](Object-Factories#smart-enums) for details.
 
@@ -353,7 +353,6 @@ Entity Framework Core provides [Value Conversion](https://docs.microsoft.com/en-
 
 Choose the package that matches your EF Core version:
 
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore10](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore10.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore10)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore11](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore11.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore11)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/)
@@ -382,7 +381,7 @@ You have seven options for setting up EF Core integration:
 
 The recommended approach is to use the extension method `UseThinktectureValueConverters` for the `DbContextOptionsBuilder`. This applies globally without requiring changes to `OnModelCreating`.
 
-Install the appropriate NuGet package for [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/), [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/), [EF Core 10](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/) or [EF Core 11](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/).
+Install the appropriate NuGet package for [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/), [EF Core 10](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/) or [EF Core 11](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/).
 
 **Default configuration** (recommended):
 
@@ -448,7 +447,7 @@ modelBuilder.Entity<Order>(builder =>
 
 Method overload for `ComplexPropertyBuilder`:
 
-In EF Core 8+, you can also use the `AddThinktectureValueConverters` extension method with `ComplexPropertyBuilder` to apply value converters to complex types:
+You can also use the `AddThinktectureValueConverters` extension method with `ComplexPropertyBuilder` to apply value converters to complex types:
 
 ```csharp
 modelBuilder.Entity<Product>(builder =>

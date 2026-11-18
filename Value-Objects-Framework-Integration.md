@@ -3,7 +3,7 @@ Value Objects seamlessly integrate with popular .NET frameworks and libraries. T
 * [JSON Serialization](#json-serialization)
     * [Option 1: Project dependency (JSON)](#option-1-make-project-with-value-objects-depend-on-corresponding-nuget-package)
     * [Option 2: Register converter (JSON)](#option-2-register-json-converter-with-json-serializer-settings)
-    * [Zero-Allocation JSON Deserialization (.NET 9+)](#zero-allocation-json-deserialization-net-9)
+    * [Zero-Allocation JSON Deserialization](#zero-allocation-json-deserialization)
 * [MessagePack Serialization](#messagepack-serialization)
     * [Option 1: Project dependency (MessagePack)](#option-1-make-project-with-value-objects-depend-on-nuget-package)
     * [Option 2: Register resolver (MessagePack)](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
@@ -82,9 +82,9 @@ builder.Services.AddControllers()
                                                      .Add(new ThinktectureNewtonsoftJsonConverterFactory()));
 ```
 
-### Zero-Allocation JSON Deserialization (.NET 9+)
+### Zero-Allocation JSON Deserialization
 
-Value Objects with `[ObjectFactory<ReadOnlySpan<char>>(UseForSerialization = SerializationFrameworks.SystemTextJson)]` automatically use zero-allocation JSON deserialization on .NET 9+. This applies to System.Text.Json only -- Newtonsoft.Json and MessagePack continue using the regular string-based or key-based conversion. See [Object Factories -- Zero-Allocation JSON](Object-Factories#zero-allocation-json-with-readonlyspanchar-net-9) for details and examples.
+Value Objects with `[ObjectFactory<ReadOnlySpan<char>>(UseForSerialization = SerializationFrameworks.SystemTextJson)]` automatically use zero-allocation JSON deserialization. This applies to System.Text.Json only -- Newtonsoft.Json and MessagePack continue using the regular string-based or key-based conversion. See [Object Factories -- Zero-Allocation JSON](Object-Factories#zero-allocation-json-with-readonlyspanchar) for details and examples.
 
 ## MessagePack serialization
 
@@ -187,7 +187,7 @@ While JSON serializability is important for deserialization of objects from requ
 
 ### Minimal Api
 
-The parameter binding of Minimal APIs in .NET 8 is still quite primitive in comparison to the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A simple Value Object implements `TryParse` (interface `IParsable<T>`) by default, so it can be used with Minimal APIs without any changes.
+The parameter binding of Minimal APIs is still quite primitive in comparison to the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A simple Value Object implements `TryParse` (interface `IParsable<T>`) by default, so it can be used with Minimal APIs without any changes.
 
 At the moment, the parameter binding (with `TryParse` and `BindAsync`) doesn't allow to pass custom validation errors to be returned to the client. The only information we can pass is an indication whether the parameter could be bound or not.
 
@@ -303,7 +303,6 @@ With the filters registered, Swashbuckle generates appropriate OpenAPI schemas f
 ## Support for Entity Framework Core
 
 Optional NuGet packages:  
-[![Thinktecture.Runtime.Extensions.EntityFrameworkCore8](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore8.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore8)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore9](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore9.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore9)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore10](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore10.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore10)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/)  
 [![Thinktecture.Runtime.Extensions.EntityFrameworkCore11](https://img.shields.io/nuget/v/Thinktecture.Runtime.Extensions.EntityFrameworkCore11.svg?maxAge=60&label=Thinktecture.Runtime.Extensions.EntityFrameworkCore11)](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/)
@@ -411,7 +410,7 @@ public class ProductsDbContext : DbContext
 
 *Per-DbContext* -- applies to all entities in a single `DbContext`.
 
-Alternatively, you can install the appropriate NuGet package for [EF Core 8](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore8/), [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/), [EF Core 10](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/) or [EF Core 11](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
+Alternatively, you can install the appropriate NuGet package for [EF Core 9](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore9/), [EF Core 10](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore10/) or [EF Core 11](https://www.nuget.org/packages/Thinktecture.Runtime.Extensions.EntityFrameworkCore11/) and use the extension method `AddThinktectureValueConverters` to register the value converters for you.
 
 **Basic usage** (automatic configuration):
 

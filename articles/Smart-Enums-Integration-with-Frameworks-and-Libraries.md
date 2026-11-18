@@ -188,12 +188,12 @@ With default configuration the schema for `ProductType` will be as follows:
 
 ## Entity Framework Core
 
-Persisting Smart Enums with EF Core requires converting them to and from a database-compatible primitive type (the key type). The mechanism for this are [EF Core's Value Converters](https://learn.microsoft.com/en-us/ef/core/modeling/value-conversions). [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions) provides packages to simplify this setup for different EF Core versions (v8+).
+Persisting Smart Enums with EF Core requires converting them to and from a database-compatible primitive type (the key type). The mechanism for this are [EF Core's Value Converters](https://learn.microsoft.com/en-us/ef/core/modeling/value-conversions). [Thinktecture.Runtime.Extensions](https://github.com/PawelGerr/Thinktecture.Runtime.Extensions) provides packages to simplify this setup for different EF Core versions (v9 to v11).
 
 Choose the package matching your EF Core version: `Thinktecture.Runtime.Extensions.EntityFrameworkCore{Version}`
 
 ```xml
-<!-- Packages available for EF Core 8, 9, 10, and 11 -->
+<!-- Packages available for EF Core 9, 10, and 11 -->
 <ItemGroup>
   <PackageReference Include="Thinktecture.Runtime.Extensions.EntityFrameworkCore10"
                     Version="x.y.z" />
