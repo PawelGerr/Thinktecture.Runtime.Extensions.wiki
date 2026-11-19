@@ -33,7 +33,7 @@ Discriminated unions aren't just data containers; they can encapsulate state-spe
 ```csharp
 // Example: OrderState from previous articles
 [RegularUnion]
-public abstract partial record OrderState
+public partial record OrderState
 {
     // Behavior specific to the state
     public abstract bool CanCancel();
@@ -88,7 +88,7 @@ Consider modeling dates where the exact day or month might be unknown, which is 
 
 ```csharp
 [RegularUnion]
-public abstract partial record PartiallyKnownDate
+public partial record PartiallyKnownDate
 {
    public int Year { get; }
 
@@ -151,7 +151,7 @@ This example combines discriminated unions with [value objects](https://www.thin
 
 ```csharp
 [RegularUnion]
-public abstract partial class Jurisdiction
+public partial class Jurisdiction
 {
    // Case 1: Country ISO code
    [ValueObject<string>(KeyMemberName = "_isoCode")]

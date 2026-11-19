@@ -351,7 +351,7 @@ Regular unions can encapsulate state-specific behavior using abstract methods on
 
 ```csharp
 [RegularUnion]
-public abstract partial record OrderState
+public partial record OrderState
 {
     // Behavior specific to the state
     public abstract bool CanCancel();
@@ -405,11 +405,13 @@ public bool TryCancelOrder(Order order)
 
 ### Closed hierarchies (C# 15)
 
-C# 15 adds the modifier `closed` for classes and records. A closed type is implicitly abstract, and the compiler knows all its direct subtypes. The base type of a regular union can be declared `closed`:
+C# 15 adds the modifier `closed` for classes and records. A closed type is implicitly abstract, and the compiler knows all its direct subtypes.
+
+The source generator declares a regular union type `closed` when the project compiles as C# 15 or later and `System.Runtime.CompilerServices.IsClosedTypeAttribute` is available (.NET 11, or a declaration in the project). Otherwise it declares the type `abstract`. You write neither modifier:
 
 ```csharp
 [RegularUnion]
-public closed partial record AnimalRecord
+public partial record AnimalRecord // the generated part declares the type "closed" or "abstract"
 {
    public sealed record Dog(string Name) : AnimalRecord;
 
@@ -418,7 +420,7 @@ public closed partial record AnimalRecord
 
 AnimalRecord animal = new AnimalRecord.Dog("Rover");
 
-// The generated Switch/Map methods are available for a closed union as well
+// The generated Switch/Map methods are the same for a closed and for an abstract union
 animal.Switch(
     dog: d => Console.WriteLine($"Dog: {d.Name}"),
     cat: c => Console.WriteLine($"Cat: {c.Name}")
@@ -436,15 +438,42 @@ Console.WriteLine(description);
 
 **Requirements:**
 
-- C# 15 and .NET 11. The compiler needs the type `System.Runtime.CompilerServices.IsClosedTypeAttribute`, which .NET 11 contains. A project with an older target framework gets error CS0656, unless the project declares this attribute itself.
-- `closed` is optional. A regular union without `closed` needs neither C# 15 nor .NET 11.
+- The project compiles as C# 15 or later, and the type `System.Runtime.CompilerServices.IsClosedTypeAttribute` is available. A project that targets .NET 11 fulfils both conditions with its default settings.
+- There is no setting. The source generator decides when it runs.
+- A project that compiles as C# 14 or older, for example a project that targets .NET 9 or .NET 10 with its default settings, gets `abstract` and needs nothing. The generated `Switch` and `Map` methods are the same in both cases.
 
 **Rules:**
 
-- Write either `closed` or `abstract` on the base type. Both together are error CS9384.
-- `closed` on one partial declaration of the type is enough.
-- The source generator does not add `closed`. You opt in by writing it.
+- Write no modifier on a type with `[RegularUnion]`.
+- A union type that you declare `abstract` is not closed. The analyzer reports warning TTRESG111 on the modifier, and the code fix "Replace 'abstract' with 'closed'" changes it.
+- When the type has `abstract` on several partial declarations, every declaration needs the fix. After a single fix, the type has `closed` and `abstract` together, which is error CS9384 until all declarations are changed. Fix-all changes all declarations in one step.
+- A `closed` that you write yourself is valid, and one partial declaration with `closed` is enough. You need it when another source generator must see the modifier, because another source generator sees only your declarations and not the generated part. An example is System.Text.Json source generation, see [Framework Integration](Discriminated-Unions-Framework-Integration#systemtextjson-source-generation).
+- `closed` and `abstract` together are error CS9384.
 - All other rules for regular unions apply to a closed union as well: the cases are nested types, a derived record is sealed, and a derived class is sealed or has private constructors only.
+
+**Keeping a union as in version 10:**
+
+Declare the union type `abstract` and suppress TTRESG111. The type is then abstract and not closed, as in version 10:
+
+```csharp
+#pragma warning disable TTRESG111 // keep the union abstract
+[RegularUnion]
+public abstract partial record AnimalRecord
+#pragma warning restore TTRESG111
+{
+   public sealed record Dog(string Name) : AnimalRecord;
+
+   public sealed record Cat(string Name) : AnimalRecord;
+}
+```
+
+You can also suppress TTRESG111 with `<NoWarn>` in the project file or with an `.editorconfig` entry. Reasons to keep a union abstract:
+
+- A case derives from the union type with other type arguments, for example `sealed class IntCase : Gen<int>` inside `Gen<T>`. A closed type does not allow this (error CS9383).
+- A record in another assembly derives from a record union. A closed type does not allow this (error CS9382).
+- A library has a public union, and consumers that compile as C# 15 must not need to change their code. See "Libraries" below.
+- The union type has a `[JsonConverter]`, and the application enables `InferClosedTypePolymorphism` of System.Text.Json. See [Framework Integration](Discriminated-Unions-Framework-Integration#multi-format-serialization-regular).
+- A project has several target frameworks, one target cannot compile `closed`, and the union type needs a modifier that you write yourself. See "Multi-target projects" below.
 
 **`Switch`/`Map` or a switch expression:**
 
@@ -457,18 +486,40 @@ A switch expression is a valid alternative for a closed union. It offers pattern
 - Do not add a discard arm (`_ => ...`). With a discard arm, the compiler reports no missing case, also when a case is added later.
 - A nullable input (`AnimalRecord?`) needs an arm for `null` (warning CS8655).
 
+The compiler knows that nothing is left after the arms for all cases. Code that was written for an abstract union can therefore give new errors and warnings:
+
+- An arm that catches the rest by type after all cases is an error. `AnimalRecord other => ...`, `{ } other => ...` and `not null => ...` are error CS8510, and `case AnimalRecord:` in a `switch` statement is error CS8120. Remove such an arm. A discard arm `_ => ...`, `var other => ...` and `default:` still compile.
+- `animal is AnimalRecord.Dog or AnimalRecord.Cat or null` always matches (warning CS8794).
+- `animal is not AnimalRecord.Dog and not AnimalRecord.Cat and not null` never matches (warning CS8518).
+- In a `switch` statement with a `case` for every case type and `case null`, the code after `default:` is unreachable (warning CS0162).
+
 **Nested unions:**
 
-In a nested hierarchy with a `closed` base type `ApiResponse`, such as `ApiResponse > Failure > NotFound | Unauthorized` (see [Nesting unions](Discriminated-Unions-Customization#nesting-unions)), the intermediate type `Failure` decides what a switch expression over `ApiResponse` must contain:
+A nested type with `[RegularUnion]` is closed as well. In a hierarchy such as `ApiResponse > Failure > NotFound | Unauthorized` (see [Nesting unions](Discriminated-Unions-Customization#nesting-unions)), a switch expression over `ApiResponse` can list `NotFound` and `Unauthorized`, or `Failure` as a whole.
 
-- `Failure` is `closed`: the switch expression can list `NotFound` and `Unauthorized`, or `Failure` as a whole.
-- `Failure` is not `closed`: the switch expression needs an arm for `Failure`. Arms for `NotFound` and `Unauthorized` alone give warning CS8509.
+An intermediate type without `[RegularUnion]` is not closed, unless you declare it `closed`. Without `closed`, a switch expression over `ApiResponse` needs an arm for the intermediate type. Arms for its subtypes alone give warning CS8509.
 
 A record cannot be an intermediate type, also when it is `closed` (TTRESG055).
 
+**Multi-target projects:**
+
+In a project with several target frameworks, the union is closed only in the builds that fulfil both conditions. With default settings, a project with `net10.0` and `net11.0` gets an abstract union in the `net10.0` build and a closed union in the `net11.0` build.
+
+- Code that all targets share uses `Switch`/`Map`, or a switch expression with a discard arm such as `_ => throw new InvalidOperationException()`. A switch expression without a discard arm gives warning CS8509 in the builds where the union is abstract.
+- To get one form in all targets, set `LangVersion` to 14, so that the union is never closed. Alternatively, set `LangVersion` to 15 and declare `System.Runtime.CompilerServices.IsClosedTypeAttribute` in the project for the targets before .NET 11, so that the union is closed in all targets.
+- Do not apply the code fix of TTRESG111 when one target cannot compile `closed`. That target then fails at your declaration with error CS9327 or CS0656. Keep `abstract` and suppress TTRESG111, or remove the modifier.
+
+**Libraries:**
+
+A NuGet package contains one assembly per target framework, and each assembly has its own form of the union. With default settings, the `net10.0` assembly contains an abstract union and the `net11.0` assembly contains a closed union.
+
+- A consumer that compiles as C# 15 and uses the closed assembly gets the errors and warnings above in its own `switch` code. A type of the consumer that derives from the union is error CS9382.
+- A consumer that compiles as C# 14 or older keeps working, but the compiler does not check its switch expressions for missing cases.
+- The library author decides per union. To keep the form of version 10, keep `abstract` and suppress TTRESG111.
+
 ## Pattern Matching with Switch/Map
 
-For a regular union without a `closed` base type, the native `switch` expression of C# does not enforce exhaustive handling of all union cases. Without a default case, the compiler warns that the `switch` is not complete. However, a discard arm `_ => ...` that silences the warning hides bugs when new cases are added later:
+For a regular union in a project that compiles as C# 14 or older, or without .NET 11, the native `switch` expression of C# does not enforce exhaustive handling of all union cases. Without a default case, the compiler warns that the `switch` is not complete. However, a discard arm `_ => ...` that silences the warning hides bugs when new cases are added later:
 
 ```csharp
 // Native switch: no compile-time safety when new cases are added
@@ -484,7 +535,7 @@ For an ad hoc union, a native `switch` over the member types does not compile (e
 
 The generated `Switch` and `Map` methods solve this. They require a handler for every case in the union, so adding a new type produces a **compile-time error** at every call site that hasn't been updated.
 
-A regular union with a `closed` base type (C# 15) is the exception: the compiler checks a `switch` expression over it. `Switch` and `Map` stay the recommended default for such a union as well. See [Closed hierarchies (C# 15)](#closed-hierarchies-c-15) for the differences.
+A regular union in a project that compiles as C# 15 on .NET 11 is the exception: the source generator declares the union type `closed`, and the compiler checks a `switch` expression over it. `Switch` and `Map` stay the recommended default for such a union as well. See [Closed hierarchies (C# 15)](#closed-hierarchies-c-15) for the differences.
 
 An ad hoc union with the union attribute of C# 15 is the second exception: the compiler treats it as a C# union and checks a `switch` expression over its member types. See [Using an ad hoc union as a C# union](#using-an-ad-hoc-union-as-a-c-union).
 
@@ -602,7 +653,7 @@ C# 15 and .NET 11 add two language features for the same problem: the `union` de
 
 - A C# `union` declaration and an ad hoc union both combine existing types. See [Choosing between a C# union and an ad hoc union](#choosing-between-a-c-union-and-an-ad-hoc-union).
 - An ad hoc union can be a C# union as well. See [Using an ad hoc union as a C# union](#using-an-ad-hoc-union-as-a-c-union).
-- A regular union can have a `closed` base type. See [Closed hierarchies (C# 15)](#closed-hierarchies-c-15).
+- A regular union is closed automatically. See [Closed hierarchies (C# 15)](#closed-hierarchies-c-15).
 
 ### Choosing between a C# union and an ad hoc union
 
@@ -788,7 +839,7 @@ Two cases are not reported, because you write the required members yourself:
 
 A stateless member type that contains `TypeParamRef1` to `TypeParamRef5` is not checked.
 
-The attribute is supported only on ad hoc unions. On a regular union, a Smart Enum or a Value Object it is error TTRESG085 as well. For a regular union use a [`closed`](#closed-hierarchies-c-15) base type.
+The attribute is supported only on ad hoc unions. On a regular union, a Smart Enum or a Value Object it is error TTRESG085 as well. A regular union in a C# 15 project is closed automatically. See [Closed hierarchies (C# 15)](#closed-hierarchies-c-15).
 
 #### Configurations with different semantics (TTRESG112)
 
@@ -949,7 +1000,7 @@ Regular unions model order lifecycle states where each state carries specific da
 
 ```csharp
 [RegularUnion]
-public abstract partial record OrderState
+public partial record OrderState
 {
     public sealed record New(string CreatedBy) : OrderState;
     public sealed record Processing(DateTime StartedAt, string ProcessedBy) : OrderState;
@@ -1015,7 +1066,7 @@ Different message types (email, SMS, etc.) need different processing logic but s
 
 ```csharp
 [RegularUnion]
-public abstract partial record ProcessingResult
+public partial record ProcessingResult
 {
     public sealed record Success(string TransactionId, DateTime Timestamp) : ProcessingResult;
     public sealed record Failure(string ErrorMessage) : ProcessingResult;
@@ -1070,7 +1121,7 @@ The `PartiallyKnownDate` discriminated union provides an elegant solution to thi
 
 ```csharp
 [RegularUnion]
-public abstract partial record PartiallyKnownDate
+public partial record PartiallyKnownDate
 {
    public int Year { get; }
 
@@ -1128,7 +1179,7 @@ This example demonstrates combining discriminated unions with [value objects](Va
 
 ```csharp
 [RegularUnion]
-public abstract partial class Jurisdiction
+public partial class Jurisdiction
 {
    [ValueObject<string>(KeyMemberName = "IsoCode")]
    [KeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison

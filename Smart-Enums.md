@@ -1042,7 +1042,7 @@ Usage
 // Use JsonConverterAttribute or add the converter to JsonSerializerOptions
 [RegularUnion]
 [JsonConverter(typeof(JurisdictionJsonConverter))]
-public abstract partial class Jurisdiction
+public partial class Jurisdiction
 {
     ...
 }

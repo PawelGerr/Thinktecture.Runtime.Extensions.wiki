@@ -90,7 +90,7 @@ With regular unions, the parameters are named after the *nested derived types* (
 
 ```csharp
 [RegularUnion]
-public abstract partial record Result<T>
+public partial record Result<T>
 {
     public sealed record Success(T Value) : Result<T>;
     public sealed record Failure(string Error) : Result<T>;
@@ -210,7 +210,7 @@ Regular unions shine when modeling states within a domain entity, where each sta
 
 ```csharp
 [RegularUnion]
-public abstract partial record OrderState
+public partial record OrderState
 {
     // States defined as nested records inheriting from OrderState
     public sealed record New(string CreatedBy) : OrderState;

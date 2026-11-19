@@ -679,6 +679,7 @@ public partial class ApiResponse
 
     // Classes can be used for intermediate nesting
     // Note: This class can optionally have [RegularUnion] attribute, or be abstract or closed (C# 15)
+    // Only a class with [RegularUnion] is closed automatically (C# 15)
     public class Error : ApiResponse
     {
         private Error() { } // Private constructor required for non-sealed classes
@@ -706,9 +707,9 @@ public partial class ApiResponse
 {
     public sealed class Success : ApiResponse { /* ... */ }
 
-    // When [RegularUnion] attribute is applied, the source generator makes the class abstract
+    // When [RegularUnion] attribute is applied, the source generator makes the class abstract, or closed with C# 15
     [RegularUnion]
-    public partial class Error : ApiResponse  // Will be generated as abstract
+    public partial class Error : ApiResponse  // Will be generated as abstract, or closed with C# 15
     {
         // Private constructor will be generated automatically
 
@@ -717,6 +718,10 @@ public partial class ApiResponse
     }
 }
 ```
+
+`Switch` and `Map` of `ApiResponse` have parameters for `Success` and for the cases of `Error` (`errorValidationError`, `errorServerError`), but not for `Error` itself. Every instance of `Error` is one of its cases, so a handler for `Error` could never run.
+
+`SwitchPartially` and `MapPartially` (generated with `SwitchMapMethodsGeneration.DefaultWithPartialOverloads`) have an additional optional parameter `error` at the position of `Error`. It is the fallback for the cases of `Error` that have no handler of their own. A nested union that is declared `abstract` or `closed` has no such parameter.
 
 #### Nesting rules for records
 
@@ -762,7 +767,7 @@ public partial class ApiResponse
    public sealed class Success : ApiResponse;
 
    [RegularUnion]
-   public abstract partial class Failure : ApiResponse
+   public partial class Failure : ApiResponse
    {
       private Failure()
       {
@@ -796,6 +801,11 @@ void HandleFailure(ApiResponse.Failure failure)
 ```
 
 Without the `[UnionSwitchMapOverload]` attribute, you would have to handle all leaf-level cases (`Success`, `NotFound`, `Unauthorized`) in a single `Switch` statement, which can become cumbersome in more complex scenarios.
+
+Notes on the generated overloads:
+
+- With `SwitchMapMethodsGeneration.DefaultWithPartialOverloads`, `SwitchPartially` and `MapPartially` exist for the leaf level and for the `StopAt` level, and both have the optional parameter `failure`. A call that sets only parameters that both overloads have, for example `@default` and `failure`, is ambiguous (error CS0121). To call the `StopAt` overload, set every parameter of it.
+- Every parameter of `Map` and of `MapPartially` has the same type, so two overloads with the same number of parameters would have the same signature. The source generator therefore does not generate a `Map` or `MapPartially` overload whose number of parameters equals that of an earlier overload. An example is `StopAt` at a nested union with exactly one case: the leaf-level `Map` with `success` and `failureNotFound` is generated, and the `StopAt` overload with `success` and `failure` is not.
 
 ### Configuring nested union parameter names
 
@@ -906,7 +916,7 @@ public partial class ApiResponse
    public sealed class Success : ApiResponse;
 
    [RegularUnion]
-   public abstract partial class Failure : ApiResponse
+   public partial class Failure : ApiResponse
    {
       private Failure() { }
       public sealed class NotFound : Failure;

@@ -43,7 +43,7 @@ Consider a `PartiallyKnownDate` union that represents dates with varying levels 
 [JsonDerivedType(typeof(PartiallyKnownDate.YearMonth), "YearMonth")]
 [JsonDerivedType(typeof(PartiallyKnownDate.Date), "Date")]
 [RegularUnion]
-public abstract partial record PartiallyKnownDate
+public partial record PartiallyKnownDate
 {
     public int Year { get; }
 
@@ -173,7 +173,7 @@ Consider a `MessageState` union that tracks the processing state of messages in 
 
 ```csharp
 [RegularUnion]
-public abstract partial record MessageState
+public partial record MessageState
 {
    public sealed record Initial : MessageState;
    public sealed record Parsed(DateTime CreatedAt) : MessageState;

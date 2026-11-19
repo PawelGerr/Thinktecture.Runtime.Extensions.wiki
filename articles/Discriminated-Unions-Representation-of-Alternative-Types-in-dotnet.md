@@ -300,7 +300,7 @@ Often, these patterns complement each other effectively within the same domain m
 
 ```csharp
 [RegularUnion]
-public abstract partial record ProcessingResult
+public partial record ProcessingResult
 {
     public sealed record Success(string TransactionId, DateTime Timestamp) : ProcessingResult;
     public sealed record Failure(string ErrorMessage) : ProcessingResult;

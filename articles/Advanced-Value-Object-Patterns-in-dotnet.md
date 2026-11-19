@@ -290,7 +290,7 @@ For a complete implementation of this example, including the full `Jurisdiction`
 
 ```csharp
 [RegularUnion]
-public abstract partial class Jurisdiction
+public partial class Jurisdiction
 {
    // Case 1: Country ISO code
    [ValueObject<string>(KeyMemberName = "_isoCode")]

@@ -1321,7 +1321,7 @@ Jurisdictions can be a country, a federal state or a district. The `Unknown` typ
 
 ```csharp
 [RegularUnion]
-public abstract partial class Jurisdiction
+public partial class Jurisdiction
 {
    [ValueObject<string>(KeyMemberName = "IsoCode")]
    [KeyMemberEqualityComparer<ComparerAccessors.StringOrdinalIgnoreCase, string>] // case-insensitive comparison
