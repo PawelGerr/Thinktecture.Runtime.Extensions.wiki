@@ -740,9 +740,8 @@ Without the attribute, a pattern tests the union instance. With the attribute, m
 
 Consequences for a class union:
 
-- An existing check `union is null` changes its result when a member can hold `null`. To test the reference, write `union is { }`, `union == null` or `(object?)union is null`.
+- An existing check `union is null` changes its result when a member can hold `null`. To test the reference, write `union is { }`, `union == null` or `ReferenceEquals(union, null)`.
 - The generated `==` operator and `Equals` test the reference, with and without the attribute.
-- A class union with the attribute that is a member of another ad hoc union or of a complex value object can compare as equal to another instance when both hold `null` in different members. Use a struct union in that position.
 
 #### Patterns and boxing
 
