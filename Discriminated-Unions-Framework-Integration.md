@@ -80,7 +80,7 @@ When `UseForSerialization` is set on the `[ObjectFactory<T>]` attribute, the sou
 
 Alternatively, you can register a JSON converter directly with the serializer settings (`ThinktectureJsonConverterFactory` for System.Text.Json, `ThinktectureNewtonsoftJsonConverterFactory` for Newtonsoft.Json). For all setup options and zero-allocation JSON deserialization using `ReadOnlySpan<char>`, see the **[Object Factories](Object-Factories#useforserialization)** page.
 
-> **Union attribute of C# 15:** System.Text.Json of .NET 11 serializes an ad hoc union that has the attribute `System.Runtime.CompilerServices.UnionAttribute` on its own when no Thinktecture JSON converter is in use. The JSON format then differs from the format of the object factory, and `Validate` is not called. See [Serialization and Entity Framework Core](Discriminated-Unions#serialization-and-entity-framework-core).
+> **C# union (C# 15):** In a project that compiles as C# 15 on .NET 11, an ad hoc union is a C# union by default. System.Text.Json of .NET 11 serializes a C# union on its own when no Thinktecture JSON converter is in use. The JSON then contains the value of the member without a discriminator, and `Validate` is not called. With `JsonSerializerOptions.Web`, a union with the members `int` and `string` throws `JsonException` when it deserializes a JSON string. Use an object factory for System.Text.Json together with the Thinktecture JSON converter, or set `SkipCSharpUnion = true`. See [Serialization and Entity Framework Core](Discriminated-Unions#serialization-and-entity-framework-core).
 
 ### Multi-Format Serialization (Ad Hoc)
 
@@ -143,6 +143,10 @@ services.AddControllers(options =>
 ```
 
 For full details on model binding configuration, see [Object Factories -- UseForModelBinding](Object-Factories#useformodelbinding).
+
+A request body is read by System.Text.Json with `JsonSerializerOptions.Web`. For a C# union without the Thinktecture JSON converter, the rules of the [JSON Serialization](#json-serialization) note apply.
+
+With `AddThinktectureOpenApiFilters`, Swashbuckle on ASP.NET Core 11 produces the same schema for an ad hoc union that is a C# union as on .NET 9 and .NET 10.
 
 ## Regular Union Framework Integration
 

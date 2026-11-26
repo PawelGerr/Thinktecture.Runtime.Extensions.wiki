@@ -16,6 +16,14 @@ See [Target framework and packages](#target-framework-and-packages) for the deta
 
 See [Regular unions are closed with C# 15](#regular-unions-are-closed-with-c-15) and [`Switch` and `Map` of nested regular unions](#switch-and-map-of-nested-regular-unions) for the details.
 
+### Ad hoc unions
+- **Ad hoc unions are C# unions in projects that compile as C# 15** - the source generator adds `[System.Runtime.CompilerServices.Union]` and the members `HasValue` and `TryGetValue`
+- **Configurations that do not fit a C# union are error TTRESG086** - change the configuration or set `SkipCSharpUnion = true`
+- **Patterns test the content** - `union is null` on a class union, and `n is null` on a `Nullable<T>` of a struct union, can change their result
+- **New implicit conversions and System.Text.Json support of .NET 11** - overload resolution and serialization without the Thinktecture converter can change
+
+See [Ad hoc unions are C# unions with C# 15](#ad-hoc-unions-are-c-unions-with-c-15) for the details.
+
 ## Target framework and packages
 
 ### Projects that target .NET 8
@@ -55,7 +63,11 @@ All `Thinktecture.Runtime.Extensions.*` packages of a project must have the same
 
 ### Generated code
 
-The generated code contains no conditional compilation for target frameworks any more. For a project that targets `net9.0` or later the compiled code is the same as in version 10, except `Switch` and `Map` of a union with a nested regular union (see below).
+The generated code contains no conditional compilation for target frameworks any more. For a project that targets `net9.0` or later the compiled code is the same as in version 10, with these exceptions:
+
+- `Switch` and `Map` of a union with a nested regular union (see below).
+- A regular union in a project that compiles as C# 15 is `closed` (see below).
+- An ad hoc union in a project that compiles as C# 15 has the attribute `System.Runtime.CompilerServices.UnionAttribute` and the members `HasValue` and `TryGetValue` (see below).
 
 ## Regular unions are closed with C# 15
 
@@ -75,6 +87,26 @@ A union type that is declared `abstract` is not closed. The analyzer reports war
 A `JsonSerializerContext` (System.Text.Json source generation) needs a modifier that you write yourself, `closed` or `abstract`, on the union type. It does not see the modifier of the generated part.
 
 In a project with several target frameworks the union is closed only in the builds that fulfil both conditions. Code that all targets share uses `Switch`/`Map`, or a `switch` expression with a discard arm.
+
+## Ad hoc unions are C# unions with C# 15
+
+**1. Condition.** The source generator adds the attribute `System.Runtime.CompilerServices.UnionAttribute` to an ad hoc union when the project compiles as C# 15 or later and the attribute type is available. Both conditions hold for a project that targets `net11.0`. A project that targets `net9.0` or `net10.0` compiles as C# 13 or C# 14 by default, and nothing changes for it. See [Using an ad hoc union as a C# union](Discriminated-Unions#using-an-ad-hoc-union-as-a-c-union).
+
+**2. Configurations that do not fit.** A union whose configuration does not fit a C# union gets no attribute, and the source generator reports error TTRESG086. These configurations are: a non-public `ConstructorAccessModifier`, a renamed or non-public `Value` property, `SingleBackingFieldType`, `ConversionFromValue = None` or `Explicit`, a duplicated member type, a stateless member that is a reference type, a `Nullable<T>` or a type parameter without a `struct` constraint, a public constructor of your own with one parameter that is passed by value, with `in`, or as `params`, your own public `HasValue` or `TryGetValue`, and the nested interface `IUnionMembers`. The code fix "Set 'SkipCSharpUnion = true'" supports "Fix all", so one step changes all affected unions. The light bulb on the union attribute offers the same action as a refactoring, also in an IDE that shows no code fix for a diagnostic of a source generator. In `dotnet build`, TTRESG086 hides the analyzer diagnostics of the same build, so other analyzer findings appear after the TTRESG086 errors are fixed. With `SkipCSharpUnion = true` the type stays as in version 10. `<NoWarn>`, `.editorconfig` and `#pragma warning disable` have no effect on TTRESG086. Never suppress TTRESG086 with `[SuppressMessage]`: the compiler then writes no new assembly. See [Configurations that do not fit a C# union (TTRESG085, TTRESG086)](Discriminated-Unions#configurations-that-do-not-fit-a-c-union-ttresg085-ttresg086).
+
+**3. `is null` tests the content.** On a class union that is a C# union, `union is null`, `union is not null`, `case null` and `union is object` test the content and not the reference. The result changes only when a member can hold `null`, for example a member with `T1IsNullableReferenceType = true`. The same applies to `n is null` when `n` is a `Nullable<T>` of a struct union: it is also `true` when `n` has a value whose content is `null`. No diagnostic reports this change. A type pattern changes as well: in version 10, `union is int` on an ad hoc union gave warning CS0184 and was always `false`; on a C# union it tests the content and can be `true`. Search the code that uses such a union for `is null`, `is not null`, `case null` and `is object`, and replace a reference check with `ReferenceEquals(union, null)`, `union == null` or `union is { }`, and a check of a `Nullable<T>` with `n.HasValue`. This also applies to your own code inside the partial union type.
+
+**4. Patterns of the union's own type.** `union is TUnion x`, `union is not TUnion` and `case TUnion x:` are error CS8121 for a C# union. This includes `if (n is TUnion u)` when `n` is a `Nullable<T>` of a struct union. Write `union is { } x` or `n is { } u` instead.
+
+**5. New implicit conversions.** The compiler adds an implicit conversion from every member type that has a public constructor. This includes an interface member, an `object` member and a type parameter member, for which the library generates no conversion operator. A call with overloads for `object` and for the union can therefore choose the union overload, and a call can become ambiguous (error CS0121) when the union has an `object` member. See [Conversions](Discriminated-Unions#conversions).
+
+**6. System.Text.Json of .NET 11.** System.Text.Json of .NET 11 serializes a C# union on its own when no Thinktecture JSON converter is in use. Version 10 threw `InvalidOperationException` in this case. The JSON contains the value of the member without a discriminator, and `Validate` is not called. With an object factory for System.Text.Json and the Thinktecture JSON converter, the JSON format stays the same. See [Serialization and Entity Framework Core](Discriminated-Unions#serialization-and-entity-framework-core).
+
+**7. New public members.** A C# union has the public members `HasValue` and `TryGetValue`. They carry `[EditorBrowsable(EditorBrowsableState.Never)]`, because they exist for the compiler. In your own code, use `IsX`/`AsX` or `Switch`/`Map`.
+
+**8. Libraries and projects with several target frameworks.** A consumer that compiles as C# 14 or older cannot write `is null`, `is not null` or a type pattern on a C# union of a library (error CS9327, or CS8652 with the .NET 10 SDK). A library with public ad hoc unions for such consumers sets `SkipCSharpUnion = true` on these unions. In a project with several target frameworks, only the builds that fulfil the condition of point 1 get C# unions. Code that all targets share uses `Switch`/`Map`, `ReferenceEquals(union, null)` or `union is { }`.
+
+**9. A written attribute keeps working.** An ad hoc union with `[System.Runtime.CompilerServices.Union]` that you wrote yourself keeps the rules of version 10.7, and the source generator adds no second attribute. The analyzer reports TTRESG085 for a configuration that does not fit, and for the attribute together with `SkipCSharpUnion = true`. The source generator reports warning TTRESG112 for the configurations with different semantics.
 
 ## `Switch` and `Map` of nested regular unions
 

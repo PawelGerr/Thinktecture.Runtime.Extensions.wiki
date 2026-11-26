@@ -4,6 +4,7 @@ Discriminated unions are highly customizable. This page covers all customization
     * [Renaming of properties](#renaming-of-properties)
     * [Default string comparison](#default-string-comparison)
     * [Skip implementation of ToString](#skip-implementation-of-tostring)
+    * [C# union (C# 15)](#c-union-c-15)
     * [Constructor access modifier](#constructor-access-modifier)
     * [Value property access modifier](#value-property-access-modifier)
     * [Value property name](#value-property-name)
@@ -66,6 +67,23 @@ Disable ToString generation:
 public partial class TextOrNumber;
 ```
 
+### C# union (C# 15)
+
+The source generator makes an ad hoc union a C# union when the project compiles as C# 15 or later and the type `System.Runtime.CompilerServices.UnionAttribute` is available. Both conditions hold for a project that targets `net11.0`. Set `SkipCSharpUnion = true` to keep the type as in version 10:
+
+```csharp
+[AdHocUnion<string, int>(SkipCSharpUnion = true)]
+public partial class TextOrNumber;
+```
+
+With `SkipCSharpUnion = true` the type is no C# union. A pattern tests the union instance and not its content, and the members `HasValue` and `TryGetValue` are not generated. Use the setting in these cases:
+
+- The configuration of the union does not fit a C# union, and the source generator reports error TTRESG086. See [Configurations that do not fit a C# union](Discriminated-Unions#configurations-that-do-not-fit-a-c-union-ttresg085-ttresg086).
+- The union is part of a library whose users compile with C# 14 or older.
+- Your code needs the meaning that `is null` had in version 10.
+
+Changing the setting on a public type is a breaking change. See [Using an ad hoc union as a C# union](Discriminated-Unions#using-an-ad-hoc-union-as-a-c-union).
+
 ### Constructor access modifier
 
 Control constructor accessibility:
@@ -73,9 +91,13 @@ Control constructor accessibility:
 > This feature is useful in conjunction with `ConversionFromValue = ConversionOperatorsGeneration.None` for creation of unions with additional properties. See the [TextOrNumberExtended example](#customizing-conversion-operators) below.
 
 ```csharp
-[AdHocUnion<string, int>(ConstructorAccessModifier = UnionConstructorAccessModifier.Private)]
+[AdHocUnion<string, int>(
+    ConstructorAccessModifier = UnionConstructorAccessModifier.Private,
+    SkipCSharpUnion = true)]
 public partial class TextOrNumber;
 ```
+
+In a project that compiles as C# 15, this configuration needs `SkipCSharpUnion = true`, because it does not fit a C# union. See [Configurations that do not fit a C# union](Discriminated-Unions#configurations-that-do-not-fit-a-c-union-ttresg085-ttresg086).
 
 Available values for `UnionConstructorAccessModifier`:
 
@@ -88,9 +110,13 @@ Available values for `UnionConstructorAccessModifier`:
 An ad-hoc union generates a `Value` property that returns the currently held member value (typed as `object`, or as the base type when you set a [typed single backing field](#typed-single-backing-field)). By default this property is `public`. Use `ValueMemberAccessModifier` to change its accessibility, for example to hide the raw value from consumers and expose the members only through `IsText`/`AsText`, `Switch`, and `Map`:
 
 ```csharp
-[AdHocUnion<string, int>(ValueMemberAccessModifier = AccessModifier.Private)]
+[AdHocUnion<string, int>(
+    ValueMemberAccessModifier = AccessModifier.Private,
+    SkipCSharpUnion = true)]
 public partial class TextOrNumber;
 ```
+
+In a project that compiles as C# 15, this configuration needs `SkipCSharpUnion = true`, because it does not fit a C# union. See [Configurations that do not fit a C# union](Discriminated-Unions#configurations-that-do-not-fit-a-c-union-ttresg085-ttresg086).
 
 The property is only hidden from outside callers. The generated code still reads `Value` internally, for example in the runtime metadata used by serializers and in the default callback of `SwitchPartially`/`MapPartially`. Serialization therefore keeps working even when `Value` is not public, because the serializers use that internal metadata rather than the property itself.
 
@@ -101,13 +127,15 @@ The property is only hidden from outside callers. The generated code still reads
 By default the generated raw-value property is named `Value`. Use `ValueMemberName` to rename it. This frees the `Value` identifier so you can hand-write your own `Value` property, possibly of a different type, in the partial part of the union:
 
 ```csharp
-[AdHocUnion<string, int>(ValueMemberName = "RawValue")]
+[AdHocUnion<string, int>(ValueMemberName = "RawValue", SkipCSharpUnion = true)]
 public partial class TextOrNumber
 {
    // Your own Value property, exposing a different type than the raw object value.
    public string Value => RawValue?.ToString() ?? string.Empty;
 }
 ```
+
+In a project that compiles as C# 15, this configuration needs `SkipCSharpUnion = true`, because it does not fit a C# union. See [Configurations that do not fit a C# union](Discriminated-Unions#configurations-that-do-not-fit-a-c-union-ttresg085-ttresg086).
 
 The generator now emits the raw accessor as `RawValue` instead of `Value`, so the two properties no longer collide. All generated internal references follow the rename: the runtime metadata used by serializers and the default callback of `SwitchPartially`/`MapPartially` read `RawValue`. Serialization therefore keeps working, because the serializers use that metadata rather than a fixed property name.
 
@@ -117,7 +145,7 @@ The name is emitted as-is. An invalid identifier or a name that collides with an
 
 The generation of conversion operators (implicit/explicit casts) between member types and the union type can be customized using `ConversionFromValue` and `ConversionToValue`.
 
-`ConversionFromValue` controls conversions FROM member values TO the union type. Default is `ConversionOperatorsGeneration.Implicit`. A C# union has an implicit conversion from every member type, which the compiler adds. On an ad hoc union with a written `[System.Runtime.CompilerServices.Union]`, `ConversionFromValue = None` or `Explicit` therefore does not restrict the conversion and is warning TTRESG112.
+`ConversionFromValue` controls conversions FROM member values TO the union type. Default is `ConversionOperatorsGeneration.Implicit`. For a C# union, the compiler adds an implicit conversion from every member type, so `None` and `Explicit` need `SkipCSharpUnion = true` in a project that compiles as C# 15. See [Configurations that do not fit a C# union](Discriminated-Unions#configurations-that-do-not-fit-a-c-union-ttresg085-ttresg086). With a written `[System.Runtime.CompilerServices.Union]`, `None` and `Explicit` do not restrict the conversion and are warning TTRESG112.
 
 `ConversionToValue` controls conversions FROM the union type TO the member value type. Default is `ConversionOperatorsGeneration.Explicit`.
 
@@ -134,7 +162,8 @@ Disable all inbound conversions:
 ```csharp
 [AdHocUnion<string, int>(
     ConversionFromValue = ConversionOperatorsGeneration.None,
-    ConstructorAccessModifier = UnionConstructorAccessModifier.Private)]
+    ConstructorAccessModifier = UnionConstructorAccessModifier.Private,
+    SkipCSharpUnion = true)]
 public partial class TextOrNumberExtended
 {
     public required string AdditionalProperty { get; init; }
@@ -272,6 +301,8 @@ public partial class MyUnion;
 
 When all union members share a common base class or interface, you can type the single backing field — and therefore the `Value` property — as that base type via `SingleBackingFieldType`. This eliminates the `Switch`/`Map` boilerplate for accessing properties that all members expose.
 
+A C# union needs a property `Value` of type `object`. Therefore the examples of this section set `SkipCSharpUnion = true`, which a project that compiles as C# 15 needs. See [Configurations that do not fit a C# union](Discriminated-Unions#configurations-that-do-not-fit-a-c-union-ttresg085-ttresg086).
+
 ```csharp
 public interface IShape
 {
@@ -291,7 +322,7 @@ public sealed class Rectangle(double width, double height) : IShape
     public double Area => Width * Height;
 }
 
-[AdHocUnion<Circle, Rectangle>(SingleBackingFieldType = typeof(IShape))]
+[AdHocUnion<Circle, Rectangle>(SingleBackingFieldType = typeof(IShape), SkipCSharpUnion = true)]
 public partial class Shape;
 
 // Direct typed access — no Switch/Map needed for shared members
@@ -322,7 +353,7 @@ public IShape Value => _obj;
 **Value-type members:** Value-type members are boxed into the typed field, just like with the untyped single backing field:
 
 ```csharp
-[AdHocUnion<int, double>(SingleBackingFieldType = typeof(IComparable))]
+[AdHocUnion<int, double>(SingleBackingFieldType = typeof(IComparable), SkipCSharpUnion = true)]
 public partial struct NumberUnion;
 
 NumberUnion union = 42;
@@ -340,7 +371,8 @@ public interface IContainer<T>
 }
 
 [AdHocUnion<Plain<TypeParamRef1>, Tagged<TypeParamRef1>>(
-    SingleBackingFieldType = typeof(IContainer<TypeParamRef1>))]
+    SingleBackingFieldType = typeof(IContainer<TypeParamRef1>),
+    SkipCSharpUnion = true)]
 public partial class Container<T>;
 ```
 
@@ -420,6 +452,7 @@ While reference types can also be marked as stateless, **using `readonly struct`
 
 - **Avoid null-handling complexity**: `default(MyStruct)` is a valid value, whereas `default(MyClass)` is `null`, requiring null checks
 - Simpler code: No need to handle nullable reference types or worry about null dereference
+- **C# union**: A stateless member of a reference type, of a `Nullable<T>` type, or of a type parameter without a `struct` constraint does not fit a C# union. In a project that compiles as C# 15, such a union needs `SkipCSharpUnion = true`. See [Configurations that do not fit a C# union](Discriminated-Unions#configurations-that-do-not-fit-a-c-union-ttresg085-ttresg086).
 
 **Important notes:**
 
@@ -949,4 +982,5 @@ Several attribute settings have cascading effects on other settings:
 | `ConstructorAccessModifier` | Also applies to the generated factory methods — e.g. `Private` makes both constructors and factory methods private. It does **not** apply to conversion operators, because C# requires them to be `public`. To also prevent creation via implicit/explicit casts, additionally set `ConversionFromValue = ConversionOperatorsGeneration.None` |
 | `FactoryMethodGeneration`   | `None` suppresses all factory methods — including for type parameters and duplicates. `Always` generates for all members even without triggers. `Default` auto-detects based on trigger conditions and generates for all members when any trigger is present |
 | `DefaultValueHandling`      | `MapToFirstMember` makes `default(TUnion)` represent the first member (T1) instead of an invalid state. Requires a struct union (`TTRESG081`) with a stateless T1 (`TTRESG082`). The generator drops the `IDisallowDefaultValue` interface and the uninitialized-state throw branches, so `TTRESG047` no longer fires on `default`. See [Treating the default value as the first member](#treating-the-default-value-as-the-first-member) |
-| `[System.Runtime.CompilerServices.Union]` | The union attribute of C# 15 makes the ad hoc union a C# union. It is not compatible with a non-public `ConstructorAccessModifier`, a renamed or non-public `Value` property (`ValueMemberName`, `ValueMemberAccessModifier`), `SingleBackingFieldType`, a duplicated member type and a stateless member that is a reference type (`TTRESG085`). `ConversionFromValue = None` or `Explicit` does not remove the implicit conversion that the compiler adds for a C# union. For such a union the source generator adds the members `HasValue` and `TryGetValue`. See [Using an ad hoc union as a C# union](Discriminated-Unions#using-an-ad-hoc-union-as-a-c-union) |
+| `SkipCSharpUnion`           | `false` (the default): in a project that compiles as C# 15 with the type `System.Runtime.CompilerServices.UnionAttribute`, the source generator adds this attribute and the members `HasValue` and `TryGetValue`. A non-public `ConstructorAccessModifier`, a renamed or non-public `Value` property (`ValueMemberName`, `ValueMemberAccessModifier`), `SingleBackingFieldType`, `ConversionFromValue = None` or `Explicit`, a duplicated member type, and a stateless member that is a reference type, a `Nullable<T>` or a type parameter without a `struct` constraint are then error `TTRESG086`, together with the other configurations of the linked table. `true`: no attribute, no `HasValue` and no `TryGetValue`. See [Configurations that do not fit a C# union](Discriminated-Unions#configurations-that-do-not-fit-a-c-union-ttresg085-ttresg086) |
+| `[System.Runtime.CompilerServices.Union]` | Written by you, the attribute makes the ad hoc union a C# union, and the source generator adds no second attribute. It is not compatible with a non-public `ConstructorAccessModifier`, a renamed or non-public `Value` property (`ValueMemberName`, `ValueMemberAccessModifier`), `SingleBackingFieldType`, a duplicated member type, a stateless member that is a reference type, and `SkipCSharpUnion = true` (`TTRESG085`). `ConversionFromValue = None` or `Explicit` does not remove the implicit conversion that the compiler adds for a C# union. See [Using an ad hoc union as a C# union](Discriminated-Unions#using-an-ad-hoc-union-as-a-c-union). The configurations that the C# compiler treats differently from the generated members are warning TTRESG112. See [Configurations with different semantics (TTRESG112)](Discriminated-Unions#configurations-with-different-semantics-ttresg112). |
