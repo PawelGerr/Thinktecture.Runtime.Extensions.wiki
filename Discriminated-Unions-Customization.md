@@ -457,6 +457,7 @@ While reference types can also be marked as stateless, **using `readonly struct`
 **Important notes:**
 
 - Stateless types automatically set `TXIsNullableReferenceType = true` for reference types (since `default(T)` for reference types is `null`)
+- A stateless member that is a type parameter without a `struct` or `class` constraint is annotated as nullable as well (`T?`, since 10.7.0), because `default(T)` is `null` for a reference type argument. `AsT1` returns `T?`, the constructor takes `T?`, the delegates of `Switch` and `SwitchPartially` get `T?`, and `Value` is declared nullable. For a value type argument `T?` is `T`. With a `struct` or `unmanaged` constraint nothing is annotated, and `Value` stays non-nullable. Code that reads such a member for a reference type argument needs a null check; otherwise the compiler reports a nullable warning (CS8602, or CS8622 for a method group or a lambda with an explicit non-nullable parameter type).
 - Accessors like `AsT1` and `Value` return `default(T)` for stateless types
 - Equality comparison for stateless types is based solely on discriminator matching
 - Structs used as stateless types are typically empty `readonly struct` types
@@ -978,7 +979,7 @@ Several attribute settings have cascading effects on other settings:
 
 | Setting                     | Cascading Effect                                                                                                                      |
 |-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| `TXIsStateless = true`      | Automatically sets `TXIsNullableReferenceType = true` for reference types (since `default(T)` for reference types is `null`)          |
+| `TXIsStateless = true`      | Automatically sets `TXIsNullableReferenceType = true` for reference types (since `default(T)` for reference types is `null`). A type parameter without a `struct` or `class` constraint is annotated as `T?`. |
 | `ConstructorAccessModifier` | Also applies to the generated factory methods — e.g. `Private` makes both constructors and factory methods private. It does **not** apply to conversion operators, because C# requires them to be `public`. To also prevent creation via implicit/explicit casts, additionally set `ConversionFromValue = ConversionOperatorsGeneration.None` |
 | `FactoryMethodGeneration`   | `None` suppresses all factory methods — including for type parameters and duplicates. `Always` generates for all members even without triggers. `Default` auto-detects based on trigger conditions and generates for all members when any trigger is present |
 | `DefaultValueHandling`      | `MapToFirstMember` makes `default(TUnion)` represent the first member (T1) instead of an invalid state. Requires a struct union (`TTRESG081`) with a stateless T1 (`TTRESG082`). The generator drops the `IDisallowDefaultValue` interface and the uninitialized-state throw branches, so `TTRESG047` no longer fires on `default`. See [Treating the default value as the first member](#treating-the-default-value-as-the-first-member) |
