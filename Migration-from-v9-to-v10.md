@@ -5,7 +5,7 @@ This guide covers breaking changes and new features when migrating from v9 to v1
 ### Framework Support
 - **Dropped support for .NET 7** - Minimum version is now .NET 8.0
 - **Dropped support for Entity Framework Core 7** - Minimum version is now EF Core 8.0
-- **Minimum .NET SDK increased to 8.0.416**
+- **Minimum .NET SDK increased to the .NET 10 SDK** - The source generator, the analyzers and the refactorings need version 5.0 of the C# compiler. An older SDK reports warning CS9057 and generates no code.
 - **Since 10.7.0 each `EntityFrameworkCore` package accepts one major version of Entity Framework Core** - A project that combines a package with a newer major version fails at restore. See [Entity Framework Core packages accept one major version](#entity-framework-core-packages-accept-one-major-version-1070-breaking-change).
 
 ### Obsolete Types and Members Removed
