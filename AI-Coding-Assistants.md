@@ -5,7 +5,7 @@ There are two complementary ways to give an AI coding assistant accurate, up-to-
 - **[Agent skill](#agent-skill)** -- curated guidance maintained in the repository [PawelGerr/agent-skills](https://github.com/PawelGerr/agent-skills) and installed with the `skills` CLI or as a Claude Code plugin.
 - **[Context7 (MCP)](#context7-mcp)** -- this library's documentation indexed for on-demand retrieval by any agent with the Context7 MCP server configured.
 
-They work well together: the skill ships a concise, opinionated decision guide and worked examples; Context7 provides the full, version-accurate documentation on demand.
+They work well together: the skill ships a concise, opinionated decision guide and worked examples; Context7 provides the full documentation on demand.
 
 ## Agent skill
 
@@ -74,7 +74,7 @@ With the Claude Code plugin, run `/plugin marketplace update pawelgerr` to refre
 
 ## Context7 (MCP)
 
-[Context7](https://context7.com) indexes this library's documentation and serves it to AI agents through the Context7 MCP server. If your assistant has Context7 configured, it can pull current, version-accurate docs for the library on demand -- nothing needs to be set up in your own project.
+[Context7](https://context7.com) indexes this library's documentation and serves it to AI agents through the Context7 MCP server. If your assistant has Context7 configured, it can pull the current docs for the library on demand. Nothing needs to be set up in your own project. The indexed documentation describes the current development state of the library, which can be newer than the newest stable NuGet package. The documentation of older versions is not part of the index. For the differences from an older version, see the [migration guides](Migrations).
 
 - **Library page:** https://context7.com/pawelgerr/thinktecture.runtime.extensions
 - **Context7 library ID:** `/pawelgerr/thinktecture.runtime.extensions`

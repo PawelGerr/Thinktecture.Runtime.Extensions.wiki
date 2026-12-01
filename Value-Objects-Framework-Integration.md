@@ -4,6 +4,7 @@ Value Objects seamlessly integrate with popular .NET frameworks and libraries. T
     * [Option 1: Project dependency (JSON)](#option-1-make-project-with-value-objects-depend-on-corresponding-nuget-package)
     * [Option 2: Register converter (JSON)](#option-2-register-json-converter-with-json-serializer-settings)
     * [Zero-Allocation JSON Deserialization](#zero-allocation-json-deserialization)
+    * [JSON null and dictionary keys](#json-null-and-dictionary-keys)
 * [MessagePack Serialization](#messagepack-serialization)
     * [Option 1: Project dependency (MessagePack)](#option-1-make-project-with-value-objects-depend-on-nuget-package)
     * [Option 2: Register resolver (MessagePack)](#option-2-register-messagepack-formatterresolver-with-messagepack-serializer-options)
@@ -12,6 +13,7 @@ Value Objects seamlessly integrate with popular .NET frameworks and libraries. T
     * [Targeting Specific Frameworks](#targeting-specific-frameworks)
 * [ASP.NET Core Integration](#aspnet-core-integration)
     * [Minimal Api](#minimal-api)
+    * [Minimal API: validation errors in a JSON request body](#minimal-api-validation-errors-in-a-json-request-body)
     * [ASP.NET Core MVC (Controllers)](#aspnet-core-mvc-controllers)
 * [OpenAPI/Swashbuckle Integration](#openapiswashbuckle-integration)
     * [Configuration](#configuration)
@@ -23,6 +25,9 @@ Value Objects seamlessly integrate with popular .NET frameworks and libraries. T
     * [Option 2: Registration of the ValueConverter via extension method for `ModelBuilder`](#option-2-registration-of-the-valueconverter-via-extension-method-for-modelbuilder)
     * [Option 3: Registration of the ValueConverter via extension method for `EntityTypeBuilder`](#option-3-registration-of-the-valueconverter-via-extension-method-for-entitytypebuilder)
     * [Option 4: Registration of the ValueConverter via extension method for `DbContextOptionsBuilder`](#option-4-registration-of-the-valueconverter-via-extension-method-for-dbcontextoptionsbuilder)
+    * [Option 5: Registration of the ValueConverter via extension method for `PropertyBuilder`](#option-5-registration-of-the-valueconverter-via-extension-method-for-propertybuilder)
+    * [Option 6: Registration of the ValueConverter via extension method for `ComplexTypePropertyBuilder`](#option-6-registration-of-the-valueconverter-via-extension-method-for-complextypepropertybuilder)
+    * [Option 7: Registration of the ValueConverter via extension method for `PrimitiveCollectionBuilder`](#option-7-registration-of-the-valueconverter-via-extension-method-for-primitivecollectionbuilder)
 * [ASP.NET Core Minimal API: MaybeBound pattern](#aspnet-core-minimal-api-maybebound-pattern)
 * [Logging with Serilog](#logging-with-serilog)
 
@@ -85,6 +90,54 @@ builder.Services.AddControllers()
 ### Zero-Allocation JSON Deserialization
 
 Value Objects with `[ObjectFactory<ReadOnlySpan<char>>(UseForSerialization = SerializationFrameworks.SystemTextJson)]` automatically use zero-allocation JSON deserialization. This applies to System.Text.Json only -- Newtonsoft.Json and MessagePack continue using the regular string-based or key-based conversion. See [Object Factories -- Zero-Allocation JSON](Object-Factories#zero-allocation-json-with-readonlyspanchar) for details and examples.
+
+### JSON `null` and dictionary keys
+
+This section describes `System.Text.Json`. In this section, an *object factory for `System.Text.Json`* is an `[ObjectFactory<T>]` whose `UseForSerialization` includes `SerializationFrameworks.SystemTextJson`, see [UseForSerialization](Object-Factories#useforserialization).
+
+The results depend on the type that `System.Text.Json` reads for the value object:
+
+- A value object with an object factory for `System.Text.Json` is read as the type `T` of this object factory.
+- Every other simple value object is read as its key type.
+- Every other complex value object is read as a JSON object.
+
+**JSON `null`**
+
+A JSON `null` never reaches the factory method. Therefore, `ValidateFactoryArguments` does not run for it. The result depends on the type:
+
+| Type                                                                                              | Result of a JSON `null`                                                                                                                                                                                  |
+|---------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Class (simple or complex value object)                                                            | `null`                                                                                                                                                                                                   |
+| `Nullable<T>` of a struct                                                                         | `null`                                                                                                                                                                                                   |
+| Struct that is read as a reference type (e.g. `string`), as `ReadOnlySpan<char>` or as a JSON object | `JsonException` with the message `Cannot convert null to type "<type name>" because it doesn't allow default values.` With `AllowDefaultStructs = true`, the result is the default value of the struct. |
+| Struct that is read as another value type, e.g. `int` or `decimal`                                | `JsonException` of `System.Text.Json`. Its message starts with `The JSON value could not be converted to`. `AllowDefaultStructs = true` does not change this result.                                     |
+
+A simple struct with a key of a reference type cannot set `AllowDefaultStructs = true` (error TTRESG057). The setting is possible for a complex struct, and for a simple struct with a key of a value type.
+
+`System.Text.Json` does not check the nullable annotations of your types by default. In a Minimal API, a request type like `record CreateProductRequest(ProductName Name)` therefore accepts the request body `{"name":null}`, and `Name` is `null`. To reject such a `null`, set `JsonSerializerOptions.RespectNullableAnnotations` to `true`. `System.Text.Json` then throws a `JsonException` for a `null` in a member that is not nullable. An example for Minimal APIs:
+
+```csharp
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.RespectNullableAnnotations = true);
+```
+
+**Dictionary keys**
+
+A value object can be the key of a dictionary when `System.Text.Json` reads it as `string` or as `ReadOnlySpan<char>`. This condition holds in two cases. The value object is then written as the name of the JSON property. When the JSON is read, the factory method validates this name.
+
+The first case is a value object with a `string` key and without an object factory for `System.Text.Json`:
+
+```csharp
+var stock = new Dictionary<ProductName, int> { [ProductName.Create("Milk")] = 1 };
+
+var json = JsonSerializer.Serialize(stock);
+Console.WriteLine(json); // {"Milk":1}
+
+var deserialized = JsonSerializer.Deserialize<Dictionary<ProductName, int>>(json);
+```
+
+The second case is a value object with an `[ObjectFactory<string>]` or an `[ObjectFactory<ReadOnlySpan<char>>]` for `System.Text.Json`. This case also applies when the key of the value object is not a `string`, and to a complex value object. The value of the object factory is then the name of the JSON property.
+
+No other value object can be the key of a dictionary. Examples are a value object with an `int` or `decimal` key and a complex value object, both without an object factory for `System.Text.Json`. Another example is a value object with a `string` key and an `[ObjectFactory<int>]` for `System.Text.Json`. Serialization and deserialization throw a `NotSupportedException` for such a dictionary.
 
 ## MessagePack serialization
 
@@ -189,7 +242,124 @@ While JSON serializability is important for deserialization of objects from requ
 
 The parameter binding of Minimal APIs is still quite primitive in comparison to the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A simple Value Object implements `TryParse` (interface `IParsable<T>`) by default, so it can be used with Minimal APIs without any changes.
 
+> **Request Delegate Generator:** With the Request Delegate Generator of ASP.NET Core (`EnableRequestDelegateGenerator`, `PublishAot` or `PublishTrimmed`), a value object needs the interface `IParsable<T>` in your declaration. See [Other source generators in the same project](Source-Generator-Configuration#other-source-generators-in-the-same-project).
+
 At the moment, the parameter binding (with `TryParse` and `BindAsync`) doesn't allow to pass custom validation errors to be returned to the client. The only information we can pass is an indication whether the parameter could be bound or not.
+
+This limit applies to values that are bound with `TryParse`, for example from the route, the query string or the headers. A value object in a JSON request body is created by the JSON converter, see [Minimal API: validation errors in a JSON request body](#minimal-api-validation-errors-in-a-json-request-body).
+
+### Minimal API: validation errors in a JSON request body
+
+A value object in a JSON request body is not bound with `TryParse`. `System.Text.Json` reads the body, and the JSON converter of the value object calls the factory method. The value object needs a JSON converter for this, see [JSON serialization](#json-serialization). The package `Thinktecture.Runtime.Extensions.AspNetCore` is not required. When the validation fails, the converter throws a `JsonException`. The `Message` of this exception is the text of the validation error, and its `Path` is the JSON path of the value. An unknown key of a Smart Enum in the body is reported in the same way.
+
+The following endpoint uses the `ProductName` from [Validation](Value-Objects#validation), which rejects a name with fewer than 3 characters:
+
+```csharp
+app.MapPost("/products", (CreateProductRequest request) => Results.Ok(request));
+
+public record CreateProductRequest(ProductName Name);
+```
+
+The request body `{"name":"A"}` gives the status code `400 Bad Request`. Without further configuration the response is one of the following:
+
+- In every environment except `Development`, the response has no body.
+- In the `Development` environment, the developer exception page answers. It shows the exception with its stack trace.
+
+The reason is the option `RouteHandlerOptions.ThrowOnBadRequest`. Its default is `true` in the `Development` environment and `false` in every other environment. With `false`, ASP.NET Core writes the response itself. With `true`, ASP.NET Core throws a `BadHttpRequestException`, and the `JsonException` is its `InnerException`.
+
+There are two ways to return the validation message to the client. Both give the same response:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "$.name": [
+      "Product name must be at least 3 characters"
+    ]
+  },
+  "traceId": "..."
+}
+```
+
+> **Note:** With both ways, the response contains the message of every `JsonException`. This includes the exceptions that `System.Text.Json` creates itself, for example for a value of the wrong type. Such a message can contain the full name of a .NET type. When clients must not see these details, use the exception handler and write a fixed text into the response.
+
+#### ASP.NET Core 11 and later: problem details
+
+Since ASP.NET Core 11, the framework writes this response itself when the problem details service is registered and `ThrowOnBadRequest` is `false`:
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddProblemDetails();
+
+// The default is "true" in the Development environment
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+```
+
+With this configuration, ASP.NET Core 9 and 10 answer with an empty body.
+
+#### ASP.NET Core 9 and later: exception handler
+
+Set `ThrowOnBadRequest` to `true` for every environment, and register an `IExceptionHandler` that writes the response:
+
+```csharp
+using System.Text.Json;
+using Microsoft.AspNetCore.Diagnostics;
+
+public class BadRequestExceptionHandler : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken)
+    {
+        if (exception is not BadHttpRequestException badRequestException)
+        {
+            return false;
+        }
+
+        if (badRequestException.InnerException is JsonException jsonException)
+        {
+            // Message of the validation error and JSON path of the value, for example "$.name"
+            var errors = new Dictionary<string, string[]>
+            {
+                [jsonException.Path ?? ""] = [jsonException.Message]
+            };
+
+            await Results.ValidationProblem(errors).ExecuteAsync(httpContext);
+        }
+        else
+        {
+            // Every other binding failure keeps its status code
+            await Results.Problem(statusCode: badRequestException.StatusCode).ExecuteAsync(httpContext);
+        }
+
+        return true;
+    }
+}
+```
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+```
+
+`AddProblemDetails()` is required: without it, `UseExceptionHandler()` without arguments throws an `InvalidOperationException` when the application starts.
+
+Without the `IExceptionHandler`, `UseExceptionHandler()` answers with the status code `500` on ASP.NET Core 9 and 10, and with `400` without the validation message on ASP.NET Core 11.
+
+The handler handles every `BadHttpRequestException`, because with `ThrowOnBadRequest = true` other binding failures throw this exception as well, for example a route value that `TryParse` rejects, or an empty request body. Without the `else` branch, ASP.NET Core 9 and 10 answer such a request with the status code `500`.
+
+The request body `{"name":null}` does not cause a validation error. The endpoint runs, and `Name` is `null`. See [JSON `null` and dictionary keys](#json-null-and-dictionary-keys).
 
 ### ASP.NET Core MVC (Controllers)
 
@@ -315,7 +485,7 @@ The reason for this limit: each package is compiled against one major version, a
 
 Starting with Entity Framework Core 2.1 we've got the feature [Value Conversion](https://docs.microsoft.com/en-us/ef/core/modeling/value-conversions). By providing a *value converter*, EF Core can convert a simple value object (like `ProductName`) to and from a primitive type (like `string`) when persisting the data and when reading the value from database.
 
-> **Design principle -- database as source of truth**: By default, the generated value converters use the constructor (not the factory method) when loading data from the database. This is intentional: data in the database is considered validated, so re-running factory validation on every load would add an unnecessary performance penalty. If you need to re-validate on load (e.g., after changing validation rules), you can set `UseConstructorForRead = false` in the `Configuration` object (see Options 3 and 4 below).
+> **Design principle -- database as source of truth**: By default, the generated value converters use the constructor (not the factory method) when loading data from the database. This is intentional: data in the database is considered validated, so re-running factory validation on every load would add an unnecessary performance penalty. If you need to re-validate on load (e.g., after changing validation rules), you can set `UseConstructorForRead = false` in the `Configuration` object (see Options 2 to 7 below).
 
 > **Object Factory integration**: For complex Value Objects or unions that need single-column persistence, you can use `[ObjectFactory<T>(UseWithEntityFramework = true)]` to enable EF Core value conversion via a single value. Note that the attribute alone is not sufficient -- you still need to register the value converters using one of the options below (`UseThinktectureValueConverters()`, `AddThinktectureValueConverters()`, etc.). See the [Object Factories](Object-Factories#usewithentityframework) page for full details.
 
@@ -347,7 +517,7 @@ This only affects EF Core reads. JSON deserialization, model binding, and all ot
 
 The registration of a value converter can be done manually by using one of the method overloads of `HasConversion` in `OnModelCreating`.
 
-> This approach is not recommended because `Create` performs validation logic on every read, adding unnecessary overhead. Data loaded from the database is the source of truth and doesn't need re-validation. Use Option 2, 3, or 4 to register a value converter that uses the constructor directly (by default).
+> This approach is not recommended because `Create` performs validation logic on every read, adding unnecessary overhead. Data loaded from the database is the source of truth and doesn't need re-validation. Use one of Options 2 to 7 to register a value converter that uses the constructor directly (by default).
 
 ```csharp
 // Entity
@@ -554,6 +724,115 @@ For Keyed Value Objects:
 - `NoOpKeyedValueObjectMaxLengthStrategy.Instance` - No automatic max length configuration (default)
 
 > **Note:** No max length strategy is applied to a type with an `[ObjectFactory<T>(UseWithEntityFramework = true)]`, because the persisted value comes from the factory and may differ from the key. Configure the max length explicitly with `HasMaxLength` for such types.
+
+### Option 5: Registration of the ValueConverter via extension method for `PropertyBuilder`
+
+*Per-property* -- applies to one property of an entity.
+
+Use the extension method `HasThinktectureValueConverter` on `PropertyBuilder<T>` to register the value converter for a single property.
+
+```csharp
+// Entity
+public class Product
+{
+   // other properties...
+
+   public ProductName Name { get; private set; }
+}
+
+public class ProductsDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      base.OnModelCreating(modelBuilder);
+
+      modelBuilder.Entity<Product>(builder =>
+      {
+         builder.Property(p => p.Name)
+                .HasThinktectureValueConverter();
+      });
+   }
+}
+```
+
+The method has an overload with a `Configuration` parameter, like the methods of Options 2 to 4. The same applies to Options 6 and 7.
+
+```csharp
+builder.Property(p => p.Name)
+       .HasThinktectureValueConverter(new Configuration
+       {
+          UseConstructorForRead = false  // Use the factory method instead of the constructor when reading (default: true)
+       });
+```
+
+### Option 6: Registration of the ValueConverter via extension method for `ComplexTypePropertyBuilder`
+
+*Per-property* -- applies to one property of a complex type.
+
+Use the extension method `HasThinktectureValueConverter` on `ComplexTypePropertyBuilder<T>` for a value object that is a property of a complex type.
+
+```csharp
+// Complex type
+public class ProductDetails
+{
+   public Amount Price { get; private set; }
+}
+
+// Entity
+public class Product
+{
+   // other properties...
+
+   public ProductDetails Details { get; private set; }
+}
+
+public class ProductsDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      base.OnModelCreating(modelBuilder);
+
+      modelBuilder.Entity<Product>(builder =>
+      {
+         builder.ComplexProperty(p => p.Details, detailsBuilder =>
+         {
+            detailsBuilder.Property(d => d.Price)
+                          .HasThinktectureValueConverter();
+         });
+      });
+   }
+}
+```
+
+### Option 7: Registration of the ValueConverter via extension method for `PrimitiveCollectionBuilder`
+
+*Per-property* -- applies to the elements of one primitive collection.
+
+Use the extension method `HasThinktectureValueConverter` on `PrimitiveCollectionBuilder<T>` for a collection of value objects that Entity Framework Core stores in one column. With the SQLite provider, for example, the column contains a JSON array of the keys, like `["Whole milk","Fresh milk"]`.
+
+```csharp
+// Entity
+public class Product
+{
+   // other properties...
+
+   public List<ProductName> AlternativeNames { get; private set; }
+}
+
+public class ProductsDbContext : DbContext
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      base.OnModelCreating(modelBuilder);
+
+      modelBuilder.Entity<Product>(builder =>
+      {
+         builder.PrimitiveCollection(p => p.AlternativeNames)
+                .HasThinktectureValueConverter();
+      });
+   }
+}
+```
 
 ## ASP.NET Core Minimal API: MaybeBound pattern
 

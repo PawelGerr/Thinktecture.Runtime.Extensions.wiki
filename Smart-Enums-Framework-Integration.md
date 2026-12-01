@@ -5,6 +5,7 @@ Smart Enums seamlessly integrate with popular .NET frameworks and libraries. Thi
 * [JSON Serialization](#json-serialization)
     * [Option 1: Project dependency (JSON)](#option-1-make-project-with-smart-enums-depend-on-corresponding-nuget-package)
     * [Option 2: Register converter (JSON)](#option-2-register-json-converter-with-json-serializer-settings)
+    * [JSON null and dictionary keys](#json-null-and-dictionary-keys)
 * [Zero-Allocation JSON Deserialization](#zero-allocation-json-deserialization)
 * [MessagePack Serialization](#messagepack-serialization)
     * [Option 1: Project dependency (MessagePack)](#option-1-make-project-with-smart-enums-depend-on-nuget-package)
@@ -99,6 +100,29 @@ public partial class ProductType
 
 Available values: `SerializationFrameworks.All` (default), `SerializationFrameworks.SystemTextJson`, `SerializationFrameworks.NewtonsoftJson`, `SerializationFrameworks.MessagePack`. Values can be combined with `|`.
 
+### JSON `null` and dictionary keys
+
+This section describes `System.Text.Json`. In this section, an *object factory for `System.Text.Json`* is an `[ObjectFactory<T>]` whose `UseForSerialization` includes `SerializationFrameworks.SystemTextJson`, see [UseForSerialization](Object-Factories#useforserialization).
+
+A JSON `null` gives `null`, because a Smart Enum is a class. No item is looked up for it.
+
+A Smart Enum can be the key of a dictionary in two cases. The Smart Enum is then written as the name of the JSON property.
+
+The first case is a Smart Enum with a `string` key and without an object factory for `System.Text.Json`:
+
+```csharp
+var stock = new Dictionary<ProductType, int> { [ProductType.Electronics] = 1 };
+
+var json = JsonSerializer.Serialize(stock);
+Console.WriteLine(json); // {"Electronics":1}
+
+var deserialized = JsonSerializer.Deserialize<Dictionary<ProductType, int>>(json);
+```
+
+The second case is a Smart Enum with an `[ObjectFactory<string>]` or an `[ObjectFactory<ReadOnlySpan<char>>]` for `System.Text.Json`. This case also applies when the key of the Smart Enum is not a `string`. The value of the object factory is then the name of the JSON property.
+
+No other Smart Enum can be the key of a dictionary. Examples are a Smart Enum with an `int` key and a keyless Smart Enum, both without an object factory for `System.Text.Json`. Another example is a Smart Enum with a `string` key and an `[ObjectFactory<int>]` for `System.Text.Json`. Serialization and deserialization throw a `NotSupportedException` for such a dictionary.
+
 ## Zero-Allocation JSON Deserialization
 
 String-based Smart Enums automatically benefit from zero-allocation JSON deserialization when using `System.Text.Json`. The library transcodes the raw UTF-8 JSON bytes directly to a `ReadOnlySpan<char>` and performs the enum lookup without allocating a `string` on the heap.
@@ -189,12 +213,8 @@ public partial class ShippingMethod
    public static readonly ShippingMethod Express = new(2, slug: "express");
    public static readonly ShippingMethod Overnight = new(3, slug: "overnight");
 
+   // The generated constructor has a parameter for this property
    public string Slug { get; }
-
-   private ShippingMethod(int key, string slug) : this(key)
-   {
-      Slug = slug;
-   }
 
    public static ValidationError? Validate(
       string? value, IFormatProvider? provider, out ShippingMethod? item)
@@ -236,7 +256,11 @@ For seamless integration with ASP.NET Core we need both JSON serialization and m
 
 The parameter binding of Minimal APIs is not as capable as the model binding of MVC controllers. To make a type bindable it has to implement either `TryParse` or `BindAsync`. A Smart Enum implements `TryParse` (interface `IParsable<T>`) if the key implements `IParsable<T>`, so it can be used with Minimal Apis without any changes.
 
+> **Request Delegate Generator:** With the Request Delegate Generator of ASP.NET Core (`EnableRequestDelegateGenerator`, `PublishAot` or `PublishTrimmed`), a Smart Enum needs the interface `IParsable<T>` in your declaration. See [Other source generators in the same project](Source-Generator-Configuration#other-source-generators-in-the-same-project).
+
 > **Limitation:** Minimal API binding has limited support for returning detailed validation errors. All binding means (`TryParse` and `BindAsync`) don't allow passing custom validation errors to be returned to the client. The only information that can be passed is a `bool` indicating whether the parameter could be bound or not. If binding fails, it typically results in a generic `400 Bad Request` response.
+
+> **JSON request body:** A Smart Enum in a JSON request body is read by the JSON converter and not by `TryParse`. For an unknown key, the JSON converter throws a `JsonException` with a message like `There is no item of type 'ProductType' with the identifier 'Unknown'.` See [Minimal API: validation errors in a JSON request body](Value-Objects-Framework-Integration#minimal-api-validation-errors-in-a-json-request-body) for the response and for the ways to return the message to the client.
 
 ### ASP.NET Core MVC (Controllers)
 
