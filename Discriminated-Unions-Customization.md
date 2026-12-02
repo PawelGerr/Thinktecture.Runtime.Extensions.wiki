@@ -690,13 +690,15 @@ When `SkipEqualityComparison` is set to `true`, the source generator **will not 
 
 ### Nesting unions
 
-Regular unions support nesting (unions within unions) but have specific rules that differ between classes and records:
+Regular unions support nesting (unions within unions) but have specific rules that differ between classes and records.
+
+A closed intermediate type does not need to be sealed and does not need private constructors (TTRESG054, TTRESG055). A closed intermediate type is a derived type that you declare `closed` (C# 15), or a derived type with `[RegularUnion]` that the source generator declares `closed`. The source generator declares such a type `closed` only when it has at least one case. A derived type with `[RegularUnion]` and no case gets no generated code, so it is not closed and keeps TTRESG054 and TTRESG055. A closed intermediate type can have constructors with any accessibility, and it can be a record. The compiler allows the subtypes of a closed type in the same assembly only. In a closed union, the subtypes of a closed intermediate type can also be declared outside of it (see [Cases outside the union type (C# 15)](Discriminated-Unions#cases-outside-the-union-type-c-15)).
 
 #### Nesting rules for classes
 
 When using classes for nested unions, derived types must follow these rules:
 
-- Non-sealed derived classes must have **all constructors private**
+- Non-sealed derived classes that are not closed must have **all constructors private** (TTRESG054)
 - Classes can contain further nested unions (both with and without `[RegularUnion]` attribute)
 - All derived types must be **non-generic**
 - Non-abstract derived types cannot have **lower accessibility** than the base union
@@ -716,7 +718,7 @@ public partial class ApiResponse
     // Only a class with [RegularUnion] is closed automatically (C# 15)
     public class Error : ApiResponse
     {
-        private Error() { } // Private constructor required for non-sealed classes
+        private Error() { } // Private constructor required for non-sealed classes that are not closed
 
         public sealed class ValidationError : Error
         {
@@ -761,9 +763,9 @@ public partial class ApiResponse
 
 Records have stricter nesting rules due to C# language limitations:
 
-- **All derived records must be sealed**
-- Records **cannot contain nested unions** because they must be sealed
-- Use classes if you need nested unions
+- **All derived records must be sealed**, unless they are closed (TTRESG055)
+- Records that are not closed **cannot contain nested unions** because they must be sealed
+- Use classes, or closed records (C# 15), if you need nested unions
 
 ```csharp
 [RegularUnion]
@@ -774,7 +776,7 @@ public partial record ApiResponse
     // This will cause a compile error - records must be sealed
     public abstract record Error : ApiResponse; // Error: UnionRecordMustBeSealed
 
-    // Correct approach - use sealed records only (no nesting possible)
+    // Correct approach - use sealed records, or a closed record (C# 15) for nesting
     public sealed record ValidationError(string Message) : ApiResponse;
     public sealed record ServerError(int StatusCode) : ApiResponse;
 }
@@ -845,6 +847,15 @@ Notes on the generated overloads:
 
 When you have nested Regular Unions, the generated Switch and Map methods include parameters for each possible type. By default, parameter names include intermediate type names to avoid conflicts, but you can configure this behavior using the `NestedUnionParameterNames` property.
 
+With `Default`, the parameter name of a case is built from the containing types of the case and the name of the case. When the case is nested in the union, the containing types of the union and the union itself are left out. This rule also applies to the cases of a closed union that are declared outside the union type (see [Cases outside the union type (C# 15)](Discriminated-Unions#cases-outside-the-union-type-c-15)). With `Simple`, the parameter name is the name of the case only. The namespace is never part of the name.
+
+| Case                                           | `Default`         | `Simple`   |
+|------------------------------------------------|-------------------|------------|
+| `Result.Failure.NotFound`, nested in the union | `failureNotFound` | `notFound` |
+| `Errors.NotFound`, nested in an unrelated type | `errorsNotFound`  | `notFound` |
+| `NotFound`, not nested in any type             | `notFound`        | `notFound` |
+| `B.NotFound` for the union `A.Result`          | `bNotFound`       | `notFound` |
+
 #### Default Mode
 
 By default, nested types include their parent union names in parameter names to ensure uniqueness:
@@ -908,7 +919,7 @@ response.Switch(
 
 #### Warning: Potential Name Conflicts
 
-**Simple mode can cause compilation errors if multiple nested unions contain types with the same name.**
+**Simple mode can cause an error if two cases of the union have the same name.**
 
 This example will fail to compile:
 
@@ -930,13 +941,17 @@ public partial class Response
 }
 ```
 
-**Error**: C# compiler will report duplicate parameter name `notFound` in the generated Switch/Map methods.
+**Error**: The source generator reports error TTRESG089 at the name of the union type. The message names both cases and the parameter name `notFound`. The source generator generates no code for the union until the conflict is resolved.
+
+TTRESG089 counts only the parameter names that meet in one generated `Switch` or `Map` method. For example, a nested union has no parameter of its own in the full overloads, so its name does not conflict with the name of a case in these overloads.
+
+`Default` mode can conflict as well, when a case outside the union type has the same name as the parameter of a nested case. For example, the outside case `FailureNotFound` and the nested case `Failure.NotFound` both get `failureNotFound`.
 
 If you encounter this error, either:
 
 1. Switch back to `Default` mode (or remove the property entirely)
 2. Rename one of the conflicting types
-3. Use `UnionSwitchMapOverload` to create separate Switch/Map overloads that don't include both types
+3. Set `SwitchMethods` and `MapMethods` to `None` when you do not need the generated methods. `UnionSwitchMapOverload` adds overloads and does not remove the overload with all cases
 
 #### Combining with UnionSwitchMapOverload
 

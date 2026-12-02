@@ -13,6 +13,7 @@ Discriminated unions are a powerful feature that allows a type to hold a value t
     * [Basic implementation](#basic-implementation)
     * [Domain-specific behavior with abstract methods](#domain-specific-behavior-with-abstract-methods)
     * [Closed hierarchies (C# 15)](#closed-hierarchies-c-15)
+    * [Cases outside the union type (C# 15)](#cases-outside-the-union-type-c-15)
 * [Pattern Matching with Switch/Map](#pattern-matching-with-switchmap)
     * [Performance: Avoiding Closures with Static Lambdas](#performance-avoiding-closures-with-static-lambdas)
     * [Troubleshooting: Return Type Inference in Switch](#troubleshooting-return-type-inference-in-switch)
@@ -103,7 +104,8 @@ C# 15 adds its own `union` declaration. See [C# 15 unions and Thinktecture union
 > **Requirements (Regular Unions)**
 > - Base class must be `partial`
 > - Apply `[RegularUnion]` attribute to the base type
-> - Derived types must be nested inside the base type and be `sealed` or have a private constructor
+> - Derived types must be `sealed` or have private constructors only, unless they are `closed` (C# 15)
+> - In a union that is not closed, derived types must be nested inside the base type. A closed union (C# 15) also accepts derived types anywhere in the same assembly (see [Cases outside the union type (C# 15)](#cases-outside-the-union-type-c-15))
 
 ## Ad hoc unions
 
@@ -451,7 +453,10 @@ Console.WriteLine(description);
 - When the type has `abstract` on several partial declarations, every declaration needs the fix. After a single fix, the type has `closed` and `abstract` together, which is error CS9384 until all declarations are changed. Fix-all changes all declarations in one step.
 - A `closed` that you write yourself is valid, and one partial declaration with `closed` is enough. You need it when another source generator must see the modifier, because another source generator sees only your declarations and not the generated part. An example is System.Text.Json source generation, see [Framework Integration](Discriminated-Unions-Framework-Integration#systemtextjson-source-generation).
 - `closed` and `abstract` together are error CS9384.
-- All other rules for regular unions apply to a closed union as well: the cases are nested types, a derived record is sealed, and a derived class is sealed or has private constructors only.
+- A closed union can have constructors with any accessibility and a primary constructor. The analyzer reports TTRESG009 (constructors must be private) and TTRESG043 (primary constructor) only for a union that is not closed.
+- The cases of a closed union can be declared anywhere in the same assembly: in another file, in another namespace, or nested in another type. See [Cases outside the union type (C# 15)](#cases-outside-the-union-type-c-15).
+- A derived record must be sealed, and a derived class must be sealed or have private constructors only. A closed intermediate type is the exception (see "Nested unions" below).
+- A case must not be generic (TTRESG053), and a case that is not abstract must not be less accessible than the union (TTRESG056).
 
 **Keeping a union as in version 10:**
 
@@ -501,7 +506,7 @@ A nested type with `[RegularUnion]` is closed as well. In a hierarchy such as `A
 
 An intermediate type without `[RegularUnion]` is not closed, unless you declare it `closed`. Without `closed`, a switch expression over `ApiResponse` needs an arm for the intermediate type. Arms for its subtypes alone give warning CS8509.
 
-A record cannot be an intermediate type, also when it is `closed` (TTRESG055).
+A closed intermediate type is a derived type that you declare `closed`, or a derived type with `[RegularUnion]` that is closed and has at least one case. A derived type with `[RegularUnion]` and no case gets no generated code, so it is not closed and keeps TTRESG054 and TTRESG055. A closed intermediate type can have constructors with any accessibility, and it can be a record. The compiler allows the subtypes of a closed type in the same assembly only. An intermediate type that is not closed must have private constructors only (TTRESG054), so its subtypes must be nested in it. A record cannot be such an intermediate type (TTRESG055).
 
 **Multi-target projects:**
 
@@ -518,6 +523,111 @@ A NuGet package contains one assembly per target framework, and each assembly ha
 - A consumer that compiles as C# 15 and uses the closed assembly gets the errors and warnings above in its own `switch` code. A type of the consumer that derives from the union is error CS9382.
 - A consumer that compiles as C# 14 or older keeps working, but the compiler does not check its switch expressions for missing cases.
 - The library author decides per union. To keep the form of version 10, keep `abstract` and suppress TTRESG111.
+
+### Cases outside the union type (C# 15)
+
+A closed union does not need nested cases. The compiler allows the direct subtypes of a closed type in the same assembly only, so a case can be declared in another file, in another namespace, or nested in another type. The source generator finds these cases and includes them in `Switch`, `Map`, the conversion operators and the metadata, in the same way as nested cases. A closed union can also have cases outside the union type only.
+
+The rules of this section apply to a closed union only. A union that is not closed still needs nested cases. See [Closed hierarchies (C# 15)](#closed-hierarchies-c-15) for the conditions of a closed union.
+
+**Positional record union:**
+
+A closed union can have a primary constructor. A positional record is therefore a valid union type, and its cases pass the shared values to the base record:
+
+```csharp
+[RegularUnion]
+public partial record Shape(string Name);
+
+public sealed record Circle(string Name, double Radius) : Shape(Name);
+public sealed record Rectangle(string Name, double Width, double Height) : Shape(Name);
+
+Shape shape = new Circle("Wheel", 0.5);
+
+shape.Switch(
+    circle: c => Console.WriteLine($"Circle '{c.Name}' with radius {c.Radius}"),
+    rectangle: r => Console.WriteLine($"Rectangle '{r.Name}' with size {r.Width} x {r.Height}")
+);
+```
+
+**Nested cases and cases outside the union type:**
+
+A union can combine nested cases with cases outside the union type. A case outside the union type can also derive from a closed intermediate type:
+
+```csharp
+[RegularUnion]
+public partial class Result
+{
+    public sealed class Success : Result;
+
+    public closed class Failure : Result
+    {
+        public sealed class Timeout : Failure;
+    }
+}
+
+// Declared in another file
+public sealed class NotFound : Result.Failure;
+
+public static class Errors
+{
+    public sealed class Unauthorized : Result;
+}
+```
+
+The source generator creates this `Switch` method (shown without attributes and full type names):
+
+```csharp
+public void Switch(
+    Action<NotFound> notFound,
+    Action<Result.Failure.Timeout> failureTimeout,
+    Action<Result.Success> success,
+    Action<Errors.Unauthorized> errorsUnauthorized)
+```
+
+```csharp
+Result result = new NotFound();
+
+result.Switch(
+    notFound: _ => Console.WriteLine("Not found"),
+    failureTimeout: _ => Console.WriteLine("Timeout"),
+    success: _ => Console.WriteLine("Success"),
+    errorsUnauthorized: _ => Console.WriteLine("Unauthorized")
+);
+```
+
+**Order of the cases:**
+
+The source generator builds one list of cases. The nested cases come first. The cases outside the union type follow, sorted ordinally by their fully qualified name, which includes the namespace. The order therefore does not depend on file names or on the order of the files in the project. It changes only when a case is renamed or moves to another namespace or type.
+
+The parameters of `Switch` and `Map` follow from this list. A case on a deeper inheritance level comes before the direct cases of the union. In the example, `NotFound` and `Timeout` derive from `Failure`, so their parameters come before `success` and `errorsUnauthorized`. The arguments of `Switch` and `Map` must be named (TTRESG046), so the order does not affect your calls.
+
+**Parameter names:**
+
+The parameter name of a case is built from the containing types of the case and the name of the case. When the case is nested in the union, the containing types of the union and the union itself are left out. The namespace is never part of the name.
+
+| Case                                           | `Default`         | `Simple`   |
+|------------------------------------------------|-------------------|------------|
+| `Result.Failure.NotFound`, nested in the union | `failureNotFound` | `notFound` |
+| `Errors.NotFound`, nested in an unrelated type | `errorsNotFound`  | `notFound` |
+| `NotFound`, not nested in any type             | `notFound`        | `notFound` |
+| `B.NotFound` for the union `A.Result`          | `bNotFound`       | `notFound` |
+
+`Default` and `Simple` are the values of `NestedUnionParameterNames` (see [Configuring nested union parameter names](Discriminated-Unions-Customization#configuring-nested-union-parameter-names)). When two cases get the same name in one generated method, the source generator reports error TTRESG089 and generates no code for the union.
+
+**Generated constructor:**
+
+When you declare no constructor, the source generator declares a parameterless constructor. For a union whose cases are all nested, this constructor is `private`. When a closed union has at least one case outside the union type, the constructor is `private protected`, because a case outside the union type cannot call a private constructor. When you declare a constructor yourself, the source generator declares none.
+
+**Limits:**
+
+- A case outside the union type must not be generic (TTRESG053). A class that is nested in a generic type counts as generic.
+- A generic union can have nested cases only (TTRESG087).
+- A case must not be file-local (TTRESG088). The modifier `file` on the class or on one of its containing types is not allowed, because the generated code cannot name the class.
+- A case that is not abstract must not be less accessible than the union (TTRESG056). For a case outside the union type, the analyzer includes the containing types of the case and of the union. For example, an `internal` case of a `public` union and a `public` case in an `internal` type are reported.
+- A class outside the union type that is neither sealed nor closed must have private constructors only (TTRESG054). A record outside the union type must be sealed or closed (TTRESG055).
+- When a case is generic or file-local, or when TTRESG089 is reported, the union gets no generated code until the error is fixed.
+- A class that another source generator emits cannot be a case outside the union type, because a source generator does not see the output of other source generators. When the union has generated code, the analyzer reports such a class with error TTRESG090. Declare the class in your own code.
+- In a project with several target frameworks, use cases outside the union type, constructors that are not private, and a primary constructor only when every target can compile `closed`. On a target without this support, the union is not closed, and each of them is an error: CS0122 from the generated private constructor, TTRESG009 for a constructor that is not private, TTRESG043 for a primary constructor, or TTRESG090 for a union with cases outside the union type only. See "Multi-target projects" in [Closed hierarchies (C# 15)](#closed-hierarchies-c-15).
 
 ## Pattern Matching with Switch/Map
 
